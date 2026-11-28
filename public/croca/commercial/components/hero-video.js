@@ -2,8 +2,8 @@
 // dentro da galeria principal (.gallery__main), preservando integralmente as miniaturas
 // de fotos e a troca de imagem ao selecionar cada sabor.
 
-const DRAGEADO_VIDEO = "/croca/video/processo-drageado.mp4";
-const DRAGEADO_POSTER = "/croca/video/processo-drageado-poster.webp";
+const DRAGEADO_VIDEO = "/assets/aistudio/Video_Project_1__5__b4216189.mp4";
+const DRAGEADO_POSTER = "/croca/video/hero-drageado-poster.webp";
 
 export function mountHeroVideo() {
   const galleryMain = document.querySelector("#comprar .gallery__main");

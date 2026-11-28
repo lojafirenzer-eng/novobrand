@@ -5,9 +5,7 @@
 import { mountHeroVideo } from "./components/hero-video.js";
 import { mountQuantityOffers } from "./components/quantity-offers.js";
 import { mountCombosSection } from "./components/combos-section.js";
-import { mountCustomKitBuilder } from "./components/custom-kit-builder.js";
 import { mountGiftKitsSection } from "./components/gift-kits.js";
-import { mountRecommendationsSection } from "./components/recommendations.js";
 import { mountCartOffersObserver } from "./components/cart-offers.js";
 
 function safeMount(fn) {
@@ -34,10 +32,8 @@ function initCommercialModules() {
 
   const saboresSection = document.getElementById("sabores");
   if (saboresSection) {
-    const recsEl = safeMount(() => mountRecommendationsSection(saboresSection)) || saboresSection;
-    const combosEl = safeMount(() => mountCombosSection(recsEl)) || recsEl;
-    const builderEl = safeMount(() => mountCustomKitBuilder(combosEl)) || combosEl;
-    safeMount(() => mountGiftKitsSection(builderEl));
+    const combosEl = safeMount(() => mountCombosSection(saboresSection)) || saboresSection;
+    safeMount(() => mountGiftKitsSection(combosEl));
   }
 }
 
