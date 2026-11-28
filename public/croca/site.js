@@ -129,6 +129,14 @@
     else crack.classList.add("is-playing");
   }
 
+  // Real "estalo" video: loads and plays only while visible; reduced motion keeps the poster
+  const crackVideo = $("[data-crack-video]");
+  if (crackVideo && !reduce) {
+    const play = () => { crackVideo.preload = "auto"; const p = crackVideo.play(); if (p) p.catch(() => {}); };
+    if (io) new IntersectionObserver(([e]) => (e.isIntersecting ? play() : crackVideo.pause()), { threshold: 0.25 }).observe(crackVideo);
+    else play();
+  }
+
   // Final CTA burst
   const final = $(".final");
   if (final && io && !reduce) new IntersectionObserver(([e]) => final.classList.toggle("is-in", e.isIntersecting)).observe(final);
