@@ -2,11 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { buildTikTokPayload, sendTikTokEvent, tikTokRequestUser } from "@/lib/tiktok-events";
 // @ts-expect-error plain browser module without type declarations
-import { buildOrder, normalizeCoupon } from "../../../../public/cart/cart-core.js";
+import { buildOrder, findKit, normalizeCoupon } from "../../../../public/cart/cart-core.js";
 
 const Body = z.object({
   eventId: z.string().uuid(),
-  items: z.array(z.object({ id: z.enum(["kit-1", "kit-2", "kit-3", "bump-1"]), qty: z.number().int().min(1).max(20) })).max(10),
+  items: z.array(z.object({ id: z.string().max(80).refine((id) => !!findKit(id), "Produto inválido"), qty: z.number().int().min(1).max(20) })).max(10),
   coupon: z.string().max(40).nullish(),
   cep: z.string().max(10),
   ttclid: z.string().max(200),

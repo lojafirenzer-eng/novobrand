@@ -5,7 +5,7 @@ import { sendXPurchase } from "@/lib/x-conversions";
 import { buildTikTokPayload, sendTikTokEvent, tikTokRequestUser } from "@/lib/tiktok-events";
 import { VIZZIONPAY_API, cardOutcome, cardReceiveBody, pixReceiveBody, screenStatus, vizzionHeaders } from "@/lib/vizzionpay";
 // @ts-expect-error plain browser module without type declarations
-import { buildOrder, isValidCpf, isValidPhone, isValidCep, normalizeCoupon, MAX_INSTALLMENTS } from "../../../../public/cart/cart-core.js";
+import { buildOrder, findKit, isValidCpf, isValidPhone, isValidCep, normalizeCoupon, MAX_INSTALLMENTS } from "../../../../public/cart/cart-core.js";
 
 // Creates the payment for a checkout order (Pix or card). Prices are always
 // recomputed here from the kit list, never taken from the browser.
@@ -19,7 +19,7 @@ const Body = z.object({
   method: z.enum(["pix", "card"]),
   installments: z.number().int().min(1).max(MAX_INSTALLMENTS as number).optional().default(1),
   items: z
-    .array(z.object({ id: z.enum(["kit-1", "kit-2", "kit-3", "bump-1"]), qty: z.number().int().min(1).max(20) }))
+    .array(z.object({ id: z.string().max(80).refine((id) => !!findKit(id), "Produto inválido"), qty: z.number().int().min(1).max(20) }))
     .min(1)
     .max(10)
     .refine((items) => items.some((i) => i.id !== "bump-1"), "Escolha um kit"),

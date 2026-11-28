@@ -136,6 +136,19 @@
     if (io) new IntersectionObserver(([e]) => (e.isIntersecting ? play() : crackVideo.pause()), { threshold: 0.25 }).observe(crackVideo);
     else play();
   }
+  // Kits "Leve 3 / Leve 5": the chosen flavors define the cart item (the cart recomputes the price)
+  $$("[data-choice-card]").forEach((card) => {
+    const size = Number(card.dataset.choiceCard);
+    const btn = $("[data-kit]", card), oldEl = $(".card__price s", card);
+    const update = () => {
+      const sel = $$("[data-choice-slot]", card);
+      btn.dataset.kit = "leve" + size + ":" + sel.map((x) => x.value).join(".");
+      const old = sel.reduce((t, x) => t + Number(x.selectedOptions[0].dataset.old || 0), 0);
+      if (oldEl) oldEl.textContent = brl(Math.round(old * 100) / 100);
+    };
+    card.addEventListener("change", (e) => { if (e.target.matches("[data-choice-slot]")) update(); });
+  });
+
   // Sound: browsers only allow audio after a tap, so the customer turns it on
   $$("[data-sound-toggle]").forEach((btn) => {
     const vid = btn.parentElement.querySelector("video");
