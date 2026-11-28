@@ -90,3 +90,41 @@ describe("order bump", () => {
     expect(s.subtotal).toBe(71.78);
   });
 });
+
+describe("checkout card full-price and official shipping options", () => {
+  it("credit card charges full price (oldPrice) with zero promotional or coupon discount", async () => {
+    // @ts-expect-error plain browser module without type declarations
+    const { buildOrder } = await import("../../public/cart/cart-core.js");
+    const items = [{ id: "croca-leite", qty: 1 }, { id: "croca-rubi", qty: 1 }];
+    const cardSummary = summarize(items, { coupon: "PRIMEIRA15", cep: "01310100", method: "card", shippingMethod: "correios-gratis" });
+    expect(cardSummary.subtotal).toBe(119.45); // 57.08 + 62.37
+    expect(cardSummary.discount).toBe(0);
+    expect(cardSummary.shipping).toBe(0);
+    expect(cardSummary.total).toBe(119.45);
+
+    const cardOrder = buildOrder(items, { coupon: "PRIMEIRA15", cep: "01310100", method: "card", shippingMethod: "sedex" });
+    expect(cardOrder.products[0].unit_price).toBe(5708);
+    expect(cardOrder.products[1].unit_price).toBe(6237);
+    expect(cardOrder.totals.discount).toBe(0);
+    expect(cardOrder.totals.shipping).toBe(2545);
+    expect(cardOrder.totals.total).toBe(5708 + 6237 + 2545);
+  });
+
+  it("offers all 3 Correios/SEDEX shipping options with official logos even on free-shipping orders", async () => {
+    // @ts-expect-error plain browser module without type declarations
+    const { SHIPPING_METHODS, DISPATCH_ORIGIN } = await import("../../public/cart/cart-core.js");
+    expect(DISPATCH_ORIGIN).toBe("São Paulo - SP");
+    expect(SHIPPING_METHODS).toHaveLength(3);
+    expect(SHIPPING_METHODS.map((m: { id: string; price: number; eta: string; logo: string }) => ({ id: m.id, price: m.price, eta: m.eta, logo: m.logo }))).toEqual([
+      { id: "correios-gratis", price: 0, eta: "11 a 14 dias úteis", logo: "/croca/frete/correios.svg" },
+      { id: "sedex", price: 25.45, eta: "9 a 12 dias úteis", logo: "/croca/frete/sedex.svg" },
+      { id: "correios-expresso", price: 27.36, eta: "6 a 8 dias úteis", logo: "/croca/frete/correios-expresso.svg" },
+    ]);
+
+    // Even with 3 packs (freeShipping = true), choosing SEDEX or Correios Expresso adds its exact fee
+    const threePacks = [{ id: "croca-leite", qty: 3 }];
+    expect(summarize(threePacks, { cep: "01310100", shippingMethod: "correios-gratis" }).shipping).toBe(0);
+    expect(summarize(threePacks, { cep: "01310100", shippingMethod: "sedex" }).shipping).toBe(25.45);
+    expect(summarize(threePacks, { cep: "01310100", shippingMethod: "correios-expresso" }).shipping).toBe(27.36);
+  });
+});

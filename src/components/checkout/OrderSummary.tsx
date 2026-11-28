@@ -2,19 +2,22 @@ import { ChevronDown, Minus, Plus, Tag, Trash2, Truck, X } from "@/components/ch
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
-import { COUPONS, PRODUCT_NAME, formatBRL, normalizeCoupon, thumb, type CartSummary } from "@/lib/cart";
+import { COUPONS, PRODUCT_NAME, formatBRL, normalizeCoupon, thumb, type CartSummary, type PaymentMethod, type ShippingOption } from "@/lib/cart";
 
 type Props = {
   summary: CartSummary;
   loading?: boolean;
   coupon: string | null;
+  paymentMethod?: PaymentMethod;
+  shippingOption?: ShippingOption | null;
   onQty: (id: string, qty: number) => void;
   onCoupon: (code: string | null) => void;
 };
 
-function SummaryBody({ summary: s, loading, coupon, onQty, onCoupon }: Props) {
+function SummaryBody({ summary: s, loading, coupon, paymentMethod = "pix", shippingOption = null, onQty, onCoupon }: Props) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
+  const isCard = paymentMethod === "card";
   const apply = (e: FormEvent) => {
     e.preventDefault();
     const c = normalizeCoupon(code);
@@ -51,15 +54,25 @@ function SummaryBody({ summary: s, loading, coupon, onQty, onCoupon }: Props) {
               </div>
             </div>
             <div className="text-right">
-              <p className="text-xs text-muted-foreground line-through">{formatBRL(kit.oldPrice * qty)}</p>
-              <p className="font-bold">{formatBRL(kit.price * qty)}</p>
+              {isCard ? (
+                <p className="font-bold">{formatBRL(kit.oldPrice * qty)}</p>
+              ) : (
+                <>
+                  <p className="text-xs text-muted-foreground line-through">{formatBRL(kit.oldPrice * qty)}</p>
+                  <p className="font-bold">{formatBRL(kit.price * qty)}</p>
+                </>
+              )}
             </div>
           </li>
         ))}
       </ul>
 
       <div className="mt-4 border-t border-border pt-4">
-        {coupon ? (
+        {isCard ? (
+          <div className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+            <strong className="text-foreground">Cartão de crédito (preço cheio):</strong> descontos promocionais e cupons{coupon ? ` (${coupon})` : ""} são válidos apenas no Pix.
+          </div>
+        ) : coupon ? (
           <div className="flex items-center justify-between rounded-lg bg-success-soft px-3 py-2 text-sm">
             <span className="flex items-center gap-2 font-semibold text-success">
               <Tag className="size-4" aria-hidden="true" /> {coupon} · {Math.round((COUPONS[coupon] || 0) * 100)}% OFF
@@ -75,15 +88,15 @@ function SummaryBody({ summary: s, loading, coupon, onQty, onCoupon }: Props) {
             <Button type="submit" variant="soft" className="h-11 px-5">Aplicar</Button>
           </form>
         )}
-        {error && <p className="mt-1 text-xs font-medium text-destructive">{error}</p>}
+        {!isCard && error && <p className="mt-1 text-xs font-medium text-destructive">{error}</p>}
       </div>
 
       <dl className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
         <div className="flex justify-between">
-          <dt className="text-muted-foreground">Subtotal</dt>
+          <dt className="text-muted-foreground">{isCard ? "Subtotal (preço cheio)" : "Subtotal"}</dt>
           <dd className="font-semibold">{formatBRL(s.subtotal)}</dd>
         </div>
-        {s.discount > 0 && (
+        {!isCard && s.discount > 0 && (
           <div className="flex justify-between text-success">
             <dt>Desconto</dt>
             <dd className="font-semibold">- {formatBRL(s.discount)}</dd>
@@ -91,17 +104,21 @@ function SummaryBody({ summary: s, loading, coupon, onQty, onCoupon }: Props) {
         )}
         <div className="flex justify-between">
           <dt className="flex items-center gap-1.5 text-muted-foreground">
-            <Truck className="size-4" aria-hidden="true" /> Frete
+            <Truck className="size-4" aria-hidden="true" /> {shippingOption && s.shipping != null ? `Frete (${shippingOption.name})` : "Frete"}
           </dt>
           <dd className="font-semibold">
-            {s.freeShipping ? <span className="text-success">Grátis</span> : s.shipping != null ? formatBRL(s.shipping) : <span className="text-muted-foreground">Informe o CEP</span>}
+            {s.shipping != null ? (
+              s.shipping === 0 ? <span className="text-success">Grátis</span> : formatBRL(s.shipping)
+            ) : (
+              <span className="text-muted-foreground">Informe o CEP</span>
+            )}
           </dd>
         </div>
         <div className="flex items-baseline justify-between border-t border-border pt-3">
           <dt className="text-base font-bold">Total</dt>
           <dd className="text-2xl font-extrabold text-primary">{formatBRL(s.total)}</dd>
         </div>
-        {s.oldSubtotal > s.subtotal && (
+        {!isCard && s.oldSubtotal > s.subtotal && (
           <p className="text-right text-xs font-semibold text-success">Você economiza {formatBRL(s.oldSubtotal - s.subtotal + s.discount)}</p>
         )}
       </dl>

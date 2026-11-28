@@ -14,6 +14,18 @@ export type Kit = {
 };
 export type CartItem = { id: string; qty: number };
 export type CartLine = CartItem & { kit: Kit };
+export type PaymentMethod = "pix" | "card";
+export type ShippingMethodId = "correios-gratis" | "sedex" | "correios-expresso";
+export type ShippingOption = {
+  id: ShippingMethodId;
+  carrier: string;
+  name: string;
+  service: string;
+  eta: string;
+  price: number;
+  logo: string;
+  badge: string | null;
+};
 export type CartSummary = {
   lines: CartLine[];
   count: number;
@@ -24,6 +36,7 @@ export type CartSummary = {
   remainingForFree: number;
   progress: number;
   shipping: number | null;
+  shippingMethod?: ShippingMethodId | null;
   total: number;
   installment: number;
 };
@@ -48,20 +61,26 @@ type Core = {
   COUPONS: Record<string, number>;
   PRODUCT_NAME: string;
   FREE_SHIPPING_MIN: number;
+  DISPATCH_ORIGIN: string;
+  SHIPPING_METHODS: ShippingOption[];
   findKit: (id: string) => Kit | null;
+  findShippingMethod: (id: string) => ShippingOption | null;
   addItem: (items: CartItem[], id: string, qty?: number) => CartItem[];
   setQty: (items: CartItem[], id: string, qty: number) => CartItem[];
   normalizeCoupon: (code: unknown) => string | null;
   isValidCep: (v: unknown) => boolean;
   isValidCpf: (v: unknown) => boolean;
   isValidPhone: (v: unknown) => boolean;
-  summarize: (items: CartItem[], opts?: { coupon?: string | null; cep?: string | null }) => CartSummary;
+  summarize: (
+    items: CartItem[],
+    opts?: { coupon?: string | null; cep?: string | null; method?: PaymentMethod; shippingMethod?: ShippingMethodId | null },
+  ) => CartSummary;
   formatBRL: (n: number) => string;
 };
 
 const c = core as Core;
-export const { KITS, BUMP, MAX_INSTALLMENTS, COUPONS, PRODUCT_NAME, FREE_SHIPPING_MIN } = c;
-export const { findKit, addItem, setQty, normalizeCoupon, isValidCep, isValidCpf, isValidPhone, summarize, formatBRL } = c;
+export const { KITS, BUMP, MAX_INSTALLMENTS, COUPONS, PRODUCT_NAME, FREE_SHIPPING_MIN, DISPATCH_ORIGIN, SHIPPING_METHODS } = c;
+export const { findKit, findShippingMethod, addItem, setQty, normalizeCoupon, isValidCep, isValidCpf, isValidPhone, summarize, formatBRL } = c;
 
 // Small (160px) copies of the old kit photos live in public/images/thumbs/; Crocá flavor images are light SVGs and are used as they are.
 export const thumb = (src: string) => (src.startsWith("/images/") ? src.replace("/images/", "/images/thumbs/") : src);

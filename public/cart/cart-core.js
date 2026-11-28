@@ -49,26 +49,82 @@ export function isValidCep(cep) {
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
-export function summarize(items, { coupon = null, cep = null } = {}) {
+export const DISPATCH_ORIGIN = "São Paulo - SP";
+
+export const SHIPPING_METHODS = [
+  {
+    id: "correios-gratis",
+    carrier: "Correios",
+    name: "Correios Grátis",
+    service: "Envio Econômico",
+    eta: "11 a 14 dias úteis",
+    price: 0,
+    logo: "/croca/frete/correios.svg",
+    badge: null,
+  },
+  {
+    id: "sedex",
+    carrier: "Correios SEDEX",
+    name: "Correios SEDEX",
+    service: "Envio SEDEX",
+    eta: "9 a 12 dias úteis",
+    price: 25.45,
+    logo: "/croca/frete/sedex.svg",
+    badge: null,
+  },
+  {
+    id: "correios-expresso",
+    carrier: "Correios",
+    name: "Correios Expresso",
+    service: "Envio Prioritário",
+    eta: "6 a 8 dias úteis",
+    price: 27.36,
+    logo: "/croca/frete/correios-expresso.svg",
+    badge: "Mais rápido",
+  },
+];
+
+export function findShippingMethod(id) {
+  return SHIPPING_METHODS.find((m) => m.id === id) || null;
+}
+
+export function summarize(items, { coupon = null, cep = null, method = "pix", shippingMethod = null } = {}) {
+  const isCard = method === "card";
   const lines = items
     .map((i) => ({ ...i, kit: findKit(i.id) }))
     .filter((l) => l.kit && l.qty > 0)
     .map((l) => (l.kit.id === BUMP.id ? { ...l, qty: 1 } : l));
   const count = lines.reduce((s, l) => s + l.qty, 0);
-  const subtotal = round2(lines.reduce((s, l) => s + l.kit.price * l.qty, 0));
+  const promoSubtotal = round2(lines.reduce((s, l) => s + l.kit.price * l.qty, 0));
   const oldSubtotal = round2(lines.reduce((s, l) => s + l.kit.oldPrice * l.qty, 0));
-  const rate = coupon && COUPONS[coupon] ? COUPONS[coupon] : 0;
+  const subtotal = isCard ? oldSubtotal : promoSubtotal;
+  const rate = !isCard && coupon && COUPONS[coupon] ? COUPONS[coupon] : 0;
   const discount = round2(subtotal * rate);
   const hasFreeKit = false; // Crocá: frete grátis só pelo valor (R$97)
-  const freeShipping = count > 0 && (hasFreeKit || subtotal >= FREE_SHIPPING_MIN);
-  const remainingForFree = freeShipping ? 0 : round2(Math.max(0, FREE_SHIPPING_MIN - subtotal));
-  const progress = freeShipping ? 1 : Math.min(1, subtotal / FREE_SHIPPING_MIN);
+  const freeShipping = count > 0 && (hasFreeKit || promoSubtotal >= FREE_SHIPPING_MIN);
+  const remainingForFree = freeShipping ? 0 : round2(Math.max(0, FREE_SHIPPING_MIN - promoSubtotal));
+  const progress = freeShipping ? 1 : Math.min(1, promoSubtotal / FREE_SHIPPING_MIN);
+  const selectedShip = shippingMethod ? findShippingMethod(shippingMethod) : null;
   let shipping = null; // null = not calculated yet
-  if (count > 0 && freeShipping) shipping = 0;
+  if (count > 0 && selectedShip && isValidCep(cep)) shipping = selectedShip.price;
+  else if (count > 0 && freeShipping && !selectedShip) shipping = 0;
   else if (count > 0 && isValidCep(cep)) shipping = FLAT_SHIPPING;
   const total = round2(Math.max(0, subtotal - discount + (shipping || 0)));
   const installment = round2(total / MAX_INSTALLMENTS);
-  return { lines, count, subtotal, oldSubtotal, discount, freeShipping, remainingForFree, progress, shipping, total, installment };
+  return {
+    lines,
+    count,
+    subtotal,
+    oldSubtotal,
+    discount,
+    freeShipping,
+    remainingForFree,
+    progress,
+    shipping,
+    shippingMethod: selectedShip ? selectedShip.id : null,
+    total,
+    installment,
+  };
 }
 
 export function formatBRL(n) {
@@ -96,12 +152,13 @@ export function isValidPhone(value) {
 
 // Builds the priced order sent to the payment gateway. Values are in cents and
 // totals.total always equals products + shipping - discount.
-export function buildOrder(items, { coupon = null, cep = null } = {}, origin = "") {
-  const summary = summarize(items, { coupon, cep });
+export function buildOrder(items, { coupon = null, cep = null, method = "pix", shippingMethod = null } = {}, origin = "") {
+  const isCard = method === "card";
+  const summary = summarize(items, { coupon: isCard ? null : coupon, cep, method, shippingMethod });
   const products = summary.lines.map(({ kit, qty }) => ({
     code: kit.id,
     name: `${PRODUCT_NAME} (${kit.title} · ${kit.dose})`,
-    unit_price: toCents(kit.price),
+    unit_price: toCents(isCard ? kit.oldPrice : kit.price),
     quantity: qty,
     image_url: /^https?:/.test(kit.image) ? kit.image : origin + kit.image,
   }));

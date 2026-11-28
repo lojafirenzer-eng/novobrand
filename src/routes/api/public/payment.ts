@@ -17,9 +17,27 @@ const text = (max: number) => z.string().trim().min(1).max(max);
 
 const Body = z.object({
   method: z.enum(["pix", "card"]),
+  shippingMethod: z.enum(["correios-gratis", "sedex", "correios-expresso"]).optional().default("correios-gratis"),
   installments: z.number().int().min(1).max(MAX_INSTALLMENTS as number).optional().default(1),
   items: z
-    .array(z.object({ id: z.enum(["kit-1", "kit-2", "kit-3", "bump-1"]), qty: z.number().int().min(1).max(20) }))
+    .array(
+      z.object({
+        id: z.enum([
+          "croca-leite",
+          "croca-branco",
+          "croca-rubi",
+          "croca-limao",
+          "croca-70",
+          "croca-zero-preto",
+          "croca-zero-branco",
+          "kit-1",
+          "kit-2",
+          "kit-3",
+          "bump-1",
+        ]),
+        qty: z.number().int().min(1).max(20),
+      }),
+    )
     .min(1)
     .max(10)
     .refine((items) => items.some((i) => i.id !== "bump-1"), "Escolha um kit"),
@@ -87,8 +105,13 @@ export const Route = createFileRoute("/api/public/payment")({
           const labels = fields.map((f) => FIELD_LABELS[f]).filter(Boolean);
           return json({ error: labels.length ? `Confira: ${labels.join(", ")}.` : "Confira os dados do pedido." }, 400);
         }
-        const { items, coupon, address } = parsed.data;
-        const order = buildOrder(items, { coupon: normalizeCoupon(coupon), cep: digits(address.zipcode) }, new URL(request.url).origin);
+        const { items, coupon, address, method, shippingMethod } = parsed.data;
+        const isCard = method === "card";
+        const order = buildOrder(
+          items,
+          { coupon: isCard ? null : normalizeCoupon(coupon), cep: digits(address.zipcode), method, shippingMethod },
+          new URL(request.url).origin,
+        );
         if (!order.products.length || order.totals.total <= 0) return json({ error: "Seu carrinho está vazio." }, 400);
 
         const publicKey = process.env["VIZZIONPAY_PUBLIC_KEY"];
@@ -96,7 +119,6 @@ export const Route = createFileRoute("/api/public/payment")({
         if (!publicKey || !secretKey) return json({ error: "Os pagamentos estão sendo configurados. Tente novamente em breve." }, 503);
 
         const code = "PS" + Date.now().toString(36).toUpperCase().slice(-5) + Math.random().toString(36).slice(2, 5).toUpperCase();
-        const isCard = parsed.data.method === "card";
         if (isCard && !parsed.data.card) return json({ error: "Confira os dados do cartão." }, 400);
         const origin = new URL(request.url).origin;
         // Only public https origins: VizzionPay's firewall blocks requests whose callbackUrl points to localhost.

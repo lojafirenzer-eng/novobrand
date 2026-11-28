@@ -9,7 +9,7 @@ import { PixScreen } from "@/components/checkout/PixScreen";
 import { threeDsParams } from "@/lib/vizzionpay";
 import { tikTokClickId, trackPixGenerated, trackTikTokBrowser } from "@/lib/tiktok-tracking";
 import { Button } from "@/components/ui/button";
-import { BUMP, MAX_INSTALLMENTS, formatBRL, isValidCep, loadCart, readTracking, saveCart, setQty, summarize, thumb, type CartState } from "@/lib/cart";
+import { BUMP, DISPATCH_ORIGIN, MAX_INSTALLMENTS, SHIPPING_METHODS, findShippingMethod, formatBRL, isValidCep, loadCart, readTracking, saveCart, setQty, summarize, thumb, type CartState, type PaymentMethod, type ShippingMethodId } from "@/lib/cart";
 import { CARD_MASKS, MASKS, cardBrand, cardForGateway, emptyCard, emptyForm, validateAddress, validateCard, validateIdentity, type CardErrors, type CardForm, type CheckoutForm, type FieldErrors } from "@/lib/checkout-form";
 
 // Card charging switch: while CARD_LIVE is false the card option stays visible but only asks the buyer to use Pix,
@@ -38,17 +38,19 @@ export const Route = createFileRoute("/checkout")({
 });
 
 const FORM_KEY = "ps-checkout-form-v1";
+const SHIPPING_KEY = "ps-checkout-shipping-v1";
 type Step = 1 | 2 | 3;
 
 function CheckoutPage() {
   const [cart, setCart] = useState<CartState | null>(null);
   const [form, setForm] = useState<CheckoutForm>(emptyForm);
+  const [shippingMethod, setShippingMethod] = useState<ShippingMethodId>("correios-gratis");
   const [step, setStep] = useState<Step>(1);
   const [completed, setCompleted] = useState<0 | 1 | 2>(0);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [payError, setPayError] = useState("");
-  const [method, setMethod] = useState<"pix" | "card">("pix");
+  const [method, setMethod] = useState<PaymentMethod>("pix");
   const [installments, setInstallments] = useState(MAX_INSTALLMENTS);
   // Card data stays in memory only (never saved to the browser storage or sent to our server).
   const [card, setCard] = useState<CardForm>(emptyCard);
@@ -62,7 +64,29 @@ function CheckoutPage() {
     setCart(c);
     try {
       const saved = JSON.parse(sessionStorage.getItem(FORM_KEY) || "{}");
-      setForm({ ...emptyForm, ...saved, zipcode: saved.zipcode || (c.cep ? MASKS.zipcode!(c.cep) : "") });
+      const initialZip = saved.zipcode || (c.cep ? MASKS.zipcode!(c.cep) : "");
+      setForm({ ...emptyForm, ...saved, zipcode: initialZip });
+      const savedShip = sessionStorage.getItem(SHIPPING_KEY);
+      if (savedShip && findShippingMethod(savedShip)) {
+        setShippingMethod(savedShip as ShippingMethodId);
+      }
+      if (initialZip && isValidCep(initialZip) && !saved.city) {
+        const cleanCep = initialZip.replace(/\D/g, "");
+        lastCep.current = cleanCep;
+        void fetch(`https://viacep.com.br/ws/${cleanCep}/json/`)
+          .then((r) => r.json())
+          .then((a) => {
+            if (!a || a.erro) return;
+            setForm((f) => ({
+              ...f,
+              street: f.street || a.logradouro || "",
+              district: f.district || a.bairro || "",
+              city: f.city || a.localidade || "",
+              state: f.state || a.uf || "",
+            }));
+          })
+          .catch(() => {});
+      }
     } catch {
       /* ignore */
     }
@@ -109,6 +133,14 @@ function CheckoutPage() {
       /* ignore */
     }
   }, [form]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(SHIPPING_KEY, shippingMethod);
+    } catch {
+      /* ignore */
+    }
+  }, [shippingMethod]);
 
   // Until the saved cart is read (right after the page appears), the form is shown with a placeholder summary.
   const loading = cart === null;
@@ -178,7 +210,12 @@ function CheckoutPage() {
     );
   }
 
-  const summary = summarize(cart?.items ?? [], { coupon: cart?.coupon ?? null, cep: cart?.cep ?? "" });
+  const selectedShipping = findShippingMethod(shippingMethod) ?? SHIPPING_METHODS[0]!;
+  const activeCep = isValidCep(form.zipcode) ? form.zipcode.replace(/\D/g, "") : cart?.cep ?? "";
+  const pixSummary = summarize(cart?.items ?? [], { coupon: cart?.coupon ?? null, cep: activeCep, method: "pix", shippingMethod });
+  const cardSummary = summarize(cart?.items ?? [], { coupon: null, cep: activeCep, method: "card", shippingMethod });
+  const summary = method === "card" ? cardSummary : pixSummary;
+  const pixSavings = Math.max(0, Math.round((cardSummary.total - pixSummary.total) * 100) / 100);
 
   const hasBump = !!cart?.items.some((i) => i.id === BUMP.id);
   const toggleBump = () =>
@@ -270,9 +307,10 @@ function CheckoutPage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           method,
+          shippingMethod,
           installments: method === "card" ? installments : 1,
           items: cart!.items,
-          coupon: cart!.coupon,
+          coupon: method === "card" ? null : cart!.coupon,
           customer: { name: form.name.trim(), email: form.email.trim(), document: form.document, phone: form.phone },
           address: {
             zipcode: form.zipcode,
@@ -334,6 +372,8 @@ function CheckoutPage() {
     summary,
     loading,
     coupon: cart?.coupon ?? null,
+    paymentMethod: method,
+    shippingOption: isValidCep(activeCep) ? selectedShipping : null,
     onQty: (id: string, qty: number) => setCart((c) => (c ? { ...c, items: setQty(c.items, id, qty) } : c)),
     onCoupon: (code: string | null) => setCart((c) => (c ? { ...c, coupon: code ?? "" } : c)),
   };
@@ -403,6 +443,9 @@ function CheckoutPage() {
                 <p className="text-muted-foreground">
                   {form.district}, {form.city} - {form.state} · CEP {form.zipcode}
                 </p>
+                <p className="mt-1 text-xs font-semibold text-primary">
+                  {selectedShipping.name} ({selectedShipping.eta}) · {selectedShipping.price === 0 ? "Grátis" : formatBRL(selectedShipping.price)} · Despacho de {DISPATCH_ORIGIN}
+                </p>
               </>
             }
           >
@@ -421,21 +464,73 @@ function CheckoutPage() {
               {field("state", "UF", { autoComplete: "address-level1", placeholder: "SP", className: "col-span-2 sm:col-span-1" })}
 
               {isValidCep(form.zipcode) && (
-                <div className="col-span-6">
-                  <p className="mb-2 text-sm font-semibold">Forma de entrega</p>
-                  <div className="flex items-center gap-3 rounded-xl border-2 border-primary bg-primary-soft px-4 py-3">
-                    <span className="flex size-5 items-center justify-center rounded-full border-2 border-primary" aria-hidden="true">
-                      <span className="size-2.5 rounded-full bg-primary" />
-                    </span>
-                    <Truck className="size-5 text-primary" aria-hidden="true" />
-                    <span className="flex-1 font-semibold">Entrega padrão</span>
-                    <span className="font-bold">{summary.freeShipping ? <span className="text-success">Grátis</span> : formatBRL(summary.shipping || 0)}</span>
-                  </div>
-                  {!summary.freeShipping && summary.remainingForFree > 0 && (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      Faltam <strong className="text-foreground">{formatBRL(summary.remainingForFree)}</strong> para ganhar frete grátis.
+                <div className="col-span-6 space-y-3">
+                  <div className="rounded-xl border border-primary/25 bg-primary-soft/60 px-3.5 py-2.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold text-primary">
+                      <Truck className="size-4 shrink-0" aria-hidden="true" />
+                      <span>Despacho direto de {DISPATCH_ORIGIN}</span>
+                      <span aria-hidden="true">→</span>
+                      <span className="text-foreground">
+                        {form.city && form.state ? `${form.city} - ${form.state.toUpperCase()}` : `CEP ${form.zipcode}`}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-muted-foreground">
+                      Fretes calculados para o seu endereço com saída de São Paulo (SP) e código de rastreio oficial.
                     </p>
-                  )}
+                  </div>
+
+                  <div>
+                    <p className="mb-2 text-sm font-semibold">Escolha a forma de envio</p>
+                    <div role="radiogroup" aria-label="Forma de entrega" className="space-y-2.5">
+                      {SHIPPING_METHODS.map((opt) => {
+                        const selected = shippingMethod === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => setShippingMethod(opt.id)}
+                            className={`flex w-full items-center gap-3 rounded-xl border-2 px-3.5 py-3 text-left transition-colors ${
+                              selected ? "border-primary bg-primary-soft" : "border-border bg-card hover:border-primary/50"
+                            }`}
+                          >
+                            <span
+                              className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                                selected ? "border-primary" : "border-muted-foreground/40"
+                              }`}
+                              aria-hidden="true"
+                            >
+                              {selected && <span className="size-2.5 rounded-full bg-primary" />}
+                            </span>
+                            <img
+                              src={opt.logo}
+                              alt={opt.carrier}
+                              width="96"
+                              height="30"
+                              className="h-8 w-auto shrink-0 rounded-md object-contain shadow-xs"
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="flex flex-wrap items-center gap-1.5 font-bold leading-tight text-foreground">
+                                <span>{opt.name}</span>
+                                {opt.badge && (
+                                  <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-primary-foreground">
+                                    {opt.badge}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="mt-0.5 block text-xs text-muted-foreground">
+                                {opt.eta} · Saída de {DISPATCH_ORIGIN}
+                              </span>
+                            </span>
+                            <span className="shrink-0 whitespace-nowrap text-right font-extrabold">
+                              {opt.price === 0 ? <span className="text-success">Grátis</span> : formatBRL(opt.price)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -445,7 +540,7 @@ function CheckoutPage() {
             </form>
           </StepCard>
 
-          <StepCard number={3} title="Pagamento" hint={stateOf(3) === "open" ? "Escolha Pix (aprovação imediata) ou cartão de crédito." : "Preencha os passos anteriores para escolher o pagamento."} state={stateOf(3)}>
+          <StepCard number={3} title="Pagamento" hint={stateOf(3) === "open" ? "Escolha Pix (com desconto e aprovação imediata) ou cartão de crédito (preço cheio sem descontos)." : "Preencha os passos anteriores para escolher o pagamento."} state={stateOf(3)}>
             <div className="space-y-4">
               <div role="radiogroup" aria-label="Forma de pagamento" className="space-y-4 pt-3">
                 <MethodOption
@@ -453,8 +548,8 @@ function CheckoutPage() {
                   onSelect={() => { setMethod("pix"); setPayError(""); }}
                   icon={<PixIcon className="size-5 text-primary" />}
                   title="Pix"
-                  subtitle="QR Code e Copia e Cola"
-                  price={formatBRL(summary.total)}
+                  subtitle={pixSavings > 0 ? `QR Code e Copia e Cola · Economize ${formatBRL(pixSavings)} no Pix` : "QR Code e Copia e Cola"}
+                  price={formatBRL(pixSummary.total)}
                   badge={
                     <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-success px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-success-foreground shadow-sm">
                       <Zap className="size-3" aria-hidden="true" /> Aprovação imediata
@@ -466,8 +561,8 @@ function CheckoutPage() {
                   onSelect={() => { setMethod("card"); setPayError(""); }}
                   icon={<CreditCard className="size-5 text-primary" aria-hidden="true" />}
                   title="Cartão de crédito"
-                  subtitle={`Em até ${MAX_INSTALLMENTS}x de ${formatBRL(summary.total / MAX_INSTALLMENTS)} sem juros`}
-                  price={formatBRL(summary.total)}
+                  subtitle={`Preço cheio sem desconto · Em até ${MAX_INSTALLMENTS}x de ${formatBRL(cardSummary.total / MAX_INSTALLMENTS)} sem juros`}
+                  price={formatBRL(cardSummary.total)}
                 />
               </div>
 
@@ -478,7 +573,15 @@ function CheckoutPage() {
                   <span className="block text-xs font-extrabold uppercase tracking-wide text-primary">Oferta única · só nesta compra</span>
                   <span className="block font-bold">Sim! Quero +1 pacote Crocá Rubi (100 g)</span>
                   <span className="block text-muted-foreground">
-                    De <s>{formatBRL(BUMP.oldPrice)}</s> por <strong className="text-success">{formatBRL(BUMP.price)}</strong>. Experimente o sabor de cacau rubi.
+                    {method === "card" ? (
+                      <>
+                        No cartão: <strong className="text-foreground">{formatBRL(BUMP.oldPrice)}</strong> (preço cheio sem desconto · {formatBRL(BUMP.price)} no Pix).
+                      </>
+                    ) : (
+                      <>
+                        De <s>{formatBRL(BUMP.oldPrice)}</s> por <strong className="text-success">{formatBRL(BUMP.price)}</strong>. Experimente o sabor de cacau rubi.
+                      </>
+                    )}
                   </span>
                 </span>
               </label>
@@ -490,6 +593,9 @@ function CheckoutPage() {
                 </ul>
               ) : (
                 <div className="grid grid-cols-6 gap-4 rounded-xl border border-border bg-surface p-4">
+                  <div className="col-span-6 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                    <strong className="text-foreground">Cartão de crédito sem desconto:</strong> o valor cobrado é o preço cheio de tabela ({formatBRL(cardSummary.subtotal)} + frete), sem descontos promocionais ou cupons.
+                  </div>
                   <div className="relative col-span-6">
                     {cardField("number", "Número do cartão", { inputMode: "numeric", autoComplete: "cc-number", placeholder: "0000 0000 0000 0000" })}
                     {brand && (
@@ -508,7 +614,7 @@ function CheckoutPage() {
                     <select id="co-installments" value={installments} onChange={(e) => setInstallments(Number(e.target.value))} className="co-input w-full">
                       {Array.from({ length: MAX_INSTALLMENTS }, (_, i) => i + 1).map((n) => (
                         <option key={n} value={n}>
-                          {n}x de {formatBRL(summary.total / n)} sem juros
+                          {n}x de {formatBRL(cardSummary.total / n)} sem juros
                         </option>
                       ))}
                     </select>
@@ -526,12 +632,12 @@ function CheckoutPage() {
               {method === "pix" ? (
                 <Button variant="pay" size="xl" onClick={pay} disabled={submitting}>
                   {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : <PixIcon />}
-                  {submitting ? "Gerando Pix…" : `Pagar ${formatBRL(summary.total)} com Pix`}
+                  {submitting ? "Gerando Pix…" : `Pagar ${formatBRL(pixSummary.total)} com Pix`}
                 </Button>
               ) : (
                 <Button variant="pay" size="xl" onClick={pay} disabled={submitting}>
                   {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Lock aria-hidden="true" />}
-                  {submitting ? "Processando…" : `Pagar ${installments}x de ${formatBRL(summary.total / installments)}`}
+                  {submitting ? "Processando…" : `Pagar ${installments}x de ${formatBRL(cardSummary.total / installments)}`}
                 </Button>
               )}
             </div>
