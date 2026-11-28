@@ -402,3 +402,10 @@ p { margin: 0 0 var(--sp-4); }
   .crack .cr-right { transform: translateX(58px) rotate(12deg); }
   .crec .burst path { stroke-dashoffset: 0; }
 }
+
+/* Packaging renders (embalagens Crocá) */
+.kit__img { border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-md); }
+.kit__img img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.flavor img { background: #fff; }
+.gallery__main img[src*="/embalagens/"] { animation-name: kenburns-soft; }
+@keyframes kenburns-soft { from { transform: scale(1); } to { transform: scale(1.035); } }

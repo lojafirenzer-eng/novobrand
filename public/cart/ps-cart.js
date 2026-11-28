@@ -4,7 +4,9 @@ import { KITS, PRODUCT_NAME, findKit, addItem, setQty, summarize, formatBRL, nor
 const STORAGE_KEY = "ps-cart-v1";
 const PIX_TTL_MS = 60 * 60 * 1000;
 const TRACKING_KEY = "ps-tracking-v1";
-const UPSELL_ID = "croca-rubi";
+// Upsell: suggests the first flavor (in this order) that is not in the cart yet.
+const UPSELL_ORDER = ["croca-rubi", "croca-limao", "croca-leite", "croca-branco", "croca-70", "croca-zero-preto", "croca-zero-branco"];
+const upsellId = () => UPSELL_ORDER.find((id) => !state.items.some((it) => it.id === id)) || UPSELL_ORDER[0];
 
 const load = () => {
   try {
@@ -119,10 +121,10 @@ function render() {
       </div>
     </div>`).join("");
 
-  const up = findKit(UPSELL_ID);
+  const up = findKit(upsellId());
   const upsell = `
     <div class="psc-upsell">
-      <div class="psc-upsell-head">Experimente também o Rubi <span class="psc-pill">${pct(up)}% OFF</span></div>
+      <div class="psc-upsell-head">Experimente também o ${esc(up.title)} <span class="psc-pill">${pct(up)}% OFF</span></div>
       <div class="psc-upsell-row">
         <img src="${up.image}" alt="" width="44" height="44">
         <div class="psc-upsell-info">
@@ -247,7 +249,7 @@ function onDrawerClick(e) {
     case "inc": state.items = setQty(state.items, id, (item?.qty || 0) + 1); commit(); break;
     case "dec": state.items = setQty(state.items, id, (item?.qty || 1) - 1); commit(); break;
     case "remove": state.items = setQty(state.items, id, 0); commit(); break;
-    case "upsell": state.items = addItem(state.items, UPSELL_ID); commit(); break;
+    case "upsell": state.items = addItem(state.items, upsellId()); commit(); break;
     case "frete": ui.freteOpen = !ui.freteOpen; ui.cepError = ""; render(); root.querySelector('[name="cep"]')?.focus(); break;
     case "cupom": ui.cupomOpen = !ui.cupomOpen; ui.couponError = ""; render(); root.querySelector('[name="coupon"]')?.focus(); break;
     case "rm-coupon": state.coupon = ""; commit(); break;

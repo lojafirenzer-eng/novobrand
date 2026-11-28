@@ -51,7 +51,7 @@ describe("cart rules", () => {
     expect(KITS.map((k: { title: string }) => k.title)).toEqual([
       "Ao Leite", "Branco", "Rubi", "Limão Siciliano", "70% Cacau", "Preto Zero Açúcar & Vegano", "Branco Zero Açúcar & Vegano",
     ]);
-    for (const k of KITS) expect(k.image).toMatch(/^\/croca\/sabores\/.+\.svg$/);
+    for (const k of KITS) expect(k.image).toMatch(/^\/croca\/embalagens\/.+\.webp$/);
   });
 });
 
@@ -60,7 +60,7 @@ describe("checkout order", () => {
     // @ts-expect-error plain browser module without type declarations
     const { buildOrder } = await import("../../public/cart/cart-core.js");
     const o = buildOrder([{ id: "croca-leite", qty: 1 }], { coupon: "PRIMEIRA15", cep: "01310000" }, "https://loja.com");
-    expect(o.products[0]).toMatchObject({ code: "croca-leite", name: "Crocá (Ao Leite · 100 g)", unit_price: 3589, quantity: 1, image_url: "https://loja.com/croca/sabores/leite.svg" });
+    expect(o.products[0]).toMatchObject({ code: "croca-leite", name: "Crocá (Ao Leite · 100 g)", unit_price: 3589, quantity: 1, image_url: "https://loja.com/croca/embalagens/leite.webp" });
     expect(o.totals).toMatchObject({ currency: "BRL", shipping: 990, discount: 538 });
     expect(o.totals.total).toBe(3589 + 990 - 538);
   });
