@@ -3,16 +3,22 @@ export const FREE_SHIPPING_MIN = 97;
 export const FLAT_SHIPPING = 9.9;
 export const MAX_INSTALLMENTS = 5;
 export const COUPONS = { PRIMEIRA15: 0.15 };
-export const PRODUCT_NAME = "PatchSleep";
+export const PRODUCT_NAME = "Crocá";
 
+// Crocá: morango liofilizado drageado, pacote de 100 g. Preços do anúncio original (TikTok Shop, 28/11/2026).
+const IMG = "/croca/embalagens/";
 export const KITS = [
-  { id: "kit-1", option: "1 Mês", title: "1 Pacote", packs: 1, dose: "48 Adesivos", price: 59, oldPrice: 125, image: "/images/adesivo-patch-sleep-principal.webp" },
-  { id: "kit-2", option: "4 meses", title: "2 Pacotes", packs: 2, dose: "96 Adesivos", price: 97, oldPrice: 235, image: "/images/adesivo-patch-sleep-kit2.webp" },
-  { id: "kit-3", option: "6 Meses", title: "3 Pacotes", packs: 3, dose: "144 Adesivos", price: 127, oldPrice: 360, image: "/images/adesivo-patch-sleep-kit3.webp" },
+  { id: "croca-leite", option: "Ao Leite", title: "Ao Leite", packs: 1, dose: "100 g", price: 35.89, oldPrice: 57.08, image: IMG + "leite.webp" },
+  { id: "croca-branco", option: "Branco", title: "Branco", packs: 1, dose: "100 g", price: 35.89, oldPrice: 62.37, image: IMG + "branco.webp" },
+  { id: "croca-rubi", option: "Rubi", title: "Rubi", packs: 1, dose: "100 g", price: 35.89, oldPrice: 62.37, image: IMG + "rubi.webp" },
+  { id: "croca-limao", option: "Limão Siciliano", title: "Limão Siciliano", packs: 1, dose: "100 g", price: 35.89, oldPrice: 62.37, image: IMG + "limao.webp" },
+  { id: "croca-70", option: "70% Cacau", title: "70% Cacau", packs: 1, dose: "100 g", price: 35.89, oldPrice: 58.14, image: IMG + "70-cacau.webp" },
+  { id: "croca-zero-preto", option: "Preto Zero Açúcar & Vegano", title: "Preto Zero Açúcar & Vegano", packs: 1, dose: "100 g", price: 35.89, oldPrice: 66.6, image: IMG + "zero-preto.webp" },
+  { id: "croca-zero-branco", option: "Branco Zero Açúcar & Vegano", title: "Branco Zero Açúcar & Vegano", packs: 1, dose: "100 g", price: 35.89, oldPrice: 66.6, image: IMG + "zero-branco.webp" },
 ];
 
-// Order bump offered on the checkout payment step (one per order).
-export const BUMP = { id: "bump-1", option: "Oferta", title: "+1 Pacote extra", packs: 1, dose: "48 Adesivos", price: 29.9, oldPrice: 59, image: "/images/adesivo-patch-sleep-principal.webp" };
+// Order bump offered on the checkout payment step (one per order): mais um pacote Rubi, pelo mesmo preço do site.
+export const BUMP = { id: "bump-1", option: "Oferta", title: "+1 pacote Rubi", packs: 1, dose: "100 g", price: 35.89, oldPrice: 62.37, image: IMG + "rubi.webp" };
 
 export function findKit(idOrOption) {
   if (idOrOption === BUMP.id) return BUMP;
@@ -53,7 +59,7 @@ export function summarize(items, { coupon = null, cep = null } = {}) {
   const oldSubtotal = round2(lines.reduce((s, l) => s + l.kit.oldPrice * l.qty, 0));
   const rate = coupon && COUPONS[coupon] ? COUPONS[coupon] : 0;
   const discount = round2(subtotal * rate);
-  const hasFreeKit = lines.some((l) => l.kit.packs >= 2);
+  const hasFreeKit = false; // Crocá: frete grátis só pelo valor (R$97)
   const freeShipping = count > 0 && (hasFreeKit || subtotal >= FREE_SHIPPING_MIN);
   const remainingForFree = freeShipping ? 0 : round2(Math.max(0, FREE_SHIPPING_MIN - subtotal));
   const progress = freeShipping ? 1 : Math.min(1, subtotal / FREE_SHIPPING_MIN);
@@ -97,7 +103,7 @@ export function buildOrder(items, { coupon = null, cep = null } = {}, origin = "
     name: `${PRODUCT_NAME} (${kit.title} · ${kit.dose})`,
     unit_price: toCents(kit.price),
     quantity: qty,
-    image_url: origin + kit.image,
+    image_url: /^https?:/.test(kit.image) ? kit.image : origin + kit.image,
   }));
   const productsCents = products.reduce((s, p) => s + p.unit_price * p.quantity, 0);
   const shipping = toCents(summary.shipping || 0);

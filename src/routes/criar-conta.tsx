@@ -9,16 +9,16 @@ import { MIN_PASSWORD, REGISTER_MASKS, emptyRegister, validateRegister, type Reg
 export const Route = createFileRoute("/criar-conta")({
   head: () => ({
     meta: [
-      { title: "Criar conta | Patch Sleep" },
-      { name: "description", content: "Crie sua conta na Patch Sleep para comprar mais rápido e acompanhar seus pedidos." },
-      { property: "og:title", content: "Criar conta | Patch Sleep" },
-      { property: "og:description", content: "Crie sua conta na Patch Sleep para comprar mais rápido e acompanhar seus pedidos." },
+      { title: "Criar conta | Crocá" },
+      { name: "description", content: "Crie sua conta na Crocá para comprar mais rápido e acompanhar seus pedidos." },
+      { property: "og:title", content: "Criar conta | Crocá" },
+      { property: "og:description", content: "Crie sua conta na Crocá para comprar mais rápido e acompanhar seus pedidos." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
     links: [
       ...["Regular", "SemiBold", "Bold", "ExtraBold"].map((w) => ({ rel: "preload", href: `/fonts/Gilroy-${w}.woff2`, as: "font", type: "font/woff2", crossOrigin: "anonymous" as const })),
-      { rel: "preload", href: "/images/logo.svg", as: "image" },
+      { rel: "preload", href: "/croca/logo.svg", as: "image" },
     ],
   }),
   component: RegisterPage,

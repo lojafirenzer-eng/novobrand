@@ -11,7 +11,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Gilroy: the store's own typeface, served from /public/fonts. */
+/* Gilroy: typeface of the previous store, kept in /public/fonts; Crocá uses DM Sans (loaded in __root.tsx). */
 @font-face { font-family: "Gilroy"; src: url("/fonts/Gilroy-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Gilroy"; src: url("/fonts/Gilroy-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
 @font-face { font-family: "Gilroy"; src: url("/fonts/Gilroy-SemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
@@ -37,7 +37,7 @@
  */
 
 @theme inline {
-  --font-sans: "Gilroy", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-success-soft: var(--success-soft);
@@ -89,35 +89,35 @@
 }
 
 :root {
-  /* Patch Sleep store palette: blue #026CC0, ink #111, soft blue #e7f3fc. */
+  /* Crocá palette: morango #C21A35, cacau #3A1D18, creme #FFF8F1, rubi suave #FDEEF0. */
   --radius: 0.75rem;
-  --background: oklch(0.972 0.006 255.5);
-  --foreground: oklch(0.178 0 0);
+  --background: #fff8f1;
+  --foreground: #2a1512;
   --surface: oklch(1 0 0);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.178 0 0);
+  --card-foreground: #2a1512;
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.178 0 0);
-  --primary: oklch(0.527 0.155 251.5);
-  --primary-strong: oklch(0.456 0.138 252.4);
-  --primary-soft: oklch(0.958 0.018 240);
+  --popover-foreground: #2a1512;
+  --primary: #c21a35;
+  --primary-strong: #3a1d18;
+  --primary-soft: #fdeef0;
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.958 0.018 240);
-  --secondary-foreground: oklch(0.456 0.138 252.4);
-  --muted: oklch(0.955 0.004 255);
-  --muted-foreground: oklch(0.501 0.022 258.4);
-  --accent: oklch(0.958 0.018 240);
-  --accent-foreground: oklch(0.456 0.138 252.4);
+  --secondary: #fdeef0;
+  --secondary-foreground: #3a1d18;
+  --muted: #f6ece6;
+  --muted-foreground: #7d6660;
+  --accent: #fdeef0;
+  --accent-foreground: #3a1d18;
   --success: oklch(0.614 0.162 149.3);
   --success-foreground: oklch(1 0 0);
   --success-soft: oklch(0.963 0.019 157.9);
   --destructive: oklch(0.589 0.196 25.6);
   --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.928 0 0);
-  --input: oklch(0.88 0.005 255);
-  --ring: oklch(0.527 0.155 251.5);
-  --shadow-card: 0 1px 2px oklch(0.178 0 0 / 0.04), 0 8px 24px oklch(0.456 0.138 252.4 / 0.06);
-  --shadow-focus: 0 0 0 3px oklch(0.527 0.155 251.5 / 0.18);
+  --border: #efdfd6;
+  --input: #e3cfc5;
+  --ring: #c21a35;
+  --shadow-card: 0 1px 2px rgb(58 29 24 / 0.05), 0 8px 24px rgb(58 29 24 / 0.07);
+  --shadow-focus: 0 0 0 3px rgb(194 26 53 / 0.2);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
