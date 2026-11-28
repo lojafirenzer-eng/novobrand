@@ -1,0 +1,6 @@
+{
+  "name": "Patch Sleep",
+  "description": "Loja Patch Sleep - Adesivo Natural Para 8 Horas de Sono com checkout completo via Pix e Cartão (VizzionPay).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
