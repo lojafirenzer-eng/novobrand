@@ -137,16 +137,17 @@
     else play();
   }
   // Sound: browsers only allow audio after a tap, so the customer turns it on
-  const soundBtn = $("[data-sound-toggle]");
-  if (crackVideo && soundBtn) {
-    soundBtn.addEventListener("click", () => {
-      crackVideo.muted = !crackVideo.muted;
-      if (!crackVideo.muted) { crackVideo.currentTime = 0; crackVideo.preload = "auto"; const p = crackVideo.play(); if (p) p.catch(() => {}); }
-      soundBtn.setAttribute("aria-pressed", String(!crackVideo.muted));
-      soundBtn.querySelector(".sound-btn__icon").textContent = crackVideo.muted ? "🔇" : "🔊";
-      soundBtn.querySelector("[data-sound-label]").textContent = crackVideo.muted ? "Ouvir o estalo" : "Som ligado";
+  $$("[data-sound-toggle]").forEach((btn) => {
+    const vid = btn.parentElement.querySelector("video");
+    if (!vid) return;
+    btn.addEventListener("click", () => {
+      vid.muted = !vid.muted;
+      if (!vid.muted) { vid.currentTime = 0; vid.preload = "auto"; const p = vid.play(); if (p) p.catch(() => {}); }
+      btn.setAttribute("aria-pressed", String(!vid.muted));
+      btn.querySelector(".sound-btn__icon").textContent = vid.muted ? "🔇" : "🔊";
+      btn.querySelector("[data-sound-label]").textContent = vid.muted ? btn.dataset.labelOff : "Som ligado";
     });
-  }
+  });
 
   // Final CTA burst
   const final = $(".final");
@@ -157,11 +158,24 @@
   if (stage && stepsList) {
     const items = $$("li[data-step]", stepsList);
     const label = $("[data-process-label]");
-    let current = "1", timer = null, userPicked = false;
+    let current = "1", timer = null, userPicked = false, stageVisible = false;
+    const pv = $("[data-process-video]", stage);
+    const playPv = () => { if (!pv || reduce || !stageVisible) return; pv.preload = "auto"; const p = pv.play(); if (p) p.catch(() => {}); };
+    const showVideo = (n) => {
+      const li = items.find((x) => x.dataset.step === n);
+      const key = li && li.dataset.video;
+      if (!pv || !key || pv.dataset.key === key) return;
+      pv.dataset.key = key;
+      pv.poster = "/croca/video/processo-" + key + "-poster.webp";
+      pv.src = "/croca/video/processo-" + key + ".mp4";
+      playPv();
+    };
+    if (pv && io) new IntersectionObserver(([e]) => { stageVisible = e.isIntersecting; if (stageVisible) playPv(); else pv.pause(); }, { threshold: 0.25 }).observe(pv);
     const setStep = (n) => {
       if (n === current) return;
       current = n;
       stage.dataset.step = n;
+      showVideo(n);
       items.forEach((li) => {
         const on = li.dataset.step === n;
         li.classList.toggle("is-active", on);
@@ -187,7 +201,7 @@
         new IntersectionObserver(([e]) => {
           clearInterval(timer);
           if (e.isIntersecting && !desktop.matches && !userPicked) {
-            timer = setInterval(() => setStep(String((Number(current) % items.length) + 1)), 2600);
+            timer = setInterval(() => setStep(String((Number(current) % items.length) + 1)), 5200);
           }
         }, { threshold: 0.35 }).observe(stage);
       }

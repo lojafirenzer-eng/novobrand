@@ -363,6 +363,8 @@ p { margin: 0 0 var(--sp-4); }
 .process .ps-vapor { opacity: 0; transform-box: fill-box; transform-origin: center; }
 [data-step="2"] .ps-vapor { animation: vapor 2.6s ease-in infinite; animation-delay: var(--d); }
 @keyframes vapor { 0% { opacity: 0; transform: translateY(40px) scale(.6); } 25% { opacity: .9; } 100% { opacity: 0; transform: translateY(-70px) scale(1.2); } }
+.how__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.how__stage .sound-btn { top: 16px; bottom: auto; }
 .how__label { position: absolute; left: 16px; bottom: 16px; background: rgba(255, 255, 255, .1); color: #fff; font: 700 .8rem/1 var(--font-body); letter-spacing: .06em; padding: 10px 14px; border-radius: var(--radius-pill); backdrop-filter: blur(6px); }
 .steps li { cursor: pointer; opacity: .5; transition: opacity .35s ease; border-radius: var(--radius-md); }
 .steps li.is-active, .steps li:hover { opacity: 1; }
