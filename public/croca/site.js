@@ -136,6 +136,17 @@
     if (io) new IntersectionObserver(([e]) => (e.isIntersecting ? play() : crackVideo.pause()), { threshold: 0.25 }).observe(crackVideo);
     else play();
   }
+  // Sound: browsers only allow audio after a tap, so the customer turns it on
+  const soundBtn = $("[data-sound-toggle]");
+  if (crackVideo && soundBtn) {
+    soundBtn.addEventListener("click", () => {
+      crackVideo.muted = !crackVideo.muted;
+      if (!crackVideo.muted) { crackVideo.currentTime = 0; crackVideo.preload = "auto"; const p = crackVideo.play(); if (p) p.catch(() => {}); }
+      soundBtn.setAttribute("aria-pressed", String(!crackVideo.muted));
+      soundBtn.querySelector(".sound-btn__icon").textContent = crackVideo.muted ? "🔇" : "🔊";
+      soundBtn.querySelector("[data-sound-label]").textContent = crackVideo.muted ? "Ouvir o estalo" : "Som ligado";
+    });
+  }
 
   // Final CTA burst
   const final = $(".final");
