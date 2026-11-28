@@ -20,10 +20,10 @@ const CARD_PAUSED_MSG = "O pagamento com cartão está indisponível no momento.
 export const Route = createFileRoute("/checkout")({
   head: () => ({
     meta: [
-      { title: "Finalizar compra | Patch Sleep" },
-      { name: "description", content: "Finalize sua compra do Patch Sleep com Pix ou cartão de crédito, rápido e seguro." },
-      { property: "og:title", content: "Finalizar compra | Patch Sleep" },
-      { property: "og:description", content: "Finalize sua compra do Patch Sleep com Pix ou cartão de crédito, rápido e seguro." },
+      { title: "Finalizar compra | Crocá" },
+      { name: "description", content: "Finalize sua compra do Crocá com Pix ou cartão de crédito, rápido e seguro." },
+      { property: "og:title", content: "Finalizar compra | Crocá" },
+      { property: "og:description", content: "Finalize sua compra do Crocá com Pix ou cartão de crédito, rápido e seguro." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/checkout")({
     // Start downloading the fonts and logo with the page instead of after the styles load.
     links: [
       ...["Regular", "SemiBold", "Bold", "ExtraBold"].map((w) => ({ rel: "preload", href: `/fonts/Gilroy-${w}.woff2`, as: "font", type: "font/woff2", crossOrigin: "anonymous" as const })),
-      { rel: "preload", href: "/images/logo.svg", as: "image" },
+      { rel: "preload", href: "/croca/logo.svg", as: "image" },
     ],
   }),
   component: CheckoutPage,
@@ -169,7 +169,7 @@ function CheckoutPage() {
         <div className="co-card mx-auto max-w-md p-8 text-center">
           <ShoppingBag className="mx-auto size-10 text-primary" aria-hidden="true" />
           <h1 className="mt-3 text-2xl font-extrabold text-primary">Seu carrinho está vazio</h1>
-          <p className="mt-1 text-muted-foreground">Escolha seu kit Patch Sleep para continuar.</p>
+          <p className="mt-1 text-muted-foreground">Escolha seu sabor Crocá para continuar.</p>
           <Button asChild variant="checkout" size="xl" className="mt-6">
             <a href="/">Ver produtos</a>
           </Button>
@@ -476,9 +476,9 @@ function CheckoutPage() {
                 <img src={thumb(BUMP.image)} alt="" width="64" height="64" className="size-16 shrink-0 rounded-lg bg-surface object-contain" />
                 <span className="flex-1 text-sm">
                   <span className="block text-xs font-extrabold uppercase tracking-wide text-primary">Oferta única · só nesta compra</span>
-                  <span className="block font-bold">Sim! Quero +1 pacote extra (48 adesivos)</span>
+                  <span className="block font-bold">Sim! Quero +1 pacote Crocá Rubi (100 g)</span>
                   <span className="block text-muted-foreground">
-                    De <s>{formatBRL(BUMP.oldPrice)}</s> por <strong className="text-success">{formatBRL(BUMP.price)}</strong>. Garanta mais um mês de sono tranquilo.
+                    De <s>{formatBRL(BUMP.oldPrice)}</s> por <strong className="text-success">{formatBRL(BUMP.price)}</strong>. Experimente o sabor de cacau rubi.
                   </span>
                 </span>
               </label>

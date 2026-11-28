@@ -1,10 +1,10 @@
-// Patch Sleep cart drawer: replaces the original store's cart (which depended on a checkout that no longer exists).
+// Crocá cart drawer (built for the original store): replaces the original store's cart (which depended on a checkout that no longer exists).
 import { KITS, PRODUCT_NAME, findKit, addItem, setQty, summarize, formatBRL, normalizeCoupon, isValidCep, COUPONS, FREE_SHIPPING_MIN } from "./cart-core.js";
 
 const STORAGE_KEY = "ps-cart-v1";
 const PIX_TTL_MS = 60 * 60 * 1000;
 const TRACKING_KEY = "ps-tracking-v1";
-const UPSELL_ID = "kit-1";
+const UPSELL_ID = "croca-rubi";
 
 const load = () => {
   try {
@@ -102,10 +102,10 @@ function render() {
 
   const items = s.lines.map(({ kit, qty }) => `
     <div class="psc-item">
-      <img class="psc-item-img" src="${kit.image}" alt="${esc(PRODUCT_NAME)}" width="70" height="70">
+      <img class="psc-item-img" src="${kit.image}" alt="${esc(PRODUCT_NAME + " " + kit.title)}" width="70" height="70">
       <div class="psc-item-info">
-        <p class="psc-item-name">${esc(PRODUCT_NAME)}</p>
-        <p class="psc-item-sub">(${esc(kit.title)} · ${esc(kit.dose)})</p>
+        <p class="psc-item-name">${esc(PRODUCT_NAME)} ${esc(kit.title)}</p>
+        <p class="psc-item-sub">Morango crocante · ${esc(kit.dose)}</p>
         <div class="psc-qty">
           <button type="button" data-psc="dec" data-id="${kit.id}" aria-label="${qty === 1 ? "Remover" : "Diminuir quantidade"}">${qty === 1 ? ICON.trash : ICON.minus}</button>
           <span aria-live="polite">${qty}</span>
@@ -122,11 +122,11 @@ function render() {
   const up = findKit(UPSELL_ID);
   const upsell = `
     <div class="psc-upsell">
-      <div class="psc-upsell-head">Leve junto com <span class="psc-pill">${pct(up)}% OFF</span> !</div>
+      <div class="psc-upsell-head">Experimente também o Rubi <span class="psc-pill">${pct(up)}% OFF</span></div>
       <div class="psc-upsell-row">
         <img src="${up.image}" alt="" width="44" height="44">
         <div class="psc-upsell-info">
-          <p class="psc-upsell-name">${esc(PRODUCT_NAME)} (${esc(up.title)})</p>
+          <p class="psc-upsell-name">${esc(PRODUCT_NAME)} ${esc(up.title)} · ${esc(up.dose)}</p>
           <p><span class="psc-old">${formatBRL(up.oldPrice)}</span> <strong>${formatBRL(up.price)}</strong></p>
         </div>
         <button type="button" class="psc-upsell-add" data-psc="upsell" aria-label="Adicionar ${esc(up.title)} ao carrinho">${ICON.cart}</button>
@@ -272,10 +272,19 @@ function onDrawerSubmit(e) {
   }
 }
 
-function selectedKitId() {
-  const opt = document.querySelector(".gummy-product__variation-option.selected")?.dataset.option
+// The buy button may name its flavor (data-kit); otherwise use the flavor picked on the page.
+function selectedKitId(btn) {
+  const opt = btn?.dataset?.kit
+    || document.querySelector("[data-flavor-picker] .is-selected")?.dataset.kit
+    || document.querySelector(".gummy-product__variation-option.selected")?.dataset.option
     || document.querySelector("#variation_1")?.value;
   return (findKit(opt) || KITS[0]).id;
+}
+
+function selectedQty(btn) {
+  if (btn?.dataset?.kit) return 1;
+  const n = parseInt(document.querySelector("[data-qty-value]")?.textContent || "1", 10);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 20) : 1;
 }
 
 function saveTracking() {
@@ -304,7 +313,7 @@ function init() {
     if (buy) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      state.items = addItem(state.items, selectedKitId());
+      state.items = addItem(state.items, selectedKitId(buy), selectedQty(buy));
       commit();
       open();
       return;

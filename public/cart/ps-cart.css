@@ -1,14 +1,14 @@
-/* Patch Sleep cart drawer — blue design using the site's #026CC0. */
+/* Crocá cart drawer — cocoa and strawberry palette (variable names kept from the original drawer). */
 .psc {
-  --psc-blue: #026CC0;
-  --psc-blue-strong: #0157a0;
-  --psc-blue-soft: #e7f3fc;
-  --psc-blue-mid: #6cb6e8;
-  --psc-ink: #111111;
+  --psc-blue: #D81F3A;
+  --psc-blue-strong: #B3172F;
+  --psc-blue-soft: #FDEEF0;
+  --psc-blue-mid: #F59AA8;
+  --psc-ink: #2A1512;
   --psc-muted: #8a8a8a;
   --psc-line: #e7e7e7;
   --psc-track: #ececec;
-  font-family: Gilroy, "Gilroy", sans-serif;
+  font-family: "DM Sans", system-ui, sans-serif;
   color: var(--psc-ink);
 }
 .psc *, .psc *::before, .psc *::after { box-sizing: border-box; }
@@ -42,7 +42,7 @@ html.psc-lock, html.psc-lock body { overflow: hidden; }
 .psc-progress-track { position: relative; height: 10px; border-radius: 99px; background: var(--psc-track); }
 .psc-progress-fill {
   height: 100%; border-radius: 99px; transition: width .4s ease;
-  background: repeating-linear-gradient(135deg, var(--psc-blue) 0 8px, #4aa3dd 8px 14px);
+  background: repeating-linear-gradient(135deg, var(--psc-blue) 0 8px, #F0506A 8px 14px);
 }
 .psc-progress-dot {
   position: absolute; right: -2px; top: 50%; transform: translateY(-50%);

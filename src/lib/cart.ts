@@ -63,8 +63,8 @@ const c = core as Core;
 export const { KITS, BUMP, MAX_INSTALLMENTS, COUPONS, PRODUCT_NAME, FREE_SHIPPING_MIN } = c;
 export const { findKit, addItem, setQty, normalizeCoupon, isValidCep, isValidCpf, isValidPhone, summarize, formatBRL } = c;
 
-// Small (160px) copies of the kit photos in public/images/thumbs/, for the checkout's order summary.
-export const thumb = (src: string) => src.replace("/images/", "/images/thumbs/");
+// Small (160px) copies of the old kit photos live in public/images/thumbs/; Crocá flavor images are light SVGs and are used as they are.
+export const thumb = (src: string) => (src.startsWith("/images/") ? src.replace("/images/", "/images/thumbs/") : src);
 
 // Same storage keys and shape as the cart drawer (public/cart/ps-cart.js).
 const STORAGE_KEY = "ps-cart-v1";

@@ -23,8 +23,8 @@ export function CheckoutHeader() {
         </div>
       </div>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-        <a href="/" aria-label="Voltar para a loja Patch Sleep">
-          <img src="/images/logo.svg" alt="Patch Sleep" className="h-10 w-auto" width="110" height="40" />
+        <a href="/" aria-label="Voltar para a loja Crocá">
+          <img src="/croca/logo.svg" alt="Crocá" className="h-9 w-auto" width="120" height="34" />
         </a>
         <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
           <span>Ambiente seguro</span>

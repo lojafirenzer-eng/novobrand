@@ -55,7 +55,7 @@ function baseCharge(order: PricedOrder, input: ChargeInput, identifier: string, 
     products: order.products.map((p) => ({ id: p.code, name: p.name, quantity: p.quantity, price: reais(p.unit_price), physical: true })),
     ...(callbackUrl ? { callbackUrl } : {}),
     metadata: {
-      provider: "PatchSleep",
+      provider: "Croca",
       orderId: identifier,
       entrega: `${address.street}, ${address.number}${address.complement ? ` - ${address.complement}` : ""} - ${address.district}, ${address.city}/${address.state.toUpperCase()} - CEP ${digits(address.zipcode)}`,
       ...utm,

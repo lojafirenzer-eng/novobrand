@@ -13,14 +13,14 @@ const recompute = (b: { products: { price: number; quantity: number }[]; shippin
   Math.round((b.products.reduce((s, p) => s + p.price * p.quantity, 0) + (b.shippingFee ?? 0) - (b.discount ?? 0)) * 100) / 100;
 
 describe("VizzionPay Pix charge", () => {
-  it("sends all three kits as PatchSleep for Pix and card", () => {
+  it("sends each flavor as Crocá for Pix and card", () => {
     const order = buildOrder([
-      { id: "kit-1", qty: 1 }, { id: "kit-2", qty: 1 }, { id: "kit-3", qty: 1 },
+      { id: "croca-leite", qty: 1 }, { id: "croca-rubi", qty: 1 }, { id: "croca-zero-preto", qty: 1 },
     ], { cep: "01310100" });
     const expected = [
-      "PatchSleep (1 Pacote · 48 Adesivos)",
-      "PatchSleep (2 Pacotes · 96 Adesivos)",
-      "PatchSleep (3 Pacotes · 144 Adesivos)",
+      "Crocá (Ao Leite · 100 g)",
+      "Crocá (Rubi · 100 g)",
+      "Crocá (Preto Zero Açúcar & Vegano · 100 g)",
     ];
     const pix = pixReceiveBody(order, input, "PS1", hook);
     const card = cardReceiveBody(order, input, "PS1", hook,
@@ -29,24 +29,24 @@ describe("VizzionPay Pix charge", () => {
     expect(card.products.map((product) => product.name)).toEqual(expected);
   });
 
-  it("1 pacote + frete is charged R$68,90 with R$9,90 shipping", () => {
-    const body = pixReceiveBody(buildOrder([{ id: "kit-1", qty: 1 }], { cep: "01310100" }), input, "PS1", hook);
-    expect(body.amount).toBe(68.9);
+  it("1 pacote + frete is charged R$45,79 with R$9,90 shipping", () => {
+    const body = pixReceiveBody(buildOrder([{ id: "croca-leite", qty: 1 }], { cep: "01310100" }), input, "PS1", hook);
+    expect(body.amount).toBe(45.79);
     expect(body.shippingFee).toBe(9.9);
-    expect(recompute(body)).toBe(68.9);
+    expect(recompute(body)).toBe(45.79);
     expect(body.callbackUrl).toBe(hook);
     expect(body.identifier).toBe("PS1");
   });
 
-  it("with coupon PRIMEIRA15 the amount is the discounted total R$215,05", () => {
-    const order = buildOrder([{ id: "kit-1", qty: 1 }, { id: "kit-2", qty: 2 }], { coupon: "PRIMEIRA15", cep: "01310100" });
+  it("with coupon PRIMEIRA15 the amount is the discounted total R$91,52", () => {
+    const order = buildOrder([{ id: "croca-leite", qty: 1 }, { id: "croca-rubi", qty: 2 }], { coupon: "PRIMEIRA15", cep: "01310100" });
     const body = pixReceiveBody(order, input, "PS1", hook);
-    expect(body.amount).toBe(215.05);
-    expect(recompute(body)).toBe(215.05);
+    expect(body.amount).toBe(91.52);
+    expect(recompute(body)).toBe(91.52);
   });
 
   it("sends CPF as digits and the phone in Brazilian format", () => {
-    const body = pixReceiveBody(buildOrder([{ id: "kit-2", qty: 1 }], { cep: "01310100" }), input, "PS1", hook);
+    const body = pixReceiveBody(buildOrder([{ id: "croca-branco", qty: 1 }], { cep: "01310100" }), input, "PS1", hook);
     expect(body.client.document).toBe("52998224725");
     expect(body.client.phone).toBe("(11) 98888-7777");
     expect(phoneForGateway("5511988887777")).toBe("(11) 98888-7777");
@@ -55,7 +55,7 @@ describe("VizzionPay Pix charge", () => {
 
 describe("VizzionPay card charge", () => {
   it("charges the order total with the chosen installments and card expiry as YYYY-MM", () => {
-    const order = buildOrder([{ id: "kit-3", qty: 1 }], { cep: "01310100" });
+    const order = buildOrder([{ id: "croca-70", qty: 3 }], { cep: "01310100" });
     const card = { number: "4111 1111 1111 1111", holderName: "MARIA SOUZA", expiryMonth: "08", expiryYear: "2031", cvv: "123" };
     const body = cardReceiveBody(order, input, "PS1", hook, card, 3, "200.1.2.3");
     expect(body.amount).toBe(order.totals.total / 100);

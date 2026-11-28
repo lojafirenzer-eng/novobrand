@@ -9,16 +9,16 @@ import { emptyLogin, validateLogin, type LoginErrors, type LoginForm } from "@/l
 export const Route = createFileRoute("/entrar")({
   head: () => ({
     meta: [
-      { title: "Entrar | Patch Sleep" },
-      { name: "description", content: "Entre na sua conta Patch Sleep para ver seus pedidos e comprar mais rápido." },
-      { property: "og:title", content: "Entrar | Patch Sleep" },
-      { property: "og:description", content: "Entre na sua conta Patch Sleep para ver seus pedidos e comprar mais rápido." },
+      { title: "Entrar | Crocá" },
+      { name: "description", content: "Entre na sua conta Crocá para ver seus pedidos e comprar mais rápido." },
+      { property: "og:title", content: "Entrar | Crocá" },
+      { property: "og:description", content: "Entre na sua conta Crocá para ver seus pedidos e comprar mais rápido." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
     links: [
       ...["Regular", "SemiBold", "Bold", "ExtraBold"].map((w) => ({ rel: "preload", href: `/fonts/Gilroy-${w}.woff2`, as: "font", type: "font/woff2", crossOrigin: "anonymous" as const })),
-      { rel: "preload", href: "/images/logo.svg", as: "image" },
+      { rel: "preload", href: "/croca/logo.svg", as: "image" },
     ],
   }),
   component: LoginPage,

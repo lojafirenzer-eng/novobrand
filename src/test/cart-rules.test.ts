@@ -3,56 +3,55 @@ import { describe, expect, it } from "vitest";
 import { addItem, setQty, summarize, normalizeCoupon, KITS, PRODUCT_NAME, FREE_SHIPPING_MIN } from "../../public/cart/cart-core.js";
 
 describe("cart rules", () => {
-  it("adding the same kit twice increases its quantity", () => {
-    const items = addItem(addItem([], "kit-1"), "kit-1");
-    expect(items).toEqual([{ id: "kit-1", qty: 2 }]);
+  it("adding the same flavor twice increases its quantity", () => {
+    const items = addItem(addItem([], "croca-leite"), "croca-leite");
+    expect(items).toEqual([{ id: "croca-leite", qty: 2 }]);
   });
 
-  it("kit prices are R$59, R$97 and R$127", () => {
-    expect(summarize([{ id: "kit-1", qty: 1 }]).subtotal).toBe(59);
-    expect(summarize([{ id: "kit-2", qty: 1 }]).subtotal).toBe(97);
-    expect(summarize([{ id: "kit-3", qty: 1 }]).subtotal).toBe(127);
+  it("adds several packs at once", () => {
+    expect(addItem([], "croca-rubi", 3)).toEqual([{ id: "croca-rubi", qty: 3 }]);
+  });
+
+  it("every flavor costs R$35,89 for 100 g", () => {
+    for (const k of KITS) expect(summarize([{ id: k.id, qty: 1 }]).subtotal).toBe(35.89);
   });
 
   it("coupon PRIMEIRA15 gives 15% off", () => {
-    const s = summarize([{ id: "kit-1", qty: 1 }, { id: "kit-2", qty: 1 }], { coupon: normalizeCoupon("primeira15") });
-    expect(s.discount).toBe(23.4);
-    expect(s.total).toBe(132.6);
+    const s = summarize([{ id: "croca-leite", qty: 1 }, { id: "croca-rubi", qty: 2 }], { coupon: normalizeCoupon("primeira15") });
+    expect(s.subtotal).toBe(107.67);
+    expect(s.discount).toBe(16.15);
+    expect(s.total).toBe(91.52);
   });
 
-  it("1 pacote below R$97 is missing R$38 for free shipping", () => {
-    const s = summarize([{ id: "kit-1", qty: 1 }]);
+  it("2 pacotes are R$25,22 short of free shipping", () => {
+    const s = summarize([{ id: "croca-leite", qty: 1 }, { id: "croca-branco", qty: 1 }]);
     expect(s.freeShipping).toBe(false);
-    expect(s.remainingForFree).toBe(38);
+    expect(s.remainingForFree).toBe(25.22);
   });
 
-  it("free shipping threshold is R$97", () => {
+  it("free shipping threshold is R$97, reached with 3 pacotes", () => {
     expect(FREE_SHIPPING_MIN).toBe(97);
-    const s = summarize([{ id: "kit-1", qty: 2 }]);
-    expect(s.subtotal).toBe(118);
+    const s = summarize([{ id: "croca-leite", qty: 1 }, { id: "croca-rubi", qty: 1 }, { id: "croca-limao", qty: 1 }]);
+    expect(s.subtotal).toBe(107.67);
     expect(s.freeShipping).toBe(true);
     expect(s.shipping).toBe(0);
   });
 
-  it("kits with 2 or more pacotes ship free", () => {
-    expect(summarize([{ id: "kit-2", qty: 1 }]).shipping).toBe(0);
-  });
-
   it("removing the last unit empties the cart", () => {
-    expect(setQty([{ id: "kit-1", qty: 1 }], "kit-1", 0)).toEqual([]);
+    expect(setQty([{ id: "croca-leite", qty: 1 }], "croca-leite", 0)).toEqual([]);
   });
 
   it("installments are up to 5x without interest", () => {
-    expect(summarize([{ id: "kit-1", qty: 1 }]).installment).toBe(11.8);
+    expect(summarize([{ id: "croca-leite", qty: 1 }]).installment).toBe(7.18);
   });
 
-  it("the 3 products are PatchSleep with their kit image and card", () => {
-    expect(PRODUCT_NAME).toBe("PatchSleep");
-    expect(KITS.map((k: { option: string; price: number; image: string }) => [k.option, k.price, k.image])).toEqual([
-      ["1 Mês", 59, "/images/adesivo-patch-sleep-principal.webp"],
-      ["4 meses", 97, "/images/adesivo-patch-sleep-kit2.webp"],
-      ["6 Meses", 127, "/images/adesivo-patch-sleep-kit3.webp"],
+  it("the 7 products are Crocá flavors with their own image", () => {
+    expect(PRODUCT_NAME).toBe("Crocá");
+    expect(KITS).toHaveLength(7);
+    expect(KITS.map((k: { title: string }) => k.title)).toEqual([
+      "Ao Leite", "Branco", "Rubi", "Limão Siciliano", "70% Cacau", "Preto Zero Açúcar & Vegano", "Branco Zero Açúcar & Vegano",
     ]);
+    for (const k of KITS) expect(k.image).toMatch(/^\/croca\/sabores\/.+\.svg$/);
   });
 });
 
@@ -60,18 +59,18 @@ describe("checkout order", () => {
   it("prices in cents and total = products + shipping - discount", async () => {
     // @ts-expect-error plain browser module without type declarations
     const { buildOrder } = await import("../../public/cart/cart-core.js");
-    const o = buildOrder([{ id: "kit-1", qty: 1 }], { coupon: "PRIMEIRA15", cep: "01310000" }, "https://loja.com");
-    expect(o.products[0]).toMatchObject({ code: "kit-1", unit_price: 5900, quantity: 1, image_url: "https://loja.com/images/adesivo-patch-sleep-principal.webp" });
-    expect(o.totals).toMatchObject({ currency: "BRL", shipping: 990, discount: 885 });
-    expect(o.totals.total).toBe(5900 + 990 - 885);
+    const o = buildOrder([{ id: "croca-leite", qty: 1 }], { coupon: "PRIMEIRA15", cep: "01310000" }, "https://loja.com");
+    expect(o.products[0]).toMatchObject({ code: "croca-leite", name: "Crocá (Ao Leite · 100 g)", unit_price: 3589, quantity: 1, image_url: "https://loja.com/croca/sabores/leite.svg" });
+    expect(o.totals).toMatchObject({ currency: "BRL", shipping: 990, discount: 538 });
+    expect(o.totals.total).toBe(3589 + 990 - 538);
   });
 
-  it("2 Pacotes kit ships free, so the order is exactly R$97", async () => {
+  it("3 pacotes ship free, so the order is exactly R$107,67", async () => {
     // @ts-expect-error plain browser module without type declarations
     const { buildOrder } = await import("../../public/cart/cart-core.js");
-    const o = buildOrder([{ id: "kit-2", qty: 1 }], { cep: "01310000" });
+    const o = buildOrder([{ id: "croca-70", qty: 3 }], { cep: "01310000" });
     expect(o.totals.shipping).toBe(0);
-    expect(o.totals.total).toBe(9700);
+    expect(o.totals.total).toBe(10767);
   });
 
   it("accepts only valid CPFs and phones with DDD", async () => {
@@ -86,8 +85,8 @@ describe("checkout order", () => {
 });
 
 describe("order bump", () => {
-  it("adds +1 pacote extra at R$ 29,90, once per order", async () => {
-    const s = summarize([{ id: "kit-1", qty: 1 }, { id: "bump-1", qty: 3 }]);
-    expect(s.subtotal).toBe(88.9);
+  it("adds +1 pacote Rubi at R$ 35,89, once per order", async () => {
+    const s = summarize([{ id: "croca-leite", qty: 1 }, { id: "bump-1", qty: 3 }]);
+    expect(s.subtotal).toBe(71.78);
   });
 });
