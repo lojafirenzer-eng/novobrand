@@ -1,4 +1,4 @@
-// Módulo isolado: Ofertas pós-adição no Carrinho (100 g, 200 g, 500 g e 1 kg) + Cross-sell.
+// Módulo isolado: Ofertas pós-adição no Carrinho (250 g, 500 g, 1,25 kg e 2,5 kg) + Cross-sell.
 // Observa .psc-body criado por /cart/ps-cart.js sem modificar ps-cart.js nem ps-cart.css.
 
 import { DEFAULT_COUPON, formatBRL, getCartOffers } from "../offers-core.js";
@@ -6,7 +6,7 @@ import { addBundleToCart, esc, readCartState } from "../cart-bridge.js";
 
 function renderWeightThumb(tier, imageSrc) {
   if (tier.packs >= 10) {
-    return `<span class="cm-wcard__visual cm-wcard__visual--bulk" aria-hidden="true"><img src="/croca/embalagens/linha-completa.webp?v=2" alt="" width="56" height="56"><span class="cm-wcard__mult">10×</span></span>`;
+    return `<span class="cm-wcard__visual cm-wcard__visual--bulk" aria-hidden="true"><img src="/croca/embalagens/linha-completa.webp?v=3" alt="" width="56" height="56"><span class="cm-wcard__mult">10×</span></span>`;
   }
   const visible = Math.min(3, tier.packsVisual);
   const imgs = [];
@@ -88,8 +88,8 @@ export function mountCartOffersObserver() {
           <p class="cm-cart-offers__title">${esc(offers.milestoneTitle)}</p>
           <p class="cm-cart-offers__detail">${esc(offers.milestoneDetail)}</p>
         </div>
-        <p class="cm-cart-offers__label">Turbine seu pedido por peso (100 g a 1 kg)</p>
-        <div class="cm-cart-weights" role="group" aria-label="Opções de 100 g, 200 g, 500 g e 1 kg">${weightCardsHtml}</div>
+        <p class="cm-cart-offers__label">Turbine seu pedido por peso (250 g a 2,5 kg)</p>
+        <div class="cm-cart-weights" role="group" aria-label="Opções de 250 g, 500 g, 1,25 kg e 2,5 kg">${weightCardsHtml}</div>
         <p class="cm-cart-offers__label">Complete seu mix com outro sabor</p>
         <div class="cm-cart-offers__list">${suggestionsHtml}</div>`;
 

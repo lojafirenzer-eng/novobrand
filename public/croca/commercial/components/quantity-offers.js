@@ -40,7 +40,7 @@ export function mountQuantityOffers(qtyRowEl) {
 
   function render() {
     const tiers = buildProgressiveTiers(currentFlavorId);
-    const flavor = findKit(currentFlavorId) || { title: "Ao Leite", image: "/croca/embalagens/leite.webp?v=2" };
+    const flavor = findKit(currentFlavorId) || { title: "Ao Leite", image: "/croca/embalagens/leite.webp?v=3" };
     const active = tiers.find((t) => t.qty === selectedQty) || null;
 
     const cards = tiers
@@ -71,13 +71,13 @@ export function mountQuantityOffers(qtyRowEl) {
 
     let footerMsg = "";
     if (active && active.qty === 3) {
-      footerMsg = `<strong>3 pacotes (300 g) selecionados</strong> · <strong>Frete grátis</strong> + ${DEFAULT_COUPON} (${formatBRL(active.pricing.totalWithCoupon)} no Pix). Clique em <strong>Adicionar ao carrinho</strong> abaixo.`;
+      footerMsg = `<strong>3 pacotes (750 g) selecionados</strong> · <strong>Frete grátis</strong> + ${DEFAULT_COUPON} (${formatBRL(active.pricing.totalWithCoupon)} no Pix). Clique em <strong>Adicionar ao carrinho</strong> abaixo.`;
     } else if (active && active.qty === 2) {
-      footerMsg = `<strong>2 pacotes (200 g) selecionados</strong> · dica: com 3 pacotes você libera <strong>frete grátis</strong> (economiza R$ 9,90).`;
+      footerMsg = `<strong>2 pacotes (500 g) selecionados</strong> · dica: com 3 pacotes você libera <strong>frete grátis</strong> (economiza R$ 9,90).`;
     } else if (active && active.qty === 1) {
-      footerMsg = `<strong>1 pacote (100 g) selecionado</strong> · leve 3 pacotes e economize R$ 9,90 no frete + 15% no cupom <strong>${DEFAULT_COUPON}</strong>.`;
+      footerMsg = `<strong>1 pacote (250 g) selecionado</strong> · leve 3 pacotes e economize R$ 9,90 no frete + 15% no cupom <strong>${DEFAULT_COUPON}</strong>.`;
     } else {
-      footerMsg = `<strong>${selectedQty} pacotes (${selectedQty * 100} g) selecionados</strong> · clique em <strong>Adicionar ao carrinho</strong> abaixo.`;
+      footerMsg = `<strong>${selectedQty} pacotes (${selectedQty * 250} g) selecionados</strong> · clique em <strong>Adicionar ao carrinho</strong> abaixo.`;
     }
 
     container.innerHTML = `

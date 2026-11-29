@@ -658,7 +658,7 @@ function CheckoutPage() {
                 <img src={thumb(BUMP.image)} alt="" width="64" height="64" className="size-16 shrink-0 rounded-lg bg-surface object-contain" />
                 <span className="flex-1 text-sm">
                   <span className="block text-xs font-extrabold uppercase tracking-wide text-primary">Oferta única · só nesta compra</span>
-                  <span className="block font-bold">Sim! Quero +1 pacote Crocá Rubi (100 g)</span>
+                  <span className="block font-bold">Sim! Quero +1 pacote Crocá Rubi (250 g)</span>
                   <span className="block text-muted-foreground">
                     {method === "card" ? (
                       <>

@@ -18,9 +18,9 @@ describe("VizzionPay Pix charge", () => {
       { id: "croca-leite", qty: 1 }, { id: "croca-rubi", qty: 1 }, { id: "croca-zero-preto", qty: 1 },
     ], { cep: "01310100" });
     const expected = [
-      "Crocá (Ao Leite · 100 g)",
-      "Crocá (Rubi · 100 g)",
-      "Crocá (Preto Zero Açúcar & Vegano · 100 g)",
+      "Crocá (Ao Leite · 250 g)",
+      "Crocá (Rubi · 250 g)",
+      "Crocá (Preto Zero Açúcar & Vegano · 250 g)",
     ];
     const pix = pixReceiveBody(order, input, "PS1", hook);
     const card = cardReceiveBody(order, input, "PS1", hook,

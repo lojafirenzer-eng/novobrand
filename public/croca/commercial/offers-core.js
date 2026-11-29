@@ -18,6 +18,16 @@ const round2 = (n) => Math.round(n * 100) / 100;
 
 export const DEFAULT_COUPON = "PRIMEIRA15";
 export const UNIT_PRICE = KITS[0]?.price ?? 35.89;
+export const PACK_GRAMS = 250;
+
+export function formatWeight(grams) {
+  if (grams < 1000) return `${grams} g`;
+  const kg = grams / 1000;
+  const formatted = Number.isInteger(kg)
+    ? String(kg)
+    : Number(kg.toFixed(2)).toString().replace(".", ",");
+  return `${formatted} kg`;
+}
 
 // Progressive quantity tiers in the hero buy box (1, 2, and 3 packs).
 // Selecting a tier updates the original quantity selector so clicking
@@ -26,8 +36,8 @@ export const PROGRESSIVE_TIERS = [
   {
     id: "tier-1",
     qty: 1,
-    grams: 100,
-    weightLabel: "100 g",
+    grams: 250,
+    weightLabel: "250 g",
     label: "1 pacote",
     subtitle: "Para experimentar",
     badge: "",
@@ -38,8 +48,8 @@ export const PROGRESSIVE_TIERS = [
   {
     id: "tier-2",
     qty: 2,
-    grams: 200,
-    weightLabel: "200 g",
+    grams: 500,
+    weightLabel: "500 g",
     label: "2 pacotes",
     subtitle: "Falta 1 p/ frete grátis",
     badge: "Dupla",
@@ -50,8 +60,8 @@ export const PROGRESSIVE_TIERS = [
   {
     id: "tier-3",
     qty: 3,
-    grams: 300,
-    weightLabel: "300 g",
+    grams: 750,
+    weightLabel: "750 g",
     label: "3 pacotes",
     subtitle: "Frete grátis incluso",
     badge: "Mais escolhido",
@@ -61,12 +71,12 @@ export const PROGRESSIVE_TIERS = [
   },
 ];
 
-// Post-add-to-cart weight upgrade tiers shown inside the cart drawer (100 g, 200 g, 500 g, 1 kg).
+// Post-add-to-cart weight upgrade tiers shown inside the cart drawer (250 g, 500 g, 1,25 kg, 2,5 kg).
 export const CART_WEIGHT_TIERS = [
   {
-    id: "weight-100g",
-    grams: 100,
-    weightLabel: "100 g",
+    id: "weight-250g",
+    grams: 250,
+    weightLabel: "250 g",
     packs: 1,
     subtitle: "1 pacote",
     badge: "",
@@ -74,9 +84,9 @@ export const CART_WEIGHT_TIERS = [
     highlight: false,
   },
   {
-    id: "weight-200g",
-    grams: 200,
-    weightLabel: "200 g",
+    id: "weight-500g",
+    grams: 500,
+    weightLabel: "500 g",
     packs: 2,
     subtitle: "2 pacotes",
     badge: "",
@@ -84,9 +94,9 @@ export const CART_WEIGHT_TIERS = [
     highlight: false,
   },
   {
-    id: "weight-500g",
-    grams: 500,
-    weightLabel: "500 g",
+    id: "weight-1250g",
+    grams: 1250,
+    weightLabel: "1,25 kg",
     packs: 5,
     subtitle: "5 pacotes · Frete grátis",
     badge: "Mais pedido",
@@ -94,9 +104,9 @@ export const CART_WEIGHT_TIERS = [
     highlight: true,
   },
   {
-    id: "weight-1kg",
-    grams: 1000,
-    weightLabel: "1 kg",
+    id: "weight-2500g",
+    grams: 2500,
+    weightLabel: "2,5 kg",
     packs: 10,
     subtitle: "10 pacotes · Frete grátis",
     badge: "Família",
@@ -105,17 +115,17 @@ export const CART_WEIGHT_TIERS = [
   },
 ];
 
-// Curated ready-to-buy combos & kits using real KITS IDs across 200 g, 300 g, 500 g, 700 g, and 1 kg.
+// Curated ready-to-buy combos & kits using real KITS IDs across 500 g, 750 g, 1,25 kg, 1,75 kg, and 2,5 kg.
 export const COMBO_KITS = [
   {
     id: "combo-dupla-classica",
-    title: "Dupla Clássica (200 g)",
-    eyebrow: "2 pacotes · 200 g",
-    category: "200g",
-    grams: 200,
+    title: "Dupla Clássica (500 g)",
+    eyebrow: "2 pacotes · 500 g",
+    category: "500g",
+    grams: 500,
     description: "Os dois favoritos para começar: chocolate ao leite cremoso + chocolate branco aveludado.",
     image: null,
-    tags: ["2 × 100 g", "Clássicos"],
+    tags: ["2 × 250 g", "Clássicos"],
     items: [
       { id: "croca-leite", qty: 1 },
       { id: "croca-branco", qty: 1 },
@@ -123,13 +133,13 @@ export const COMBO_KITS = [
   },
   {
     id: "combo-dupla-contraste",
-    title: "Dupla Frutada & Cítrica (200 g)",
-    eyebrow: "2 pacotes · 200 g",
-    category: "200g",
-    grams: 200,
+    title: "Dupla Frutada & Cítrica (500 g)",
+    eyebrow: "2 pacotes · 500 g",
+    category: "500g",
+    grams: 500,
     description: "Combinação surpreendente: cacau rubi rosado com o frescor do limão siciliano.",
     image: null,
-    tags: ["2 × 100 g", "Diferentes"],
+    tags: ["2 × 250 g", "Diferentes"],
     items: [
       { id: "croca-rubi", qty: 1 },
       { id: "croca-limao", qty: 1 },
@@ -137,13 +147,13 @@ export const COMBO_KITS = [
   },
   {
     id: "combo-dupla-zero",
-    title: "Dupla Zero Açúcar & Vegano (200 g)",
+    title: "Dupla Zero Açúcar & Vegano (500 g)",
     eyebrow: "2 pacotes · Zero",
     category: "zero",
-    grams: 200,
+    grams: 500,
     description: "Um pacote Preto Zero e um Branco Zero — 100% origem vegetal e sem adição de açúcar.",
     image: null,
-    tags: ["2 × 100 g", "Zero açúcar", "Vegano"],
+    tags: ["2 × 250 g", "Zero açúcar", "Vegano"],
     items: [
       { id: "croca-zero-preto", qty: 1 },
       { id: "croca-zero-branco", qty: 1 },
@@ -151,13 +161,13 @@ export const COMBO_KITS = [
   },
   {
     id: "combo-mix-favoritos",
-    title: "Trio Mais Pedido (300 g)",
-    eyebrow: "Mais vendido · 300 g",
-    category: "300g",
-    grams: 300,
+    title: "Trio Mais Pedido (750 g)",
+    eyebrow: "Mais vendido · 750 g",
+    category: "750g",
+    grams: 750,
     description: "Os 3 campeões de recompra: cremoso ao leite, frutado rubi e cítrico limão siciliano.",
-    image: "/croca/embalagens/mix-3-sabores.webp?v=2",
-    tags: ["3 × 100 g", "Frete grátis"],
+    image: "/croca/embalagens/mix-3-sabores.webp?v=3",
+    tags: ["3 × 250 g", "Frete grátis"],
     items: [
       { id: "croca-leite", qty: 1 },
       { id: "croca-rubi", qty: 1 },
@@ -166,13 +176,13 @@ export const COMBO_KITS = [
   },
   {
     id: "combo-chocolatras",
-    title: "Trio Chocolatras (300 g)",
-    eyebrow: "Clássicos · 300 g",
-    category: "300g",
-    grams: 300,
+    title: "Trio Chocolatras (750 g)",
+    eyebrow: "Clássicos · 750 g",
+    category: "750g",
+    grams: 750,
     description: "Três intensidades de chocolate: ao leite, branco aveludado e 70% cacau marcante.",
     image: null,
-    tags: ["3 × 100 g", "Frete grátis"],
+    tags: ["3 × 250 g", "Frete grátis"],
     items: [
       { id: "croca-leite", qty: 1 },
       { id: "croca-branco", qty: 1 },
@@ -181,27 +191,27 @@ export const COMBO_KITS = [
   },
   {
     id: "combo-zero-vegano",
-    title: "Trio Zero & Vegano (300 g)",
-    eyebrow: "Zero açúcar · 300 g",
+    title: "Trio Zero & Vegano (750 g)",
+    eyebrow: "Zero açúcar · 750 g",
     category: "zero",
-    grams: 300,
+    grams: 750,
     description: "100% origem vegetal com frete grátis: dois pacotes Preto Zero e um Branco Zero.",
     image: null,
-    tags: ["3 × 100 g", "Zero açúcar", "Vegano", "Frete grátis"],
+    tags: ["3 × 250 g", "Zero açúcar", "Vegano", "Frete grátis"],
     items: [
       { id: "croca-zero-preto", qty: 2 },
       { id: "croca-zero-branco", qty: 1 },
     ],
   },
   {
-    id: "combo-degustacao-500g",
-    title: "Kit Degustação 5 Sabores (500 g)",
-    eyebrow: "500 g · 5 sabores",
-    category: "500g",
-    grams: 500,
+    id: "combo-degustacao-1250g",
+    title: "Kit Degustação 5 Sabores (1,25 kg)",
+    eyebrow: "1,25 kg · 5 sabores",
+    category: "1250g",
+    grams: 1250,
     description: "Os 5 sabores tradicionais reunidos: Ao Leite, Branco, Rubi, Limão Siciliano e 70% Cacau.",
     image: null,
-    tags: ["5 × 100 g", "500 g", "Frete grátis"],
+    tags: ["5 × 250 g", "1,25 kg", "Frete grátis"],
     items: [
       { id: "croca-leite", qty: 1 },
       { id: "croca-branco", qty: 1 },
@@ -211,14 +221,14 @@ export const COMBO_KITS = [
     ],
   },
   {
-    id: "combo-zero-intenso-500g",
-    title: "Kit 500 g Zero & Cacau Intenso",
-    eyebrow: "500 g · Zero + 70%",
+    id: "combo-zero-intenso-1250g",
+    title: "Kit 1,25 kg Zero & Cacau Intenso",
+    eyebrow: "1,25 kg · Zero + 70%",
     category: "zero",
-    grams: 500,
+    grams: 1250,
     description: "Para quem prefere menos doce: 2× Preto Zero, 2× Branco Zero e 1× 70% Cacau.",
     image: null,
-    tags: ["5 × 100 g", "Zero açúcar", "Frete grátis"],
+    tags: ["5 × 250 g", "Zero açúcar", "Frete grátis"],
     items: [
       { id: "croca-zero-preto", qty: 2 },
       { id: "croca-zero-branco", qty: 2 },
@@ -227,24 +237,24 @@ export const COMBO_KITS = [
   },
   {
     id: "combo-colecao-7",
-    title: "Coleção Completa 7 Sabores (700 g)",
-    eyebrow: "Todos os sabores · 700 g",
+    title: "Coleção Completa 7 Sabores (1,75 kg)",
+    eyebrow: "Todos os sabores · 1,75 kg",
     category: "bulk",
-    grams: 700,
-    description: "Um pacote de cada um dos 7 sabores Crocá — do clássico ao rubi e os dois zero açúcar.",
-    image: "/croca/embalagens/linha-completa.webp?v=2",
-    tags: ["7 × 100 g", "Todos os sabores", "Frete grátis"],
+    grams: 1750,
+    description: "Um pacote de 250 g de cada um dos 7 sabores Crocá — do clássico ao rubi e os dois zero açúcar.",
+    image: "/croca/embalagens/linha-completa.webp?v=3",
+    tags: ["7 × 250 g", "Todos os sabores", "Frete grátis"],
     items: KITS.map((k) => ({ id: k.id, qty: 1 })),
   },
   {
-    id: "combo-familia-1kg",
-    title: "Mega Kit Família 1 kg (10 pacotes)",
-    eyebrow: "1 kg · Melhor para dividir",
+    id: "combo-familia-2500g",
+    title: "Mega Kit Família 2,5 kg (10 pacotes)",
+    eyebrow: "2,5 kg · Melhor para dividir",
     category: "bulk",
-    grams: 1000,
+    grams: 2500,
     description: "A linha completa (7 sabores) + 3 pacotes extras dos campeões Ao Leite, Rubi e Branco.",
-    image: "/croca/embalagens/linha-completa.webp?v=2",
-    tags: ["10 × 100 g", "1 kg", "Frete grátis"],
+    image: "/croca/embalagens/linha-completa.webp?v=3",
+    tags: ["10 × 250 g", "2,5 kg", "Frete grátis"],
     items: [
       { id: "croca-leite", qty: 2 },
       { id: "croca-branco", qty: 2 },
@@ -261,10 +271,10 @@ export const COMBO_KITS = [
 export const GIFT_KITS = [
   {
     id: "gift-trio-carinho",
-    title: "Kit Presente Trio Carinho",
+    title: "Kit Presente Trio Carinho (750 g)",
     occasion: "Aniversário · Mimo especial",
-    description: "Combinação equilibrada com Ao Leite, Branco e Rubi — visual delicado e sabor que agrada a todos.",
-    image: "/croca/embalagens/rubi.webp?v=2",
+    description: "Combinação equilibrada com Ao Leite, Branco e Rubi (3 × 250 g) — visual delicado e sabor que agrada a todos.",
+    image: "/croca/embalagens/rubi.webp?v=3",
     badge: "Pronto para presentear",
     items: [
       { id: "croca-leite", qty: 1 },
@@ -274,10 +284,10 @@ export const GIFT_KITS = [
   },
   {
     id: "gift-degustacao-5",
-    title: "Kit Degustação Presente (5 sabores)",
+    title: "Kit Degustação Presente (1,25 kg)",
     occasion: "Casais · Agradecimento · Família",
-    description: "Os 5 sabores clássicos da linha Crocá para uma experiência completa de degustação em casa.",
-    image: "/croca/embalagens/mix-3-sabores.webp?v=2",
+    description: "Os 5 sabores clássicos da linha Crocá (5 × 250 g) para uma experiência completa de degustação em casa.",
+    image: "/croca/embalagens/mix-3-sabores.webp?v=3",
     badge: "Frete grátis",
     items: [
       { id: "croca-leite", qty: 1 },
@@ -289,10 +299,10 @@ export const GIFT_KITS = [
   },
   {
     id: "gift-colecao-7",
-    title: "Coleção Presente Completa (7 sabores)",
+    title: "Coleção Presente Completa (1,75 kg)",
     occasion: "Datas comemorativas · Presente premium",
-    description: "Todos os 7 pacotes selados, incluindo as duas versões zero açúcar & veganas para ninguém ficar de fora.",
-    image: "/croca/embalagens/linha-completa.webp?v=2",
+    description: "Todos os 7 pacotes selados de 250 g, incluindo as duas versões zero açúcar & veganas para ninguém ficar de fora.",
+    image: "/croca/embalagens/linha-completa.webp?v=3",
     badge: "Coleção completa",
     items: KITS.map((k) => ({ id: k.id, qty: 1 })),
   },
@@ -458,7 +468,7 @@ export function getRecommendations(selectedFlavorId = "croca-leite", cartItems =
 }
 
 /**
- * Builds post-add-to-cart weight tiers (100 g, 200 g, 500 g, 1 kg) anchored on the
+ * Builds post-add-to-cart weight tiers (250 g, 500 g, 1,25 kg, 2,5 kg) anchored on the
  * customer's current cart pack count and primary flavor.
  */
 export function buildCartWeightTiers(currentPacks = 1, anchorFlavorId = "croca-leite") {
@@ -484,15 +494,15 @@ export function buildCartWeightTiers(currentPacks = 1, anchorFlavorId = "croca-l
 }
 
 /**
- * Computes progressive cart milestones, 100g/200g/500g/1kg weight upgrade tiers,
+ * Computes progressive cart milestones, 250g/500g/1,25kg/2,5kg weight upgrade tiers,
  * and smart cross-sell offers for the existing cart drawer.
  */
 export function getCartOffers(cartState = { items: [], coupon: DEFAULT_COUPON }) {
   const items = Array.isArray(cartState?.items) ? cartState.items : [];
   const coupon = cartState?.coupon ?? DEFAULT_COUPON;
   const summary = summarize(items, { coupon });
-  const currentGrams = summary.count * 100;
-  const currentWeightLabel = currentGrams >= 1000 ? `${(currentGrams / 1000).toFixed(currentGrams % 1000 === 0 ? 0 : 1).replace(".", ",")} kg` : `${currentGrams} g`;
+  const currentGrams = summary.count * PACK_GRAMS;
+  const currentWeightLabel = formatWeight(currentGrams);
   const packsToFreeShipping = summary.freeShipping ? 0 : Math.ceil(summary.remainingForFree / UNIT_PRICE);
 
   // Next milestone messaging
@@ -501,21 +511,21 @@ export function getCartOffers(cartState = { items: [], coupon: DEFAULT_COUPON })
   let milestoneLevel = 0;
 
   if (summary.count === 0) {
-    milestoneTitle = "Monte seu mix a partir de 300 g";
-    milestoneDetail = "Adicione 3 pacotes para liberar Frete Grátis + 15% OFF no cupom PRIMEIRA15.";
+    milestoneTitle = "Monte seu mix a partir de 750 g";
+    milestoneDetail = "Adicione 3 pacotes (750 g) para liberar Frete Grátis + 15% OFF no cupom PRIMEIRA15.";
     milestoneLevel = 0;
   } else if (!summary.freeShipping) {
     milestoneTitle =
       packsToFreeShipping === 1
         ? `Você está levando ${currentWeightLabel} · falta só 1 pacote p/ Frete Grátis!`
         : `Você está levando ${currentWeightLabel} · faltam ${packsToFreeShipping} pacotes p/ Frete Grátis!`;
-    milestoneDetail = `Complete 300 g ou turbine para 500 g e economize ${formatBRL(FLAT_SHIPPING)} no envio.`;
+    milestoneDetail = `Complete 750 g ou turbine para 1,25 kg e economize ${formatBRL(FLAT_SHIPPING)} no envio.`;
     milestoneLevel = 1;
   } else if (summary.count < 5) {
     milestoneTitle = `${currentWeightLabel} no carrinho · Frete Grátis desbloqueado!`;
     milestoneDetail =
       coupon && COUPONS[coupon]
-        ? `Cupom ${coupon} ativo (-${formatBRL(summary.discount)}). Suba para 500 g ou 1 kg em 1 clique.`
+        ? `Cupom ${coupon} ativo (-${formatBRL(summary.discount)}). Suba para 1,25 kg ou 2,5 kg em 1 clique.`
         : `Use o cupom ${DEFAULT_COUPON} para ganhar 15% OFF em todo o pedido.`;
     milestoneLevel = 2;
   } else {

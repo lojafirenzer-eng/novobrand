@@ -22,7 +22,7 @@ describe("TikTok checkout events", () => {
     const props = {
       currency: "BRL" as const,
       value: 107.67,
-      contents: [{ content_id: "croca-leite", content_type: "product" as const, content_name: "Crocá (Ao Leite · 100 g)", price: 35.89, quantity: 3 }],
+      contents: [{ content_id: "croca-leite", content_type: "product" as const, content_name: "Crocá (Ao Leite · 250 g)", price: 35.89, quantity: 3 }],
     };
     trackTikTokBrowser("AddPaymentInfo", "payinfo-1", props);
     const payload = buildTikTokPayload("AddPaymentInfo", "payinfo-1", props, "https://store.example/checkout", {});

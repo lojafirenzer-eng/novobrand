@@ -49,7 +49,7 @@ export function PixScreen({ pix, onDone }: { pix: PixResult; onDone: () => void 
       contents:
         pix.contents && pix.contents.length
           ? pix.contents
-          : [{ content_id: "croca-leite", content_type: "product", content_name: "Crocá (100 g)", price: pix.amount, quantity: 1 }],
+          : [{ content_id: "croca-leite", content_type: "product", content_name: "Crocá (250 g)", price: pix.amount, quantity: 1 }],
     });
   }, [paid, pix.transaction, pix.amount, pix.email, pix.contents]);
 

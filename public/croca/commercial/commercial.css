@@ -1022,7 +1022,7 @@
   margin: 2px 0 0 !important;
 }
 
-/* Grid 2x2 de upgrade por peso no carrinho (100 g, 200 g, 500 g, 1 kg) */
+/* Grid 2x2 de upgrade por peso no carrinho (250 g, 500 g, 1,25 kg, 2,5 kg) */
 .cm-cart-weights {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

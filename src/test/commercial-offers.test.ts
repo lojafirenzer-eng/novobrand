@@ -58,9 +58,9 @@ describe("commercial offers — pricing parity with cart-core", () => {
     expect(tiers[2].pricing.totalWithCoupon).toBe(91.52);
   });
 
-  it("computes post-add-to-cart weight upgrade tiers (100 g, 200 g, 500 g, 1 kg)", () => {
+  it("computes post-add-to-cart weight upgrade tiers (250 g, 500 g, 1,25 kg, 2,5 kg)", () => {
     const weights = buildCartWeightTiers(1, "croca-leite");
-    expect(weights.map((w: { weightLabel: string }) => w.weightLabel)).toEqual(["100 g", "200 g", "500 g", "1 kg"]);
+    expect(weights.map((w: { weightLabel: string }) => w.weightLabel)).toEqual(["250 g", "500 g", "1,25 kg", "2,5 kg"]);
     expect(weights.map((w: { packs: number }) => w.packs)).toEqual([1, 2, 5, 10]);
     expect(weights[0].status).toBe("current");
     expect(weights[0].deltaPacks).toBe(0);
@@ -105,10 +105,10 @@ describe("recommendations & cart add-on offers", () => {
     expect(recs[1].inCart).toBe(false);
   });
 
-  it("adapts cart weight milestones and 100g/200g/500g/1kg tiers across 1, 3, and 5+ packs", () => {
+  it("adapts cart weight milestones and 250g/500g/1,25kg/2,5kg tiers across 1, 3, and 5+ packs", () => {
     const one = getCartOffers({ items: [{ id: "croca-leite", qty: 1 }], coupon: "PRIMEIRA15" });
     expect(one.milestoneLevel).toBe(1);
-    expect(one.currentGrams).toBe(100);
+    expect(one.currentGrams).toBe(250);
     expect(one.packsToFreeShipping).toBe(2);
     expect(one.weightTiers).toHaveLength(4);
     expect(one.suggestions).toHaveLength(2);
@@ -116,7 +116,7 @@ describe("recommendations & cart add-on offers", () => {
 
     const three = getCartOffers({ items: [{ id: "croca-leite", qty: 3 }], coupon: "PRIMEIRA15" });
     expect(three.milestoneLevel).toBe(2);
-    expect(three.currentGrams).toBe(300);
+    expect(three.currentGrams).toBe(750);
     expect(three.packsToFreeShipping).toBe(0);
     expect(three.weightTiers[0].status).toBe("reached");
     expect(three.weightTiers[1].status).toBe("reached");

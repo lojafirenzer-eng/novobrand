@@ -1,4 +1,4 @@
-// Módulo isolado: Catálogo expandido de Kits e Combos (200 g, 300 g, 500 g, 700 g e 1 kg)
+// Módulo isolado: Catálogo expandido de Kits e Combos (500 g, 750 g, 1,25 kg, 1,75 kg e 2,5 kg)
 // com variações de quantidade e sabores — todos com visualização real das embalagens.
 
 import { COMBO_KITS, DEFAULT_COUPON, findKit, formatBRL, priceBundle } from "../offers-core.js";
@@ -6,10 +6,10 @@ import { addBundleToCart, esc } from "../cart-bridge.js";
 
 const FILTER_TABS = [
   { id: "all", label: "Todos os kits" },
-  { id: "200g", label: "2 pacotes (200 g)" },
-  { id: "300g", label: "3 pacotes (300 g)" },
-  { id: "500g", label: "5 pacotes (500 g)" },
-  { id: "bulk", label: "700 g e 1 kg" },
+  { id: "500g", label: "2 pacotes (500 g)" },
+  { id: "750g", label: "3 pacotes (750 g)" },
+  { id: "1250g", label: "5 pacotes (1,25 kg)" },
+  { id: "bulk", label: "1,75 kg e 2,5 kg" },
   { id: "zero", label: "Zero & Vegano" },
 ];
 
@@ -119,21 +119,21 @@ export function mountCombosSection(afterSectionEl) {
     section.innerHTML = `
       <div class="wrap center">
         <span class="eyebrow">Kits &amp; Combos por quantidade e sabor</span>
-        <h2 id="titulo-combos-cm">Escolha seu kit pronto — de <em>200 g a 1 kg</em>.</h2>
-        <p class="lead">Mais combinações de sabores e quantidades com todas as embalagens visíveis. A partir de 3 pacotes o frete é grátis e todos aceitam <strong>${DEFAULT_COUPON}</strong> (15% OFF).</p>
+        <h2 id="titulo-combos-cm">Escolha seu kit pronto — de <em>500 g a 2,5 kg</em>.</h2>
+        <p class="lead">Mais combinações de sabores e quantidades com todas as embalagens de 250 g visíveis. A partir de 3 pacotes o frete é grátis e todos aceitam <strong>${DEFAULT_COUPON}</strong> (15% OFF).</p>
         <div class="cm-milestones" aria-label="Escada de vantagens progressivas">
           <div class="cm-milestone">
-            <span class="cm-milestone__step">300 g · 3 pacotes</span>
+            <span class="cm-milestone__step">750 g · 3 pacotes</span>
             <strong>Frete Grátis liberado</strong>
             <p>Economize R$ 9,90 no frete e pague R$ 30,51 por pacote com ${DEFAULT_COUPON}.</p>
           </div>
           <div class="cm-milestone">
-            <span class="cm-milestone__step">500 g · 5 pacotes</span>
+            <span class="cm-milestone__step">1,25 kg · 5 pacotes</span>
             <strong>Degustação para dividir</strong>
             <p>Cinco sabores no mesmo envio com frete grátis e 15% OFF no carrinho.</p>
           </div>
           <div class="cm-milestone">
-            <span class="cm-milestone__step">700 g a 1 kg · 7 a 10 pacotes</span>
+            <span class="cm-milestone__step">1,75 kg a 2,5 kg · 7 a 10 pacotes</span>
             <strong>Coleção completa &amp; Família</strong>
             <p>Todos os sabores clássicos e zero açúcar para ter sempre no armário.</p>
           </div>
