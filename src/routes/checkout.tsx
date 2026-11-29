@@ -64,7 +64,7 @@ function CheckoutPage() {
     setCart(c);
     try {
       const saved = JSON.parse(sessionStorage.getItem(FORM_KEY) || "{}");
-      const initialZip = saved.zipcode || (c.cep ? MASKS.zipcode!(c.cep) : "");
+      const initialZip = saved.zipcode || (c.cep ? (MASKS.zipcode?.(c.cep) ?? c.cep) : "");
       setForm({ ...emptyForm, ...saved, zipcode: initialZip });
       const savedShip = sessionStorage.getItem(SHIPPING_KEY);
       if (savedShip && findShippingMethod(savedShip)) {
@@ -247,7 +247,8 @@ function CheckoutPage() {
     );
   }
 
-  const selectedShipping = findShippingMethod(shippingMethod) ?? SHIPPING_METHODS[0]!;
+  const selectedShipping = findShippingMethod(shippingMethod) ?? SHIPPING_METHODS[0];
+  if (!selectedShipping) return null;
   const activeCep = isValidCep(form.zipcode) ? form.zipcode.replace(/\D/g, "") : cart?.cep ?? "";
   const pixSummary = summarize(cart?.items ?? [], { coupon: cart?.coupon ?? null, cep: activeCep, method: "pix", shippingMethod });
   const cardSummary = summarize(cart?.items ?? [], { coupon: null, cep: activeCep, method: "card", shippingMethod });
@@ -259,7 +260,7 @@ function CheckoutPage() {
     setCart((c) => (c ? { ...c, items: hasBump ? c.items.filter((i) => i.id !== BUMP.id) : [...c.items, { id: BUMP.id, qty: 1 }] } : c));
 
   const update = (name: keyof CheckoutForm, raw: string) => {
-    const value = MASKS[name] ? MASKS[name]!(raw) : raw;
+    const value = MASKS[name]?.(raw) ?? raw;
     setForm((f) => ({ ...f, [name]: value }));
     if (errors[name]) setErrors((e) => ({ ...e, [name]: undefined }));
     if (name === "zipcode") onCep(value);
@@ -353,7 +354,7 @@ function CheckoutPage() {
   };
 
   async function pay() {
-    if (submitting) return;
+    if (submitting || !cart) return;
     const idErrs = validateIdentity(form);
     const addrErrs = validateAddress(form);
     if (Object.keys(idErrs).length || Object.keys(addrErrs).length) {
@@ -384,8 +385,8 @@ function CheckoutPage() {
           method,
           shippingMethod,
           installments: method === "card" ? installments : 1,
-          items: cart!.items,
-          coupon: method === "card" ? null : cart!.coupon,
+          items: cart.items,
+          coupon: method === "card" ? null : cart.coupon,
           customer: { name: form.name.trim(), email: form.email.trim(), document: form.document, phone: form.phone },
           address: {
             zipcode: form.zipcode,
@@ -462,7 +463,7 @@ function CheckoutPage() {
   };
 
   const updateCard = (name: keyof CardForm, raw: string) => {
-    setCard((c) => ({ ...c, [name]: CARD_MASKS[name] ? CARD_MASKS[name]!(raw) : raw }));
+    setCard((c) => ({ ...c, [name]: CARD_MASKS[name]?.(raw) ?? raw }));
     if (cardErrors[name]) setCardErrors((e) => ({ ...e, [name]: undefined }));
   };
   const cardField = (name: keyof CardForm, label: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -568,13 +569,14 @@ function CheckoutPage() {
                       {SHIPPING_METHODS.map((opt) => {
                         const selected = shippingMethod === opt.id;
                         return (
-                          <button
+                          <Button
+                            variant="ghost"
                             key={opt.id}
                             type="button"
                             role="radio"
                             aria-checked={selected}
                             onClick={() => setShippingMethod(opt.id)}
-                            className={`flex w-full items-center gap-3 rounded-xl border-2 px-3.5 py-3 text-left transition-colors ${
+                            className={`flex h-auto w-full items-center gap-3 whitespace-normal rounded-xl border-2 px-3.5 py-3 text-left transition-colors ${
                               selected ? "border-primary bg-primary-soft" : "border-border bg-card hover:border-primary/50"
                             }`}
                           >
@@ -611,7 +613,7 @@ function CheckoutPage() {
                             <span className="shrink-0 whitespace-nowrap text-right font-extrabold">
                               {opt.price === 0 ? <span className="text-success">Grátis</span> : formatBRL(opt.price)}
                             </span>
-                          </button>
+                          </Button>
                         );
                       })}
                     </div>
@@ -748,7 +750,7 @@ function MethodOption(props: {
 }) {
   const tone = props.selected ? "border-primary bg-primary-soft" : "border-border bg-card hover:border-primary/50";
   return (
-    <button type="button" role="radio" aria-checked={props.selected} onClick={props.onSelect} className={`relative flex w-full items-center gap-3 rounded-xl border-2 px-4 py-3.5 text-left transition-colors ${tone}`}>
+    <Button variant="ghost" type="button" role="radio" aria-checked={props.selected} onClick={props.onSelect} className={`relative flex h-auto w-full whitespace-normal items-center gap-3 rounded-xl border-2 px-4 py-3.5 text-left transition-colors ${tone}`}>
       {props.badge && <span className="absolute -top-3 right-3">{props.badge}</span>}
       <span className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${props.selected ? "border-primary" : "border-muted-foreground/40"}`} aria-hidden="true">
         {props.selected && <span className="size-2.5 rounded-full bg-primary" />}
@@ -760,7 +762,7 @@ function MethodOption(props: {
         <span className="block text-xs text-muted-foreground">{props.subtitle}</span>
       </span>
       <span className="hidden shrink-0 whitespace-nowrap font-extrabold sm:block">{props.price}</span>
-    </button>
+    </Button>
   );
 }
 

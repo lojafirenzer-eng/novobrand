@@ -55,11 +55,12 @@ export function PixScreen({ pix, onDone }: { pix: PixResult; onDone: () => void 
 
   // Check every few seconds whether the Pix was paid.
   useEffect(() => {
-    if (!pix.transaction || paid || cancelled) return;
+    const transaction = pix.transaction;
+    if (!transaction || paid || cancelled) return;
     let stop = false;
     const check = async () => {
       try {
-        const res = await fetch(`/api/public/payment-status?id=${encodeURIComponent(pix.transaction!)}`);
+        const res = await fetch(`/api/public/payment-status?id=${encodeURIComponent(transaction)}`);
         const data = await res.json();
         if (!stop && data.status) setStatus(data.status);
       } catch {

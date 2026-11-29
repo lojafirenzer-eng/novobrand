@@ -29,7 +29,7 @@ export function injectCart(html: string): string {
 export async function servePage(name: PageName): Promise<Response> {
   const mod = await pages[name]();
   return new Response(
-    injectTikTokPixel(injectXPixel(injectGoogleTag(injectCommercialModules(injectCart(mod.default))))),
+    injectTikTokPixel(injectXPixel(injectGoogleTag(injectCommercialModules(injectCart(mod.default.replace(/<meta property="og:image"[^>]*>/g, '<meta name="twitter:card" content="summary_large_image">')))))),
     {
       headers: { "content-type": "text/html; charset=utf-8" },
     },

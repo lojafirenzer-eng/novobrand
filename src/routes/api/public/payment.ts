@@ -57,7 +57,7 @@ const Body = z.object({
     city: text(100),
     state: z.string().trim().length(2),
   }),
-  tracking: z.record(z.string().max(200)).optional(),
+  tracking: z.record(z.string(), z.string().max(200)).optional(),
   card: z
     .object({
       number: z.string().regex(/^\d{13,19}$/),
@@ -119,13 +119,14 @@ export const Route = createFileRoute("/api/public/payment")({
         if (!publicKey || !secretKey) return json({ error: "Os pagamentos estão sendo configurados. Tente novamente em breve." }, 503);
 
         const code = "PS" + Date.now().toString(36).toUpperCase().slice(-5) + Math.random().toString(36).slice(2, 5).toUpperCase();
-        if (isCard && !parsed.data.card) return json({ error: "Confira os dados do cartão." }, 400);
+        const card = parsed.data.card;
+        if (isCard && !card) return json({ error: "Confira os dados do cartão." }, 400);
         const origin = new URL(request.url).origin;
         // Only public https origins: VizzionPay's firewall blocks requests whose callbackUrl points to localhost.
         const callbackUrl = /^https:\/\//.test(origin) && !/localhost|127\.0\.0\.1/.test(origin) ? `${origin}/api/public/vizzionpay-webhook` : undefined;
-        const ip = (request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "").split(",")[0]!.trim().slice(0, 45);
-        const body = isCard
-          ? cardReceiveBody(order, parsed.data, code, callbackUrl, parsed.data.card!, parsed.data.installments, ip)
+        const ip = ((request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "").split(",")[0]?.trim().slice(0, 45)) || "";
+        const body = isCard && card
+          ? cardReceiveBody(order, parsed.data, code, callbackUrl, card, parsed.data.installments, ip)
           : pixReceiveBody(order, parsed.data, code, callbackUrl);
         const fail = isCard ? "Não foi possível processar o cartão agora. Tente novamente em instantes ou pague com Pix." : "Não foi possível gerar o Pix agora. Tente novamente em instantes.";
         let data: any;
