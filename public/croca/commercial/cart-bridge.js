@@ -2,7 +2,7 @@
 // existing Crocá storefront (site.js) & cart drawer (ps-cart.js).
 // Never creates a second cart or duplicates checkout/payment state.
 
-import { normalizeCoupon } from "../../cart/cart-core.js";
+import { findKit, normalizeCoupon, PRODUCT_NAME } from "../../cart/cart-core.js";
 
 const STORAGE_KEY = "ps-cart-v1";
 const GIFT_NOTE_KEY = "croca-gift-note-v1";
@@ -35,6 +35,7 @@ export function addBundleToCart(entries) {
   const proxy = document.createElement("button");
   proxy.type = "button";
   proxy.className = "js-addtocart";
+  proxy.dataset.cmBundle = "1";
   proxy.setAttribute("aria-hidden", "true");
   proxy.tabIndex = -1;
   proxy.style.cssText =
@@ -51,6 +52,34 @@ export function addBundleToCart(entries) {
     }
   } finally {
     proxy.remove();
+  }
+
+  // Emit one consolidated TikTok AddToCart event for the entire bundle/kit
+  try {
+    const ttq = window.ttq;
+    if (ttq && typeof ttq.track === "function") {
+      const contents = [];
+      let value = 0;
+      for (const entry of valid) {
+        const kit = findKit(entry.id);
+        const quantity = Math.min(20, Math.max(1, Math.floor(Number(entry.qty))));
+        if (!kit) continue;
+        contents.push({
+          content_id: kit.id,
+          content_type: "product",
+          content_name: `${PRODUCT_NAME} (${kit.title} · ${kit.dose})`,
+          quantity,
+          price: kit.price,
+        });
+        value += kit.price * quantity;
+      }
+      if (contents.length) {
+        const eventId = `addtocart-${typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Date.now()}`;
+        ttq.track("AddToCart", { contents, value: Math.round(value * 100) / 100, currency: "BRL" }, { event_id: eventId });
+      }
+    }
+  } catch {
+    /* tracking must never interrupt cart */
   }
 
   window.dispatchEvent(new CustomEvent("croca:cart-updated"));

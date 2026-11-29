@@ -7,7 +7,7 @@ import { CheckoutFooter, CheckoutHeader, Field, PixIcon, StepCard, type StepStat
 import { PaidScreen, ThreeDSScreen, type ThreeDS } from "@/components/checkout/CardScreens";
 import { PixScreen } from "@/components/checkout/PixScreen";
 import { threeDsParams } from "@/lib/vizzionpay";
-import { tikTokClickId, trackPixGenerated, trackTikTokBrowser } from "@/lib/tiktok-tracking";
+import { identifyTikTokBrowser, tikTokClickId, trackCardPaid, trackPixGenerated, trackTikTokBrowser } from "@/lib/tiktok-tracking";
 import { Button } from "@/components/ui/button";
 import { BUMP, DISPATCH_ORIGIN, MAX_INSTALLMENTS, SHIPPING_METHODS, findShippingMethod, formatBRL, isValidCep, loadCart, readTracking, saveCart, setQty, summarize, thumb, type CartState, type PaymentMethod, type ShippingMethodId } from "@/lib/cart";
 import { CARD_MASKS, MASKS, cardBrand, cardForGateway, emptyCard, emptyForm, validateAddress, validateCard, validateIdentity, type CardErrors, type CardForm, type CheckoutForm, type FieldErrors } from "@/lib/checkout-form";
@@ -97,20 +97,41 @@ function CheckoutPage() {
     if (cart) saveCart(cart);
   }, [cart]);
 
-  // X pixel: one event each time the checkout page is opened (once per page load).
+  // TikTok Pixel + Events API: InitiateCheckout once per checkout page load (deduplicated via shared event_id).
   const tikTokFired = useRef(false);
+  const addPaymentInfoFired = useRef(false);
   useEffect(() => {
-    if (!cart || tikTokFired.current) return;
+    if (!cart || tikTokFired.current || !cart.items.some((i) => i.id !== BUMP.id)) return;
     tikTokFired.current = true;
     const eventId = crypto.randomUUID();
-    const s = summarize(cart.items, { coupon: cart.coupon, cep: cart.cep });
-    const properties = { currency: "BRL" as const, value: s.total, contents: s.lines.map((l) => ({ content_id: l.id, content_name: l.kit.title, price: l.kit.price, quantity: l.qty })) };
+    const s = summarize(cart.items, { coupon: cart.coupon, cep: cart.cep, method: "pix", shippingMethod });
+    const properties = {
+      currency: "BRL" as const,
+      value: s.total,
+      contents: s.lines.map((l) => ({
+        content_id: l.id,
+        content_type: "product" as const,
+        content_name: `Crocá (${l.kit.title} · ${l.kit.dose})`,
+        price: l.kit.price,
+        quantity: l.qty,
+      })),
+    };
     trackTikTokBrowser("InitiateCheckout", eventId, properties);
     void fetch("/api/public/tiktok-checkout", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ eventId, items: cart.items, coupon: cart.coupon, cep: cart.cep, ttclid: tikTokClickId() }),
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        event: "InitiateCheckout",
+        eventId,
+        method: "pix",
+        shippingMethod,
+        items: cart.items,
+        coupon: cart.coupon,
+        cep: cart.cep,
+        ttclid: tikTokClickId(),
+      }),
     }).catch(() => { /* tracking must never interrupt checkout */ });
-  }, [cart]);
+  }, [cart, shippingMethod]);
 
   const xFired = useRef(false);
   useEffect(() => {
@@ -147,13 +168,29 @@ function CheckoutPage() {
 
   const finishCard = useCallback(
     (code: string, amount: number, transaction: string | null) => {
+      const cardLines = summarize(cart?.items ?? [], { coupon: null, cep: form.zipcode, method: "card", shippingMethod }).lines;
+      void identifyTikTokBrowser({ email: form.email, phone: form.phone, externalId: form.document });
+      trackCardPaid(
+        { transaction, code, amount },
+        {
+          currency: "BRL",
+          value: amount,
+          contents: cardLines.map((l) => ({
+            content_id: l.id,
+            content_type: "product" as const,
+            content_name: `Crocá (${l.kit.title} · ${l.kit.dose})`,
+            price: l.kit.oldPrice,
+            quantity: l.qty,
+          })),
+        },
+      );
       setThreeDS(null);
       setCard(emptyCard);
       setCart({ items: [], coupon: null, cep: "", pix: null });
       setDone({ code, amount, email: form.email.trim(), transaction });
       window.scrollTo({ top: 0 });
     },
-    [form.email],
+    [cart?.items, form.document, form.email, form.phone, form.zipcode, shippingMethod],
   );
   const onThreeDSResult = useCallback(
     (status: "PAID" | "FAILED") => {
@@ -259,12 +296,49 @@ function CheckoutPage() {
     setStep(n);
   };
 
+  const fireAddPaymentInfo = (activeMethod: PaymentMethod = method) => {
+    if (!cart || addPaymentInfoFired.current) return;
+    addPaymentInfoFired.current = true;
+    const eventId = crypto.randomUUID();
+    const s = activeMethod === "card" ? cardSummary : pixSummary;
+    const properties = {
+      currency: "BRL" as const,
+      value: s.total,
+      contents: s.lines.map((l) => ({
+        content_id: l.id,
+        content_type: "product" as const,
+        content_name: `Crocá (${l.kit.title} · ${l.kit.dose})`,
+        price: activeMethod === "card" ? l.kit.oldPrice : l.kit.price,
+        quantity: l.qty,
+      })),
+    };
+    void identifyTikTokBrowser({ email: form.email, phone: form.phone, externalId: form.document });
+    trackTikTokBrowser("AddPaymentInfo", eventId, properties);
+    void fetch("/api/public/tiktok-checkout", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        event: "AddPaymentInfo",
+        eventId,
+        method: activeMethod,
+        shippingMethod,
+        items: cart.items,
+        coupon: activeMethod === "card" ? null : cart.coupon,
+        cep: activeCep,
+        ttclid: tikTokClickId(),
+        customer: { email: form.email.trim(), phone: form.phone, document: form.document },
+      }),
+    }).catch(() => { /* tracking must never interrupt checkout */ });
+  };
+
   const submitIdentity = (e: FormEvent) => {
     e.preventDefault();
     const errs = validateIdentity(form);
     setErrors(errs);
     if (Object.keys(errs).length) return focusFirst(errs);
+    void identifyTikTokBrowser({ email: form.email, phone: form.phone, externalId: form.document });
     setCompleted((c) => (c < 1 ? 1 : c));
+    if (completed >= 2) fireAddPaymentInfo(method);
     go(completed >= 2 ? 3 : 2);
   };
 
@@ -274,6 +348,7 @@ function CheckoutPage() {
     setErrors(errs);
     if (Object.keys(errs).length) return focusFirst(errs);
     setCompleted(2);
+    fireAddPaymentInfo(method);
     go(3);
   };
 
@@ -358,8 +433,16 @@ function CheckoutPage() {
         throw new Error("Não foi possível processar o cartão agora. Tente novamente.");
       }
       if (!res.ok || !data.pix) throw new Error(data.error || "Não foi possível concluir o pagamento agora. Tente novamente.");
-      trackPixGenerated(data, { currency: "BRL", value: data.amount, contents: summary.lines.map((l) => ({ content_id: l.id, content_name: l.kit.title, price: l.kit.price, quantity: l.qty })) });
-      setCart({ items: [], coupon: null, cep: "", pix: { ...data, email: form.email.trim(), createdAt: Date.now() } });
+      const pixContents = pixSummary.lines.map((l) => ({
+        content_id: l.id,
+        content_type: "product" as const,
+        content_name: `Crocá (${l.kit.title} · ${l.kit.dose})`,
+        price: l.kit.price,
+        quantity: l.qty,
+      }));
+      void identifyTikTokBrowser({ email: form.email, phone: form.phone, externalId: form.document });
+      trackPixGenerated(data, { currency: "BRL", value: data.amount, contents: pixContents });
+      setCart({ items: [], coupon: null, cep: "", pix: { ...data, email: form.email.trim(), contents: pixContents, createdAt: Date.now() } });
       window.scrollTo({ top: 0 });
     } catch (err) {
       setPayError(err instanceof Error ? err.message : "Não foi possível concluir o pagamento agora. Tente novamente.");
@@ -503,13 +586,15 @@ function CheckoutPage() {
                             >
                               {selected && <span className="size-2.5 rounded-full bg-primary" />}
                             </span>
-                            <img
-                              src={opt.logo}
-                              alt={opt.carrier}
-                              width="96"
-                              height="30"
-                              className="h-8 w-auto shrink-0 rounded-md object-contain shadow-xs"
-                            />
+                            <span className="flex h-10 w-24 shrink-0 items-center justify-center rounded-lg border border-border bg-white px-2 py-1">
+                              <img
+                                src={opt.logo}
+                                alt={opt.carrier}
+                                width="96"
+                                height="28"
+                                className="max-h-full max-w-full object-contain"
+                              />
+                            </span>
                             <span className="min-w-0 flex-1">
                               <span className="flex flex-wrap items-center gap-1.5 font-bold leading-tight text-foreground">
                                 <span>{opt.name}</span>

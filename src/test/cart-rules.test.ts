@@ -116,9 +116,9 @@ describe("checkout card full-price and official shipping options", () => {
     expect(DISPATCH_ORIGIN).toBe("São Paulo - SP");
     expect(SHIPPING_METHODS).toHaveLength(3);
     expect(SHIPPING_METHODS.map((m: { id: string; price: number; eta: string; logo: string }) => ({ id: m.id, price: m.price, eta: m.eta, logo: m.logo }))).toEqual([
-      { id: "correios-gratis", price: 0, eta: "11 a 14 dias úteis", logo: "/croca/frete/correios.svg" },
-      { id: "sedex", price: 25.45, eta: "9 a 12 dias úteis", logo: "/croca/frete/sedex.svg" },
-      { id: "correios-expresso", price: 27.36, eta: "6 a 8 dias úteis", logo: "/croca/frete/correios-expresso.svg" },
+      { id: "correios-gratis", price: 0, eta: "11 a 14 dias úteis", logo: "/croca/frete/correios-real.webp" },
+      { id: "sedex", price: 25.45, eta: "9 a 12 dias úteis", logo: "/croca/frete/sedex-real.webp" },
+      { id: "correios-expresso", price: 27.36, eta: "6 a 8 dias úteis", logo: "/croca/frete/correios-real.webp" },
     ]);
 
     // Even with 3 packs (freeShipping = true), choosing SEDEX or Correios Expresso adds its exact fee

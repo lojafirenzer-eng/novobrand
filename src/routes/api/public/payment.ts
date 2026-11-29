@@ -114,8 +114,8 @@ export const Route = createFileRoute("/api/public/payment")({
         );
         if (!order.products.length || order.totals.total <= 0) return json({ error: "Seu carrinho está vazio." }, 400);
 
-        const publicKey = process.env["VIZZIONPAY_PUBLIC_KEY"];
-        const secretKey = process.env["VIZZIONPAY_SECRET_KEY"];
+        const publicKey = process.env["VIZZIONPAY_PUBLIC_KEY"]?.trim();
+        const secretKey = process.env["VIZZIONPAY_SECRET_KEY"]?.trim();
         if (!publicKey || !secretKey) return json({ error: "Os pagamentos estão sendo configurados. Tente novamente em breve." }, 503);
 
         const code = "PS" + Date.now().toString(36).toUpperCase().slice(-5) + Math.random().toString(36).slice(2, 5).toUpperCase();
@@ -149,6 +149,10 @@ export const Route = createFileRoute("/api/public/payment")({
           // VizzionPay answers this when the account has no card acquirer enabled: not the buyer's fault.
           const noAcquirer = /adquirente dispon/i.test(String(data?.message ?? ""));
           if (isCard && noAcquirer) return json({ error: "O pagamento com cartão está indisponível no momento. Escolha Pix para finalizar seu pedido, com aprovação imediata." }, 424);
+          if (httpStatus === 401 || httpStatus === 403) {
+            const codeTag = /^[A-Z0-9_]{2,40}$/.test(String(data?.errorCode ?? "")) ? ` (${httpStatus} · ${data.errorCode})` : ` (${httpStatus})`;
+            return json({ error: `Credenciais da API de pagamento rejeitadas pela VizzionPay${codeTag}. Atualize VIZZIONPAY_PUBLIC_KEY e VIZZIONPAY_SECRET_KEY em Settings → Secrets e verifique se a conta está ativa.` }, 424);
+          }
           const msg = httpStatus === 400 || httpStatus === 422 ? (isCard ? "Confira os dados do cartão e tente novamente." : "Não foi possível gerar o Pix. Confira seus dados e tente novamente.") : fail;
           return json({ error: msg }, 424);
         }
@@ -177,10 +181,29 @@ export const Route = createFileRoute("/api/public/payment")({
             },
           });
 
+        const tikTokContents = (order.products as { code: string; name: string; unit_price: number; quantity: number }[]).map((p) => ({
+          content_id: p.code,
+          content_type: "product" as const,
+          content_name: p.name,
+          price: p.unit_price / 100,
+          quantity: p.quantity,
+        }));
+        const tikTokUser = tikTokRequestUser(request, parsed.data.tracking?.["ttclid"], {
+          email: parsed.data.customer.email,
+          phone: parsed.data.customer.phone,
+          document: parsed.data.customer.document,
+        });
+
         if (isCard) {
           const outcome = cardOutcome(data);
           if (outcome === "PAID") {
-            await firePurchase(transaction);
+            await Promise.all([
+              firePurchase(transaction),
+              sendTikTokEvent(
+                process.env["TIKTOK_ACCESS_TOKEN"],
+                buildTikTokPayload("Purchase", `card-${transaction}`, { currency: "BRL", value: amount, contents: tikTokContents }, `${origin}/checkout`, tikTokUser),
+              ),
+            ]);
             return json({ status: "PAID", code, amount, transaction });
           }
           // The public key is meant for the browser 3DS SDK (the secret key never leaves the server).
@@ -204,10 +227,10 @@ export const Route = createFileRoute("/api/public/payment")({
         }
         await Promise.all([
           firePurchase(transaction),
-          sendTikTokEvent(process.env["TIKTOK_ACCESS_TOKEN"], buildTikTokPayload("Purchase", `pix-${transaction}`, {
-            currency: "BRL", value: amount,
-            contents: (order.products as { code: string; name: string; unit_price: number; quantity: number }[]).map((p) => ({ content_id: p.code, content_name: p.name, price: p.unit_price / 100, quantity: p.quantity })),
-          }, `${origin}/checkout`, tikTokRequestUser(request, parsed.data.tracking?.["ttclid"]))),
+          sendTikTokEvent(
+            process.env["TIKTOK_ACCESS_TOKEN"],
+            buildTikTokPayload("Purchase", `pix-${transaction}`, { currency: "BRL", value: amount, contents: tikTokContents }, `${origin}/checkout`, tikTokUser),
+          ),
         ]);
         const expiresAt = typeof data.pix?.expiresAt === "string" ? data.pix.expiresAt : null;
         return json({ transaction, code, amount, status: screenStatus(data.transactionStatus ?? data.status), pix, qrSvg, expiresAt });
