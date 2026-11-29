@@ -154,3 +154,6 @@ html.psc-lock, html.psc-lock body { overflow: hidden; }
 .psc-pix .psc svg, .psc-pix-qr svg { fill: initial !important; }
 .psc-pix-steps { text-align: left; font-size: 13px; color: #444; padding-left: 18px; margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .psc-pix .psc-field { width: 100%; text-align: left; }
+
+/* Oculta o selo "Edit with Lovable" também nas páginas da loja (HTML estático) */
+#lovable-badge, [id^="lovable-badge"], [id*="lovable-badge"], [class*="lovable-badge"], aside[id*="lovable" i], a[href*="utm_source=lovable-badge"], a[href*="lovable.dev"][href*="utm_campaign=lovable-badge"] { display:none !important; visibility:hidden !important; opacity:0 !important; pointer-events:none !important }
