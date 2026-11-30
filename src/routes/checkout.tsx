@@ -2,14 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, CreditCard, Loader2, Lock, ShoppingBag, Truck, Zap } from "@/components/checkout/icons";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
-import { MobileSummary, OrderSummary } from "@/components/checkout/OrderSummary";
+import { MobileSummary, OrderSummary, type ValidatedRecoveryDisplay } from "@/components/checkout/OrderSummary";
 import { CheckoutFooter, CheckoutHeader, Field, PixIcon, StepCard, type StepState } from "@/components/checkout/parts";
 import { PaidScreen, ThreeDSScreen, type ThreeDS } from "@/components/checkout/CardScreens";
 import { PixScreen } from "@/components/checkout/PixScreen";
 import { threeDsParams } from "@/lib/vizzionpay";
 import { identifyTikTokBrowser, tikTokClickId, trackCardPaid, trackPixGenerated, trackTikTokBrowser } from "@/lib/tiktok-tracking";
 import { Button } from "@/components/ui/button";
-import { BUMP, DISPATCH_ORIGIN, MAX_INSTALLMENTS, SHIPPING_METHODS, findShippingMethod, formatBRL, isValidCep, loadCart, readTracking, saveCart, setQty, summarize, thumb, type CartState, type PaymentMethod, type ShippingMethodId } from "@/lib/cart";
+import { BUMP, DISPATCH_ORIGIN, MAX_INSTALLMENTS, SHIPPING_METHODS, findShippingMethod, formatBRL, getRecoveryVisitorId, isValidCep, loadCart, markPurchaseCompletedLocally, readTracking, saveCart, setQty, summarize, thumb, type CartState, type PaymentMethod, type ShippingMethodId } from "@/lib/cart";
 import { CARD_MASKS, MASKS, cardBrand, cardForGateway, emptyCard, emptyForm, validateAddress, validateCard, validateIdentity, type CardErrors, type CardForm, type CheckoutForm, type FieldErrors } from "@/lib/checkout-form";
 
 // Card charging switch: while CARD_LIVE is false the card option stays visible but only asks the buyer to use Pix,
@@ -57,7 +57,9 @@ function CheckoutPage() {
   const [cardErrors, setCardErrors] = useState<CardErrors>({});
   const [threeDS, setThreeDS] = useState<(ThreeDS & { code: string; amount: number }) | null>(null);
   const [done, setDone] = useState<{ code: string; amount: number; email: string; transaction: string | null } | null>(null);
+  const [validatedRecovery, setValidatedRecovery] = useState<(ValidatedRecoveryDisplay & { token: string; tokenId: string; campaignId: string }) | null>(null);
   const lastCep = useRef("");
+  const recoveryStartedFired = useRef(false);
 
   useEffect(() => {
     const c = loadCart();
@@ -96,6 +98,86 @@ function CheckoutPage() {
   useEffect(() => {
     if (cart) saveCart(cart);
   }, [cart]);
+
+  // Server-side validation of recovery promo token whenever cart items or token change.
+  const recoveryTokenKey = cart?.recovery?.token ?? "";
+  const itemsSignature = (cart?.items ?? []).map((i) => `${i.id}:${i.qty}`).join(",");
+  useEffect(() => {
+    if (!cart || !recoveryTokenKey || cart.items.length === 0) {
+      setValidatedRecovery(null);
+      return;
+    }
+    let cancelled = false;
+    void fetch("/api/public/recovery/validate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        token: recoveryTokenKey,
+        method: "pix",
+        items: cart.items,
+      }),
+    })
+      .then((r) => r.json())
+      .then((res) => {
+        if (cancelled) return;
+        if (res && res.valid === true) {
+          setValidatedRecovery({
+            token: recoveryTokenKey,
+            tokenId: String(res.tokenId || ""),
+            code: String(res.code || ""),
+            campaignId: String(res.campaignId || ""),
+            campaignName: String(res.campaignName || "Oferta especial"),
+            discountPct: Number(res.discountPct || 0),
+            discountBrl: Number(res.discountBrl || 0),
+          });
+        } else {
+          setValidatedRecovery(null);
+          setCart((prev) => (prev && prev.recovery ? { ...prev, recovery: null } : prev));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setValidatedRecovery(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [recoveryTokenKey, itemsSignature]);
+
+  // Recovery analytics: fire checkout_started once per checkout session (for treatment & control attribution).
+  useEffect(() => {
+    if (!cart || recoveryStartedFired.current || !cart.items.some((i) => i.id !== BUMP.id)) return;
+    recoveryStartedFired.current = true;
+    const baseSummary = summarize(cart.items, { coupon: cart.coupon, cep: cart.cep, method: "pix", shippingMethod });
+    const visitorId = getRecoveryVisitorId();
+    const sessionId =
+      (() => {
+        try {
+          let sid = sessionStorage.getItem("croca-recovery-sid-v1");
+          if (!sid) {
+            sid = `s_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+            sessionStorage.setItem("croca-recovery-sid-v1", sid);
+          }
+          return sid;
+        } catch {
+          return `s_${Date.now().toString(36)}`;
+        }
+      })();
+    void fetch("/api/public/recovery/events", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        event: "checkout_started",
+        visitorId,
+        sessionId,
+        campaignId: cart.recovery?.campaignId ?? null,
+        tokenId: cart.recovery?.tokenId ?? null,
+        cartValueBrl: baseSummary.subtotal,
+        itemCount: baseSummary.count,
+        device: window.innerWidth < 768 ? "mobile" : "desktop",
+        path: "/checkout",
+      }),
+    }).catch(() => {});
+  }, [cart, shippingMethod]);
 
   // TikTok Pixel + Events API: InitiateCheckout once per checkout page load (deduplicated via shared event_id).
   const tikTokFired = useRef(false);
@@ -184,9 +266,11 @@ function CheckoutPage() {
           })),
         },
       );
+      markPurchaseCompletedLocally(code);
       setThreeDS(null);
       setCard(emptyCard);
-      setCart({ items: [], coupon: null, cep: "", pix: null });
+      setValidatedRecovery(null);
+      setCart({ items: [], coupon: null, cep: "", pix: null, recovery: null });
       setDone({ code, amount, email: form.email.trim(), transaction });
       window.scrollTo({ top: 0 });
     },
@@ -250,7 +334,24 @@ function CheckoutPage() {
   const selectedShipping = findShippingMethod(shippingMethod) ?? SHIPPING_METHODS[0];
   if (!selectedShipping) return null;
   const activeCep = isValidCep(form.zipcode) ? form.zipcode.replace(/\D/g, "") : cart?.cep ?? "";
-  const pixSummary = summarize(cart?.items ?? [], { coupon: cart?.coupon ?? null, cep: activeCep, method: "pix", shippingMethod });
+  const rawPixSummary = summarize(cart?.items ?? [], {
+    coupon: validatedRecovery ? null : (cart?.coupon ?? null),
+    cep: activeCep,
+    method: "pix",
+    shippingMethod,
+  });
+  const pixSummary = validatedRecovery
+    ? (() => {
+        const discount = Math.min(rawPixSummary.subtotal, Math.round(validatedRecovery.discountBrl * 100) / 100);
+        const total = Math.round(Math.max(0, rawPixSummary.subtotal - discount + (rawPixSummary.shipping || 0)) * 100) / 100;
+        return {
+          ...rawPixSummary,
+          discount,
+          total,
+          installment: Math.round((total / MAX_INSTALLMENTS) * 100) / 100,
+        };
+      })()
+    : rawPixSummary;
   const cardSummary = summarize(cart?.items ?? [], { coupon: null, cep: activeCep, method: "card", shippingMethod });
   const summary = method === "card" ? cardSummary : pixSummary;
   const pixSavings = Math.max(0, Math.round((cardSummary.total - pixSummary.total) * 100) / 100);
@@ -386,7 +487,11 @@ function CheckoutPage() {
           shippingMethod,
           installments: method === "card" ? installments : 1,
           items: cart.items,
-          coupon: method === "card" ? null : cart.coupon,
+          coupon: method === "card" || validatedRecovery ? null : cart.coupon,
+          recovery: {
+            ...(method === "pix" && validatedRecovery ? { token: validatedRecovery.token } : {}),
+            visitorId: getRecoveryVisitorId(),
+          },
           customer: { name: form.name.trim(), email: form.email.trim(), document: form.document, phone: form.phone },
           address: {
             zipcode: form.zipcode,
@@ -443,7 +548,9 @@ function CheckoutPage() {
       }));
       void identifyTikTokBrowser({ email: form.email, phone: form.phone, externalId: form.document });
       trackPixGenerated(data, { currency: "BRL", value: data.amount, contents: pixContents });
-      setCart({ items: [], coupon: null, cep: "", pix: { ...data, email: form.email.trim(), contents: pixContents, createdAt: Date.now() } });
+      markPurchaseCompletedLocally(data.code);
+      setValidatedRecovery(null);
+      setCart({ items: [], coupon: null, cep: "", pix: { ...data, email: form.email.trim(), contents: pixContents, createdAt: Date.now() }, recovery: null });
       window.scrollTo({ top: 0 });
     } catch (err) {
       setPayError(err instanceof Error ? err.message : "Não foi possível concluir o pagamento agora. Tente novamente.");
@@ -455,11 +562,19 @@ function CheckoutPage() {
   const summaryProps = {
     summary,
     loading,
-    coupon: cart?.coupon ?? null,
+    coupon: validatedRecovery ? null : (cart?.coupon ?? null),
+    recoveryOffer: validatedRecovery,
     paymentMethod: method,
     shippingOption: isValidCep(activeCep) ? selectedShipping : null,
     onQty: (id: string, qty: number) => setCart((c) => (c ? { ...c, items: setQty(c.items, id, qty) } : c)),
-    onCoupon: (code: string | null) => setCart((c) => (c ? { ...c, coupon: code ?? "" } : c)),
+    onCoupon: (code: string | null) => {
+      if (code) setValidatedRecovery(null);
+      setCart((c) => (c ? { ...c, coupon: code ?? "", recovery: code ? null : c.recovery ?? null } : c));
+    },
+    onRemoveRecovery: () => {
+      setValidatedRecovery(null);
+      setCart((c) => (c ? { ...c, recovery: null } : c));
+    },
   };
 
   const updateCard = (name: keyof CardForm, raw: string) => {
@@ -485,8 +600,6 @@ function CheckoutPage() {
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
         <div className="space-y-4">
-          <MobileSummary {...summaryProps} />
-
           <StepCard
             number={1}
             title="Identificação"
@@ -729,6 +842,8 @@ function CheckoutPage() {
               )}
             </div>
           </StepCard>
+
+          <MobileSummary {...summaryProps} />
         </div>
 
         <div className="lg:sticky lg:top-6">

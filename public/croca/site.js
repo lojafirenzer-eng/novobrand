@@ -28,29 +28,106 @@
     });
   });
 
-  // Flavor picker
+  // Flavor & Quick Pack (1 / 2 / 3) pricing state (100% parity with cart-core.js)
+  const PIX_COUPON_RATE = 0.15;
+  const CARD_INSTALLMENTS = 5;
+  const round2 = (n) => Math.round(n * 100) / 100;
   const picker = $("[data-flavor-picker]");
+  const packPicker = $("[data-pack-picker]");
+  const qv = $("[data-qty-value]");
+
+  let activeFlavor = $(".flavor.is-selected", picker) || $(".flavor", picker);
+  let activePacks = Math.max(1, parseInt(qv?.textContent || "1", 10) || 1);
+
+  function computeOffer(unitPrice, unitOldPrice, qty) {
+    const promoSubtotal = round2(unitPrice * qty);
+    const pixDiscount = round2(promoSubtotal * PIX_COUPON_RATE);
+    const pixTotal = round2(Math.max(0, promoSubtotal - pixDiscount));
+    const oldTotal = round2(unitOldPrice * qty);
+    const savings = round2(Math.max(0, oldTotal - pixTotal));
+    const cardInstallment = round2(oldTotal / CARD_INSTALLMENTS);
+    return { promoSubtotal, pixDiscount, pixTotal, oldTotal, savings, cardInstallment };
+  }
+
+  function syncOfferPricing(animate) {
+    if (!activeFlavor) return;
+    const name = activeFlavor.dataset.name || "Ao Leite";
+    const unitPrice = Number(activeFlavor.dataset.price) || 35.89;
+    const unitOldPrice = Number(activeFlavor.dataset.old) || 57.08;
+    const current = computeOffer(unitPrice, unitOldPrice, activePacks);
+    const grams = activePacks * 250;
+    const packWord = activePacks === 1 ? "pacote" : "pacotes";
+    const pctWord = activePacks === 1 ? "pct" : "pcts";
+
+    if (qv) qv.textContent = String(activePacks);
+    $$("[data-flavor-name]").forEach((el) => (el.textContent = name));
+    $$("[data-pack-summary]").forEach((el) => (el.textContent = `${activePacks} ${packWord} · ${grams} g`));
+
+    $$("[data-price-pix]").forEach((el) => {
+      el.textContent = brl(current.pixTotal);
+      if (animate) retrigger(el, "is-ticking");
+    });
+    $$("[data-price-old]").forEach((el) => {
+      el.textContent = brl(current.oldTotal);
+      if (animate) retrigger(el, "is-ticking");
+    });
+    $$("[data-price-save]").forEach((el) => {
+      el.textContent = `Economize ${brl(current.savings)}`;
+    });
+    $$("[data-price-card]").forEach((el) => {
+      el.textContent = `ou ${CARD_INSTALLMENTS}x de ${brl(current.cardInstallment)} no cartão`;
+    });
+
+    // Keep all 3 pack cards accurate for the active flavor's full price
+    [1, 2, 3].forEach((n) => {
+      const offer = computeOffer(unitPrice, unitOldPrice, n);
+      $$(`[data-pack-price="${n}"]`).forEach((el) => (el.textContent = brl(offer.pixTotal)));
+      $$(`[data-pack-save="${n}"]`).forEach((el) => (el.textContent = `Econ. ${brl(offer.savings)}`));
+    });
+
+    const mainCta = $("[data-main-buy-label]");
+    if (mainCta && !mainCta.classList.contains("is-added")) {
+      mainCta.textContent = activePacks === 1
+        ? "Comprar agora"
+        : `Comprar ${activePacks} ${packWord}`;
+    }
+    $$("[data-buybar-meta]").forEach((el) => {
+      el.textContent = `${grams} g · ${brl(current.pixTotal)} no Pix`;
+    });
+  }
+
   function selectFlavor(btn) {
     if (!picker || !btn) return;
+    activeFlavor = btn;
     $$(".flavor", picker).forEach((x) => {
       const on = x === btn;
       x.classList.toggle("is-selected", on);
       x.setAttribute("aria-checked", on ? "true" : "false");
     });
-    const name = btn.dataset.name;
-    const old = Number(btn.dataset.old), price = Number(btn.dataset.price);
-    $$("[data-flavor-name]").forEach((el) => (el.textContent = name));
-    $$("[data-price-old]").forEach((el) => { el.textContent = brl(old); retrigger(el, "is-ticking"); });
-    $$("[data-price-off]").forEach((el) => { el.textContent = Math.round((1 - price / old) * 100) + "% OFF"; retrigger(el, "is-ticking"); });
     if (btn.dataset.coat) {
       document.documentElement.style.setProperty("--coat", btn.dataset.coat);
       document.documentElement.style.setProperty("--coat-hi", btn.dataset.coatHi || btn.dataset.coat);
     }
     if (btn.dataset.img) {
-      showImage(btn.dataset.img, "Crocá " + name);
+      showImage(btn.dataset.img, "Crocá " + (btn.dataset.name || ""));
       $$("[data-gallery-thumb]").forEach((x) => x.classList.remove("is-active"));
     }
+    syncOfferPricing(true);
   }
+
+  function selectPacks(btn) {
+    if (!packPicker || !btn) return;
+    const n = parseInt(btn.dataset.packOpt || "1", 10);
+    if (!Number.isFinite(n) || n < 1) return;
+    activePacks = Math.min(20, n);
+    $$("[data-pack-opt]", packPicker).forEach((x) => {
+      const on = x === btn;
+      x.classList.toggle("is-selected", on);
+      x.setAttribute("aria-checked", on ? "true" : "false");
+    });
+    syncOfferPricing(true);
+  }
+
   if (picker) {
     picker.addEventListener("click", (e) => selectFlavor(e.target.closest(".flavor")));
     picker.addEventListener("keydown", (e) => {
@@ -64,6 +141,26 @@
       selectFlavor(next);
     });
   }
+  if (packPicker) {
+    packPicker.addEventListener("click", (e) => selectPacks(e.target.closest("[data-pack-opt]")));
+    packPicker.addEventListener("keydown", (e) => {
+      if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key)) return;
+      const all = $$("[data-pack-opt]", packPicker);
+      const i = all.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      const next = all[(i + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : all.length - 1)) % all.length];
+      next.focus();
+      selectPacks(next);
+    });
+  }
+  // Legacy +/- quantity buttons (if present on secondary pages)
+  $$("[data-qty]").forEach((b) =>
+    b.addEventListener("click", () => {
+      activePacks = Math.min(20, Math.max(1, activePacks + Number(b.dataset.qty)));
+      syncOfferPricing(false);
+    }),
+  );
   // "Escolher" on the flavor catalog: pick it in the buy box and scroll there.
   $$("[data-pick]").forEach((b) =>
     b.addEventListener("click", () => {
@@ -72,16 +169,7 @@
       $("#comprar")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }),
   );
-
-  // Quantity
-  const qv = $("[data-qty-value]");
-  $$("[data-qty]").forEach((b) =>
-    b.addEventListener("click", () => {
-      if (!qv) return;
-      const n = Math.min(20, Math.max(1, parseInt(qv.textContent, 10) + Number(b.dataset.qty)));
-      qv.textContent = String(n);
-    }),
-  );
+  syncOfferPricing(false);
 
   // Mobile menu
   const menuBtn = $("[data-menu-btn]"), mobileNav = $("[data-mobile-nav]");
@@ -91,22 +179,12 @@
   });
   $$("a", mobileNav || document.createElement("div")).forEach((a) => a.addEventListener("click", () => mobileNav.classList.remove("is-open")));
 
-  // Sticky buy bar (mobile) appears once the main buy button scrolls out of view.
-  const buybar = $("[data-buybar]"), mainBuy = $("[data-main-buy]");
-  if (buybar && mainBuy && "IntersectionObserver" in window) {
+  // Always-visible sticky buy bar on mobile so cold TikTok visitors have a 1-tap thumb CTA immediately.
+  const buybar = $("[data-buybar]");
+  if (buybar) {
     document.body.classList.add("has-buybar");
-    new IntersectionObserver(([e]) => buybar.classList.toggle("is-visible", !e.isIntersecting && e.boundingClientRect.top < 0)).observe(mainBuy);
+    buybar.classList.add("is-visible");
   }
-
-  // Cookie notice
-  const cookie = $("[data-cookie]");
-  try {
-    if (cookie && !localStorage.getItem("croca-cookie-ok")) cookie.classList.add("is-open");
-  } catch {}
-  $("[data-cookie-ok]")?.addEventListener("click", () => {
-    cookie.classList.remove("is-open");
-    try { localStorage.setItem("croca-cookie-ok", "1"); } catch {}
-  });
 
   // ---------------------------------------------------------------------------
   // Motion
@@ -216,7 +294,11 @@
     const label = b.textContent;
     b.classList.add("is-added");
     b.textContent = "Adicionado ✓";
-    setTimeout(() => { b.classList.remove("is-added"); b.textContent = label; }, 1400);
+    setTimeout(() => {
+      b.classList.remove("is-added");
+      if (b.hasAttribute("data-main-buy-label")) syncOfferPricing(false);
+      else b.textContent = label;
+    }, 1400);
   }, true);
   const badge = $(".js-cart-widget-amount");
   if (badge && "MutationObserver" in window && !reduce) {

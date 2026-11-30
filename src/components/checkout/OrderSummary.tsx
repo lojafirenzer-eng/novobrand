@@ -4,17 +4,36 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { COUPONS, PRODUCT_NAME, formatBRL, normalizeCoupon, thumb, type CartSummary, type PaymentMethod, type ShippingOption } from "@/lib/cart";
 
+export type ValidatedRecoveryDisplay = {
+  code: string;
+  campaignName: string;
+  discountPct: number;
+  discountBrl: number;
+};
+
 type Props = {
   summary: CartSummary;
   loading?: boolean;
   coupon: string | null;
+  recoveryOffer?: ValidatedRecoveryDisplay | null;
   paymentMethod?: PaymentMethod;
   shippingOption?: ShippingOption | null;
   onQty: (id: string, qty: number) => void;
   onCoupon: (code: string | null) => void;
+  onRemoveRecovery?: () => void;
 };
 
-function SummaryBody({ summary: s, loading, coupon, paymentMethod = "pix", shippingOption = null, onQty, onCoupon }: Props) {
+function SummaryBody({
+  summary: s,
+  loading,
+  coupon,
+  recoveryOffer = null,
+  paymentMethod = "pix",
+  shippingOption = null,
+  onQty,
+  onCoupon,
+  onRemoveRecovery,
+}: Props) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const isCard = paymentMethod === "card";
@@ -70,7 +89,29 @@ function SummaryBody({ summary: s, loading, coupon, paymentMethod = "pix", shipp
       <div className="mt-4 border-t border-border pt-4">
         {isCard ? (
           <div className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-            <strong className="text-foreground">Cartão de crédito (preço cheio):</strong> descontos promocionais e cupons{coupon ? ` (${coupon})` : ""} são válidos apenas no Pix.
+            <strong className="text-foreground">Cartão de crédito (preço cheio):</strong> descontos promocionais e cupons{recoveryOffer ? ` (${recoveryOffer.code})` : coupon ? ` (${coupon})` : ""} são válidos apenas no Pix.
+          </div>
+        ) : recoveryOffer ? (
+          <div className="rounded-lg border border-success/30 bg-success-soft px-3 py-2.5 text-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2 font-semibold text-success">
+                <Tag className="size-4 shrink-0" aria-hidden="true" />
+                <span>{recoveryOffer.code} · {recoveryOffer.discountPct}% OFF</span>
+              </span>
+              {onRemoveRecovery && (
+                <button
+                  type="button"
+                  onClick={onRemoveRecovery}
+                  className="text-muted-foreground hover:text-destructive"
+                  aria-label="Remover oferta especial"
+                >
+                  <X className="size-4" />
+                </button>
+              )}
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Oferta exclusiva aplicada automaticamente ({recoveryOffer.campaignName}). Não acumulável com outros cupons.
+            </p>
           </div>
         ) : coupon ? (
           <div className="flex items-center justify-between rounded-lg bg-success-soft px-3 py-2 text-sm">
@@ -156,12 +197,12 @@ export function OrderSummary(props: Props) {
 }
 
 export function MobileSummary(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   return (
     <div className="co-card overflow-hidden lg:hidden">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between px-4 py-3.5 text-left">
         <span className="flex items-center gap-2 font-bold text-primary">
-          {open ? "Ocultar resumo" : "Ver resumo"}
+          Resumo do pedido
           {!props.loading && ` (${props.summary.count} ${props.summary.count === 1 ? "item" : "itens"})`}
           <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
         </span>

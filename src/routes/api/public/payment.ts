@@ -4,6 +4,8 @@ import { z } from "zod";
 import { sendXPurchase } from "@/lib/x-conversions";
 import { buildTikTokPayload, sendTikTokEvent, tikTokRequestUser } from "@/lib/tiktok-events";
 import { VIZZIONPAY_API, cardOutcome, cardReceiveBody, pixReceiveBody, screenStatus, vizzionHeaders } from "@/lib/vizzionpay";
+import { recordAttributedOrder, redeemRecoveryToken, validateRecoveryToken } from "@/lib/recovery/store";
+import type { RecoveryCycleId } from "@/lib/recovery/types";
 // @ts-expect-error plain browser module without type declarations
 import { buildOrder, isValidCpf, isValidPhone, isValidCep, normalizeCoupon, MAX_INSTALLMENTS } from "../../../../public/cart/cart-core.js";
 
@@ -79,6 +81,12 @@ const Body = z.object({
     })
     .partial()
     .optional(),
+  recovery: z
+    .object({
+      token: z.string().trim().max(120).optional(),
+      visitorId: z.string().trim().min(4).max(80).optional(),
+    })
+    .optional(),
 });
 
 const FIELD_LABELS: Record<string, string> = {
@@ -105,14 +113,30 @@ export const Route = createFileRoute("/api/public/payment")({
           const labels = fields.map((f) => FIELD_LABELS[f]).filter(Boolean);
           return json({ error: labels.length ? `Confira: ${labels.join(", ")}.` : "Confira os dados do pedido." }, 400);
         }
-        const { items, coupon, address, method, shippingMethod } = parsed.data;
+        const { items, coupon, address, method, shippingMethod, recovery } = parsed.data;
         const isCard = method === "card";
+
+        // Server-side validation of individualized recovery promo token (strictly non-stackable with manual coupons).
+        let validatedRecovery: Extract<ReturnType<typeof validateRecoveryToken>, { valid: true }> | null = null;
+        if (!isCard && recovery?.token) {
+          const check = validateRecoveryToken({ token: recovery.token, items, method });
+          if (check.valid) validatedRecovery = check;
+        }
+
+        const effectiveCoupon = isCard || validatedRecovery ? null : normalizeCoupon(coupon);
         const order = buildOrder(
           items,
-          { coupon: isCard ? null : normalizeCoupon(coupon), cep: digits(address.zipcode), method, shippingMethod },
+          { coupon: effectiveCoupon, cep: digits(address.zipcode), method, shippingMethod },
           new URL(request.url).origin,
         );
         if (!order.products.length || order.totals.total <= 0) return json({ error: "Seu carrinho está vazio." }, 400);
+
+        if (validatedRecovery) {
+          // Apply server-validated, margin-guarded discount in cents without accumulating any other coupon.
+          const discountCents = Math.min(order.totals.products, validatedRecovery.discountCents);
+          order.totals.discount = discountCents;
+          order.totals.total = Math.max(0, order.totals.products + order.totals.shipping - discountCents);
+        }
 
         const publicKey = process.env["VIZZIONPAY_PUBLIC_KEY"]?.trim();
         const secretKey = process.env["VIZZIONPAY_SECRET_KEY"]?.trim();
@@ -125,9 +149,16 @@ export const Route = createFileRoute("/api/public/payment")({
         // Only public https origins: VizzionPay's firewall blocks requests whose callbackUrl points to localhost.
         const callbackUrl = /^https:\/\//.test(origin) && !/localhost|127\.0\.0\.1/.test(origin) ? `${origin}/api/public/vizzionpay-webhook` : undefined;
         const ip = ((request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "").split(",")[0]?.trim().slice(0, 45)) || "";
+        const trackingWithAttribution = validatedRecovery
+          ? {
+              ...(parsed.data.tracking ?? {}),
+              utm_campaign: parsed.data.tracking?.["utm_campaign"] || validatedRecovery.campaign.id,
+            }
+          : parsed.data.tracking;
+        const chargeInput = { ...parsed.data, tracking: trackingWithAttribution };
         const body = isCard && card
-          ? cardReceiveBody(order, parsed.data, code, callbackUrl, card, parsed.data.installments, ip)
-          : pixReceiveBody(order, parsed.data, code, callbackUrl);
+          ? cardReceiveBody(order, chargeInput, code, callbackUrl, card, parsed.data.installments, ip)
+          : pixReceiveBody(order, chargeInput, code, callbackUrl);
         const fail = isCard ? "Não foi possível processar o cartão agora. Tente novamente em instantes ou pague com Pix." : "Não foi possível gerar o Pix agora. Tente novamente em instantes.";
         let data: any;
         let httpStatus = 0;
@@ -195,9 +226,33 @@ export const Route = createFileRoute("/api/public/payment")({
           document: parsed.data.customer.document,
         });
 
+        const visitorId = recovery?.visitorId || `anon_${code}`;
+        const itemCount = items.reduce((sum, i) => sum + i.qty, 0);
+        const recordOrder = (status: "PENDING" | "PAID" | "CANCELLED" | "FAILED") => {
+          if (validatedRecovery) {
+            redeemRecoveryToken(validatedRecovery.promo.id, code, transaction);
+          }
+          recordAttributedOrder({
+            orderId: code,
+            transactionId: transaction,
+            visitorId,
+            campaignId: (validatedRecovery?.campaign.id ?? null) as RecoveryCycleId | null,
+            tokenId: validatedRecovery?.promo.id ?? null,
+            promoCode: validatedRecovery?.promo.code ?? null,
+            method,
+            status,
+            grossBrl: order.totals.products / 100,
+            discountBrl: order.totals.discount / 100,
+            shippingBrl: order.totals.shipping / 100,
+            netBrl: order.totals.total / 100,
+            itemCount,
+          });
+        };
+
         if (isCard) {
           const outcome = cardOutcome(data);
           if (outcome === "PAID") {
+            recordOrder("PAID");
             await Promise.all([
               firePurchase(transaction),
               sendTikTokEvent(
@@ -208,8 +263,14 @@ export const Route = createFileRoute("/api/public/payment")({
             return json({ status: "PAID", code, amount, transaction });
           }
           // The public key is meant for the browser 3DS SDK (the secret key never leaves the server).
-          if (outcome === "NEEDS_3DS") return json({ status: "PENDING_3DS", code, amount, transaction, threeDS: { publicKey } });
-          if (outcome === "PENDING") return json({ status: "PENDING", code, amount, transaction });
+          if (outcome === "NEEDS_3DS") {
+            recordOrder("PENDING");
+            return json({ status: "PENDING_3DS", code, amount, transaction, threeDS: { publicKey } });
+          }
+          if (outcome === "PENDING") {
+            recordOrder("PENDING");
+            return json({ status: "PENDING", code, amount, transaction });
+          }
           console.error("VizzionPay card refused", String(data.status ?? ""), String(data.transactionStatus ?? ""));
           return json({ error: "Pagamento recusado pelo banco. Confira os dados, tente outro cartão ou pague com Pix." }, 402);
         }
@@ -226,6 +287,8 @@ export const Route = createFileRoute("/api/public/payment")({
         } catch {
           /* the copy-and-paste code still works without the image */
         }
+        const pixScreenStatus = screenStatus(data.transactionStatus ?? data.status);
+        recordOrder(pixScreenStatus);
         await Promise.all([
           firePurchase(transaction),
           sendTikTokEvent(
@@ -234,7 +297,7 @@ export const Route = createFileRoute("/api/public/payment")({
           ),
         ]);
         const expiresAt = typeof data.pix?.expiresAt === "string" ? data.pix.expiresAt : null;
-        return json({ transaction, code, amount, status: screenStatus(data.transactionStatus ?? data.status), pix, qrSvg, expiresAt });
+        return json({ transaction, code, amount, status: pixScreenStatus, pix, qrSvg, expiresAt });
       },
     },
   },

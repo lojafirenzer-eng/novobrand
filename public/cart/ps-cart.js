@@ -102,25 +102,24 @@ function setHeader(title, showBack) {
 function render() {
   if (state.pix) return renderPix();
   ui.view = "cart";
-  setHeader("Carrinho de compras", false);
+  setHeader("Seu carrinho", false);
   const s = summarize(state.items, { coupon: state.coupon, cep: state.cep });
+  const cardSummary = summarize(state.items, { coupon: null, method: "card", shippingMethod: "correios-gratis" });
   const body = root.querySelector(".psc-body");
   const footer = root.querySelector(".psc-footer");
 
-  const barMsg = s.count === 0
-    ? `Faltam ${formatBRL(FREE_SHIPPING_MIN)} para o frete grátis`
-    : s.freeShipping ? "Você ganhou Frete Grátis!" : `Faltam ${formatBRL(s.remainingForFree)} para o frete grátis`;
-  const bar = `
-    <div class="psc-progress">
-      <p class="psc-progress-msg">${barMsg}</p>
-      <div class="psc-progress-track"><div class="psc-progress-fill" style="width:${Math.max(s.count ? 4 : 0, s.progress * 100)}%"></div><span class="psc-progress-dot ${s.freeShipping ? "is-done" : ""}"></span></div>
+  const benefitStrip = `
+    <div class="psc-trust-strip">
+      <span><strong>Correios Grátis</strong> disponível</span>
+      <span aria-hidden="true">·</span>
+      <span>${state.coupon ? `<strong>${esc(state.coupon)}</strong> (-${Math.round((COUPONS[state.coupon] || 0) * 100)}% no Pix)` : "15% OFF no Pix com PRIMEIRA15"}</span>
     </div>`;
 
   if (s.count === 0) {
-    body.innerHTML = bar + `
+    body.innerHTML = benefitStrip + `
       <div class="psc-empty">
         <p>Seu carrinho está vazio.</p>
-        <button type="button" class="psc-link" data-psc="close">Continuar comprando</button>
+        <button type="button" class="psc-link" data-psc="close">Escolher meu sabor</button>
       </div>`;
     footer.innerHTML = "";
     footer.hidden = true;
@@ -130,10 +129,10 @@ function render() {
 
   const items = s.lines.map(({ kit, qty }) => `
     <div class="psc-item">
-      <img class="psc-item-img" src="${kit.image}" alt="${esc(PRODUCT_NAME + " " + kit.title)}" width="70" height="70">
+      <img class="psc-item-img" src="${kit.image}" alt="${esc(PRODUCT_NAME + " " + kit.title)}" width="64" height="64">
       <div class="psc-item-info">
         <p class="psc-item-name">${esc(PRODUCT_NAME)} ${esc(kit.title)}</p>
-        <p class="psc-item-sub">Morango crocante · ${esc(kit.dose)}</p>
+        <p class="psc-item-sub">Pacote ${esc(kit.dose)}</p>
         <div class="psc-qty">
           <button type="button" data-psc="dec" data-id="${kit.id}" aria-label="${qty === 1 ? "Remover" : "Diminuir quantidade"}">${qty === 1 ? ICON.trash : ICON.minus}</button>
           <span aria-live="polite">${qty}</span>
@@ -148,52 +147,46 @@ function render() {
     </div>`).join("");
 
   const up = findKit(upsellId());
+  const upPixPrice = state.coupon && COUPONS[state.coupon]
+    ? Math.round(up.price * (1 - COUPONS[state.coupon]) * 100) / 100
+    : up.price;
   const upsell = `
     <div class="psc-upsell">
-      <div class="psc-upsell-head">Experimente também o ${esc(up.title)} <span class="psc-pill">${pct(up)}% OFF</span></div>
       <div class="psc-upsell-row">
         <img src="${up.image}" alt="" width="44" height="44">
         <div class="psc-upsell-info">
+          <p class="psc-upsell-label">Complete com +1 sabor</p>
           <p class="psc-upsell-name">${esc(PRODUCT_NAME)} ${esc(up.title)} · ${esc(up.dose)}</p>
-          <p><span class="psc-old">${formatBRL(up.oldPrice)}</span> <strong>${formatBRL(up.price)}</strong></p>
+          <p class="psc-upsell-price"><strong>${formatBRL(upPixPrice)}</strong> <span>no Pix</span></p>
         </div>
-        <button type="button" class="psc-upsell-add" data-psc="upsell" aria-label="Adicionar ${esc(up.title)} ao carrinho">${ICON.cart}</button>
-        <button type="button" class="psc-upsell-next" data-psc="upsell" aria-label="Adicionar">${ICON.chev}</button>
+        <button type="button" class="psc-upsell-btn" data-psc="upsell" aria-label="Adicionar ${esc(up.title)} ao carrinho">+ Levar</button>
       </div>
     </div>`;
-  body.innerHTML = bar + `<div class="psc-items">${items}</div>` + upsell;
-
-  const freteValue = s.freeShipping ? '<span class="psc-free">Grátis</span>'
-    : s.shipping != null ? `<button type="button" class="psc-action" data-psc="frete">${formatBRL(s.shipping)} ${ICON.chev}</button>`
-    : `<button type="button" class="psc-action" data-psc="frete">Calcule seu frete ${ICON.chev}</button>`;
-  const freteForm = ui.freteOpen && !s.freeShipping ? `
-    <form class="psc-inline" data-form="cep">
-      <input name="cep" inputmode="numeric" placeholder="Digite seu CEP" value="${esc(state.cep ? state.cep.replace(/^(\d{5})(\d{3})$/, "$1-$2") : "")}" aria-label="CEP">
-      <button type="submit">Calcular</button>
-    </form>${ui.cepError ? `<p class="psc-error">${ui.cepError}</p>` : ""}` : "";
+  body.innerHTML = benefitStrip + `<div class="psc-items">${items}</div>` + upsell;
 
   const cupomValue = state.coupon
     ? `<button type="button" class="psc-action" data-psc="rm-coupon">${esc(state.coupon)} (-${Math.round(COUPONS[state.coupon] * 100)}%) ${ICON.x}</button>`
-    : `<button type="button" class="psc-action" data-psc="cupom">Adicione desconto ${ICON.chevDown}</button>`;
+    : `<button type="button" class="psc-action" data-psc="cupom">Aplicar PRIMEIRA15 ${ICON.chevDown}</button>`;
   const cupomForm = ui.cupomOpen && !state.coupon ? `
     <form class="psc-inline" data-form="coupon">
-      <input name="coupon" placeholder="Código do cupom" autocapitalize="characters" aria-label="Cupom de desconto">
+      <input name="coupon" placeholder="Digite PRIMEIRA15" value="PRIMEIRA15" autocapitalize="characters" aria-label="Cupom de desconto">
       <button type="submit">Aplicar</button>
     </form>${ui.couponError ? `<p class="psc-error">${ui.couponError}</p>` : ""}` : "";
 
+  const pixTotal = Math.round(Math.max(0, s.subtotal - s.discount) * 100) / 100;
+
   footer.innerHTML = `
-    <div class="psc-row"><span class="psc-label">${ICON.truck} Frete</span>${freteValue}</div>
-    ${freteForm}
+    <div class="psc-row"><span class="psc-label">${ICON.truck} Envio</span><span class="psc-free">Grátis (Correios)</span></div>
     <div class="psc-row"><span class="psc-label">${ICON.coupon} Cupom</span>${cupomValue}</div>
     ${cupomForm}
     <div class="psc-totals">
-      <div class="psc-sum"><span>SUBTOTAL</span><span>${formatBRL(s.subtotal)}</span></div>
-      ${s.discount ? `<div class="psc-sum psc-sum-discount"><span>DESCONTO</span><span>- ${formatBRL(s.discount)}</span></div>` : ""}
-      <div class="psc-total"><span>TOTAL</span><span>${formatBRL(s.total)}</span></div>
-      <p class="psc-installments">Pagamento via Pix</p>
+      <div class="psc-sum"><span>Subtotal (${s.count} ${s.count === 1 ? "pacote" : "pacotes"})</span><span>${formatBRL(s.subtotal)}</span></div>
+      ${s.discount ? `<div class="psc-sum psc-sum-discount"><span>Desconto Pix (${esc(state.coupon)})</span><span>- ${formatBRL(s.discount)}</span></div>` : ""}
+      <div class="psc-total"><span>Total no Pix</span><span>${formatBRL(pixTotal)}</span></div>
+      <p class="psc-installments">ou até 5x de ${formatBRL(cardSummary.installment)} no cartão · SEDEX/Expresso no checkout</p>
     </div>
-    <button type="button" class="psc-checkout" data-psc="checkout">Finalizar compra</button>
-    <button type="button" class="psc-link" data-psc="close">Continuar comprando</button>`;
+    <button type="button" class="psc-checkout" data-psc="checkout">Ir para o checkout seguro →</button>
+    <button type="button" class="psc-link" data-psc="close">Continuar escolhendo</button>`;
 }
 
 function updateBadges() {

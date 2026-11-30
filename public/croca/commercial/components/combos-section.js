@@ -120,17 +120,17 @@ export function mountCombosSection(afterSectionEl) {
       <div class="wrap center">
         <span class="eyebrow">Kits &amp; Combos por quantidade e sabor</span>
         <h2 id="titulo-combos-cm">Escolha seu kit pronto — de <em>500 g a 2,5 kg</em>.</h2>
-        <p class="lead">Mais combinações de sabores e quantidades com todas as embalagens de 250 g visíveis. A partir de 3 pacotes o frete é grátis e todos aceitam <strong>${DEFAULT_COUPON}</strong> (15% OFF).</p>
+        <p class="lead">Mais combinações de sabores e quantidades com todas as embalagens de 250 g visíveis. Todos contam com <strong>Correios Grátis</strong>, <strong>${DEFAULT_COUPON}</strong> (15% OFF no Pix) ou cartão em até 5x.</p>
         <div class="cm-milestones" aria-label="Escada de vantagens progressivas">
           <div class="cm-milestone">
             <span class="cm-milestone__step">750 g · 3 pacotes</span>
-            <strong>Frete Grátis liberado</strong>
-            <p>Economize R$ 9,90 no frete e pague R$ 30,51 por pacote com ${DEFAULT_COUPON}.</p>
+            <strong>Trio mais pedido</strong>
+            <p>Leve 3 sabores diferentes por R$ 91,52 no Pix com ${DEFAULT_COUPON} e Correios Grátis.</p>
           </div>
           <div class="cm-milestone">
             <span class="cm-milestone__step">1,25 kg · 5 pacotes</span>
             <strong>Degustação para dividir</strong>
-            <p>Cinco sabores no mesmo envio com frete grátis e 15% OFF no carrinho.</p>
+            <p>Cinco sabores no mesmo envio com Correios Grátis e 15% OFF no Pix.</p>
           </div>
           <div class="cm-milestone">
             <span class="cm-milestone__step">1,75 kg a 2,5 kg · 7 a 10 pacotes</span>

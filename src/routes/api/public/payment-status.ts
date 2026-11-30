@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { VIZZIONPAY_API, screenStatus, vizzionHeaders } from "@/lib/vizzionpay";
+import { markAttributedOrderStatus } from "@/lib/recovery/store";
 
 // Tells the Pix / card screens whether their payment was confirmed, asking VizzionPay directly
 // (GET /transactions?id=). Only the status is returned. If VizzionPay rate-limits the check
@@ -24,7 +25,11 @@ export const Route = createFileRoute("/api/public/payment-status")({
           if (res.status === 429 || data?.error?.code === "TOO_MANY_REQUESTS") return json({ status: "PENDING" });
           if (!res.ok) return json({ error: "Não encontrado." }, res.status === 404 ? 404 : 424);
           const t = Array.isArray(data) ? data[0] : data?.data && typeof data.data === "object" ? data.data : data;
-          return json({ status: screenStatus(t?.status) });
+          const status = screenStatus(t?.status);
+          if (status !== "PENDING") {
+            markAttributedOrderStatus(id, status);
+          }
+          return json({ status });
         } catch {
           return json({ error: "Tente novamente." }, 424);
         }

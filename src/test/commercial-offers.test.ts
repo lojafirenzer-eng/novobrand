@@ -141,3 +141,21 @@ describe("isolated HTML injector", () => {
     expect(injectCommercialModules(injected)).toBe(injected);
   });
 });
+
+describe("mobile CRO storefront & lean cart drawer", () => {
+  it("renders 4.9 social proof, aligned Pix/Card/Correios copy, always-visible mobile buybar, no pack selector, and no intrusive cookie banner", async () => {
+    const mod = await import("@/site/index.html?raw");
+    const html = mod.default;
+
+    expect(html).not.toContain("data-pack-picker");
+    expect(html).not.toContain("Quantos pacotes");
+    expect(html).toContain("4,9");
+    expect(html).toContain('id="avaliacoes"');
+    expect(html).toContain("Correios Grátis");
+    expect(html).toContain("5x");
+    expect(html).toContain("PRIMEIRA15");
+    expect(html).toContain('class="buybar is-visible"');
+    expect(html).not.toContain("data-cookie");
+    expect(html).not.toContain("No momento, aceitamos Pix");
+  });
+});

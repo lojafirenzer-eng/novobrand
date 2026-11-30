@@ -53,7 +53,22 @@ export type PixResult = {
   contents?: { content_id: string; content_type: "product"; content_name: string; price: number; quantity: number }[];
   createdAt: number;
 };
-export type CartState = { items: CartItem[]; coupon: string | null; cep: string; pix: PixResult | null };
+export type RecoveryOfferState = {
+  token: string;
+  tokenId?: string;
+  code: string;
+  campaignId: string;
+  discountPct: number;
+  expiresAt: number;
+  label?: string;
+};
+export type CartState = {
+  items: CartItem[];
+  coupon: string | null;
+  cep: string;
+  pix: PixResult | null;
+  recovery?: RecoveryOfferState | null;
+};
 
 type Core = {
   KITS: Kit[];
@@ -89,15 +104,33 @@ export const thumb = (src: string) => (src.startsWith("/images/") ? src.replace(
 // Same storage keys and shape as the cart drawer (public/cart/ps-cart.js).
 const STORAGE_KEY = "ps-cart-v1";
 const TRACKING_KEY = "ps-tracking-v1";
+const VISITOR_KEY = "croca-recovery-vid-v1";
+const PURCHASED_KEY = "croca-purchased-v1";
 const PIX_TTL_MS = 60 * 60 * 1000;
 
 export function loadCart(): CartState {
   try {
     const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     const pix = s.pix && s.pix.pix && Date.now() - (s.pix.createdAt || 0) < PIX_TTL_MS ? s.pix : null;
-    return { items: Array.isArray(s.items) ? s.items : [], coupon: s.coupon === "" ? "" : normalizeCoupon(s.coupon) || "PRIMEIRA15", cep: s.cep || "", pix };
+    const recovery =
+      s.recovery &&
+      typeof s.recovery.token === "string" &&
+      typeof s.recovery.code === "string" &&
+      typeof s.recovery.campaignId === "string" &&
+      typeof s.recovery.discountPct === "number" &&
+      typeof s.recovery.expiresAt === "number" &&
+      s.recovery.expiresAt > Date.now()
+        ? (s.recovery as RecoveryOfferState)
+        : null;
+    return {
+      items: Array.isArray(s.items) ? s.items : [],
+      coupon: recovery ? null : s.coupon === "" ? "" : normalizeCoupon(s.coupon) || "PRIMEIRA15",
+      cep: s.cep || "",
+      pix,
+      recovery,
+    };
   } catch {
-    return { items: [], coupon: "PRIMEIRA15", cep: "", pix: null };
+    return { items: [], coupon: "PRIMEIRA15", cep: "", pix: null, recovery: null };
   }
 }
 
@@ -106,6 +139,29 @@ export function saveCart(state: CartState) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     /* storage full or blocked */
+  }
+}
+
+export function getRecoveryVisitorId(): string {
+  try {
+    const existing = localStorage.getItem(VISITOR_KEY);
+    if (existing && existing.length >= 6) return existing;
+    const generated = `v_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem(VISITOR_KEY, generated);
+    return generated;
+  } catch {
+    return `v_ephemeral_${Date.now().toString(36)}`;
+  }
+}
+
+export function markPurchaseCompletedLocally(orderCode?: string) {
+  try {
+    localStorage.setItem(
+      PURCHASED_KEY,
+      JSON.stringify({ at: Date.now(), orderCode: orderCode || null }),
+    );
+  } catch {
+    /* storage blocked */
   }
 }
 
