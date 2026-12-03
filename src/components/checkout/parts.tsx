@@ -12,23 +12,23 @@ export function PixIcon({ className = "size-5" }: { className?: string }) {
 export function CheckoutHeader() {
   return (
     <header className="border-b border-border bg-surface">
-      <div className="overflow-hidden bg-primary py-2 text-sm font-semibold text-primary-foreground">
-        <div className="co-marquee flex w-max gap-10 whitespace-nowrap">
+      <div className="overflow-hidden bg-primary py-1.5 text-xs font-semibold text-primary-foreground sm:py-2 sm:text-sm">
+        <div className="co-marquee flex w-max gap-8 whitespace-nowrap sm:gap-10">
           {Array.from({ length: 8 }).map((_, i) => (
-            <span key={i} className="flex gap-10">
-              <span>Frete grátis acima de R$97</span>
-              <span>Use o cupom PRIMEIRA15 e ganhe 15% OFF</span>
+            <span key={i} className="flex gap-8 sm:gap-10">
+              <span>Correios Grátis para todo o Brasil</span>
+              <span>Cupom PRIMEIRA15 · 15% OFF no Pix</span>
             </span>
           ))}
         </div>
       </div>
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-3.5 sm:h-16 sm:px-4">
         <a href="/" aria-label="Voltar para a loja Crocá">
-          <img src="/croca/logo.svg" alt="Crocá" className="h-9 w-auto" width="120" height="34" />
+          <img src="/croca/logo.svg" alt="Crocá" className="h-7 w-auto sm:h-9" width="120" height="34" />
         </a>
-        <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground sm:gap-2 sm:text-sm">
           <span>Ambiente seguro</span>
-          <ShieldCheckSolid className="size-5 text-primary" />
+          <ShieldCheckSolid className="size-4 text-primary sm:size-5" />
         </div>
       </div>
     </header>
@@ -37,8 +37,8 @@ export function CheckoutHeader() {
 
 export function CheckoutFooter() {
   return (
-    <footer className="mt-12 border-t border-border bg-surface">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-6 text-center text-sm text-muted-foreground md:flex-row md:justify-between md:text-left">
+    <footer className="mt-8 border-t border-border bg-surface sm:mt-12">
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-2.5 px-4 py-5 text-center text-xs text-muted-foreground sm:gap-3 sm:py-6 sm:text-sm md:flex-row md:justify-between md:text-left">
         <div className="flex items-center gap-2">
           <span>Seus dados estão protegidos e são usados só para entregar o seu pedido.</span>
         </div>
@@ -72,27 +72,27 @@ export function StepCard({
   children?: ReactNode;
 }) {
   return (
-    <section className="co-card p-5 md:p-6" aria-labelledby={`step-${number}`} data-state={state}>
-      <div className="flex items-start gap-3">
+    <section className="co-card p-4 sm:p-5 md:p-6" aria-labelledby={`step-${number}`} data-state={state}>
+      <div className="flex items-start gap-2.5 sm:gap-3">
         <span className="co-step-badge" data-state={state} aria-hidden="true">
           {state === "done" ? <Check className="size-4" strokeWidth={3} /> : number}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <h2 id={`step-${number}`} className={`text-lg font-extrabold leading-tight ${state === "locked" ? "text-muted-foreground" : "text-primary"}`}>
+            <h2 id={`step-${number}`} className={`text-base font-extrabold leading-tight sm:text-lg ${state === "locked" ? "text-muted-foreground" : "text-primary"}`}>
               {title}
             </h2>
             {state === "done" && onEdit && (
-              <button type="button" onClick={onEdit} className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:text-primary-strong" aria-label={`Editar ${title}`}>
+              <button type="button" onClick={onEdit} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary-strong sm:text-sm" aria-label={`Editar ${title}`}>
                 <Pencil className="size-3.5" aria-hidden="true" /> Editar
               </button>
             )}
           </div>
-          <p className="mt-0.5 text-sm text-muted-foreground">{state === "done" ? null : hint}</p>
-          {state === "done" && summary && <div className="mt-1 text-sm leading-relaxed text-foreground">{summary}</div>}
+          <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">{state === "done" ? null : hint}</p>
+          {state === "done" && summary && <div className="mt-1 text-xs leading-relaxed text-foreground sm:text-sm">{summary}</div>}
         </div>
       </div>
-      {state === "open" && <div className="mt-5">{children}</div>}
+      {state === "open" && <div className="mt-4 sm:mt-5">{children}</div>}
     </section>
   );
 }
@@ -106,7 +106,7 @@ export function Field({
   const id = `co-${input.name}`;
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-foreground">
+      <label htmlFor={id} className="mb-1 block text-xs font-semibold text-foreground sm:mb-1.5 sm:text-sm">
         {label}
       </label>
       <input id={id} className="co-input" aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-err` : undefined} {...input} />

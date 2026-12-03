@@ -192,6 +192,9 @@ function render() {
 function updateBadges() {
   const { count } = summarize(state.items);
   document.querySelectorAll(".js-cart-widget-amount").forEach((el) => { el.textContent = String(count); });
+  try {
+    window.dispatchEvent(new CustomEvent("croca:cart-updated", { detail: { count } }));
+  } catch {}
 }
 
 function commit() { save(); render(); updateBadges(); }
@@ -208,7 +211,9 @@ function prefetchCheckout() {
 }
 
 function open() {
+  state = load();
   render();
+  updateBadges();
   prefetchCheckout();
   root.classList.add("is-open");
   document.documentElement.classList.add("psc-lock");
@@ -303,6 +308,10 @@ function selectedKitId(btn) {
 }
 
 function selectedQty(btn) {
+  if (btn?.dataset?.qty) {
+    const explicit = parseInt(btn.dataset.qty, 10);
+    if (Number.isFinite(explicit) && explicit > 0) return Math.min(explicit, 20);
+  }
   if (btn?.dataset?.kit) return 1;
   const n = parseInt(document.querySelector("[data-qty-value]")?.textContent || "1", 10);
   return Number.isFinite(n) && n > 0 ? Math.min(n, 20) : 1;
@@ -368,7 +377,36 @@ function init() {
       e.stopImmediatePropagation();
     }
   }, true);
+  window.__crocaCart = {
+    add(kitId, qty = 1, shouldOpen = true) {
+      const kit = findKit(kitId);
+      if (!kit) return false;
+      const safeQty = Math.max(1, Math.min(20, Number(qty) || 1));
+      state = load();
+      state.items = addItem(state.items, kit.id, safeQty);
+      commit();
+      trackTikTokStore("AddToCart", [{ id: kit.id, qty: safeQty }]);
+      if (shouldOpen) open();
+      return true;
+    },
+    open,
+    close,
+    sync() {
+      state = load();
+      updateBadges();
+      return summarize(state.items).count;
+    },
+    getCount() {
+      state = load();
+      return summarize(state.items).count;
+    },
+  };
 }
 
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-else init();
+if (window.__crocaCartInitialized) {
+  window.__crocaCart?.sync?.();
+} else {
+  window.__crocaCartInitialized = true;
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+}

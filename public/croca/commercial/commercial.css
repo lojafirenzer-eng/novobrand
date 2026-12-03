@@ -1242,12 +1242,38 @@
 }
 
 @media (max-width: 860px) {
-  .cm-milestones { grid-template-columns: 1fr; }
-  .cm-builder { grid-template-columns: 1fr; }
-  .cm-builder__summary { position: static; }
-  .cm-gift-grid { grid-template-columns: 1fr; }
-  .cm-gift-note { grid-template-columns: 1fr; }
-  .cm-recs-grid { grid-template-columns: 1fr; }
+  .gallery__thumbs:has(.cm-video-thumb) {
+    display: flex;
+    grid-template-columns: none;
+  }
+  .cm-milestones { grid-template-columns: 1fr; gap: 10px; margin: 18px auto 22px; }
+  .cm-milestone { padding: 14px 16px; }
+  .cm-filter-bar {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 12px -14px 0;
+    padding: 2px 14px 6px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .cm-filter-bar::-webkit-scrollbar { display: none; }
+  .cm-filter-pill { flex: none; white-space: nowrap; min-height: 38px; padding: 8px 14px; }
+  .cm-combo-grid { gap: 14px; margin-top: 16px; }
+  .cm-combo-card__media { aspect-ratio: 4 / 3; }
+  .cm-combo-card__body { padding: 15px; }
+  .cm-builder { grid-template-columns: 1fr; gap: 18px; margin-top: 20px; }
+  .cm-builder__controls { gap: 10px; margin-bottom: 14px; }
+  .cm-size-tabs, .cm-presets { width: 100%; }
+  .cm-size-tab { flex: 1; text-align: center; min-height: 40px; padding: 8px 12px; }
+  .cm-builder__summary { position: static; padding: 18px; border-radius: 18px; }
+  .cm-gift-grid { grid-template-columns: 1fr; gap: 14px; margin-top: 20px; }
+  .cm-gift-note { grid-template-columns: 1fr; padding: 18px; gap: 16px; border-radius: 18px; }
+  .cm-recs-box { padding: 18px 16px; border-radius: 18px; }
+  .cm-recs-grid { grid-template-columns: 1fr; gap: 10px; }
+  .cm-rec-card { padding: 12px; gap: 12px; }
+  .cm-rec-card img { width: 60px; height: 60px; }
+  .cm-rec-card__add { min-height: 38px; padding: 0 14px; }
 }
 
 @media (max-width: 480px) {
@@ -1262,9 +1288,11 @@
   .cm-tier__label { font-size: .78rem; }
   .cm-tier__price { font-size: .88rem; }
   .cm-combo-grid { grid-template-columns: 1fr; }
-  .cm-builder__flavors { grid-template-columns: repeat(2, 1fr); }
+  .cm-builder__flavors { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .cm-slot-card { padding: 10px 8px; }
+  .cm-slot-card img { width: 72px; height: 72px; }
+  .cm-stepper button { width: 34px; height: 34px; }
   .cm-gift-note__fields { grid-template-columns: 1fr; }
-  .cm-recs-box { padding: 18px; }
-  .cm-hero-video__caption { left: 10px; right: 92px; bottom: 10px; padding: 6px 10px; font-size: .7rem; }
-  .cm-hero-video__sound { right: 10px; bottom: 10px; padding: 6px 10px; font-size: .74rem; }
+  .cm-hero-video__caption { left: 10px; right: 98px; bottom: 10px; padding: 7px 10px; font-size: .72rem; line-height: 1.3; }
+  .cm-hero-video__sound { right: 10px; bottom: 10px; padding: 7px 11px; font-size: .74rem; min-height: 34px; }
 }

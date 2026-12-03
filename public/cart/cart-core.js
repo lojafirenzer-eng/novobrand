@@ -20,9 +20,30 @@ export const KITS = [
 // Order bump offered on the checkout payment step (one per order): mais um pacote Rubi, pelo mesmo preço do site.
 export const BUMP = { id: "bump-1", option: "Oferta", title: "+1 pacote Rubi", packs: 1, dose: "250 g", price: 35.89, oldPrice: 62.37, image: IMG + "rubi.webp" };
 
+// Expansão do catálogo: 10 novos produtos individuais com preço temporário apenas para teste
+// (dados comerciais e técnicos pendentes de cadastro oficial; nunca copia R$ 35,89 do morango como definitivo).
+const PROD_IMG = "/croca/produtos/";
+export const CATALOG_PRODUCTS = [
+  { id: "croca-raspberry-white", slug: "raspberry-white", option: "Raspberry White", title: "Raspberry White", packs: 1, dose: "250 g (teste)", price: 42.9, oldPrice: 64.9, image: PROD_IMG + "raspberry-white.webp", isTemporaryTestPrice: true },
+  { id: "croca-grape-noir", slug: "grape-noir", option: "Grape Noir", title: "Grape Noir", packs: 1, dose: "250 g (teste)", price: 42.9, oldPrice: 64.9, image: PROD_IMG + "grape-noir.webp", isTemporaryTestPrice: true },
+  { id: "croca-banana-bites", slug: "banana-bites", option: "Banana Bites", title: "Banana Bites", packs: 1, dose: "250 g (teste)", price: 38.9, oldPrice: 58.9, image: PROD_IMG + "banana-bites.webp", isTemporaryTestPrice: true },
+  { id: "croca-almond-crunch", slug: "almond-crunch", option: "Almond Crunch", title: "Almond Crunch", packs: 1, dose: "250 g (teste)", price: 44.9, oldPrice: 67.9, image: PROD_IMG + "almond-crunch.webp", isTemporaryTestPrice: true },
+  { id: "croca-pistachio-dark", slug: "pistachio-dark", option: "Pistachio Dark", title: "Pistachio Dark", packs: 1, dose: "250 g (teste)", price: 49.9, oldPrice: 74.9, image: PROD_IMG + "pistachio-dark.webp", isTemporaryTestPrice: true },
+  { id: "croca-fruit-mix", slug: "fruit-mix", option: "Fruit Mix", title: "Fruit Mix", packs: 1, dose: "250 g (teste)", price: 39.9, oldPrice: 59.9, image: PROD_IMG + "fruit-mix.webp", isTemporaryTestPrice: true },
+  { id: "croca-mango-crisps", slug: "mango-crisps", option: "Mango Crisps", title: "Mango Crisps", packs: 1, dose: "250 g (teste)", price: 39.9, oldPrice: 59.9, image: PROD_IMG + "mango-crisps.webp", isTemporaryTestPrice: true },
+  { id: "croca-date-pistachio", slug: "date-pistachio", option: "Date Pistachio", title: "Date Pistachio", packs: 1, dose: "250 g (teste)", price: 48.9, oldPrice: 72.9, image: PROD_IMG + "date-pistachio.webp", isTemporaryTestPrice: true },
+  { id: "croca-fruit-selection", slug: "fruit-selection", option: "Fruit Selection", title: "Fruit Selection", packs: 1, dose: "250 g (teste)", price: 46.9, oldPrice: 69.9, image: PROD_IMG + "fruit-selection.webp", isTemporaryTestPrice: true },
+  { id: "croca-yogurt-cubes", slug: "yogurt-cubes", option: "Yogurt Cubes", title: "Yogurt Cubes", packs: 1, dose: "250 g (teste)", price: 41.9, oldPrice: 62.9, image: PROD_IMG + "yogurt-cubes.webp", isTemporaryTestPrice: true },
+];
+
 export function findKit(idOrOption) {
   if (idOrOption === BUMP.id) return BUMP;
-  return KITS.find((k) => k.id === idOrOption || k.option.toLowerCase() === String(idOrOption || "").toLowerCase()) || null;
+  const key = String(idOrOption || "").toLowerCase();
+  return (
+    KITS.find((k) => k.id === idOrOption || k.option.toLowerCase() === key) ||
+    CATALOG_PRODUCTS.find((p) => p.id === idOrOption || p.slug === key || p.option.toLowerCase() === key) ||
+    null
+  );
 }
 
 export function addItem(items, kitId, qty = 1) {

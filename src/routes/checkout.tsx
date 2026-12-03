@@ -592,14 +592,14 @@ function CheckoutPage() {
 
   return (
     <Shell>
-      <div className="mb-5 flex items-center justify-between">
-        <a href="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-primary">
+      <div className="mb-3.5 flex items-center justify-between sm:mb-5">
+        <a href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary sm:text-sm">
           <ArrowLeft className="size-4" aria-hidden="true" /> Continuar comprando
         </a>
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
-        <div className="space-y-4">
+      <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
+        <div className="space-y-3.5 sm:space-y-4">
           <StepCard
             number={1}
             title="Identificação"
@@ -614,7 +614,7 @@ function CheckoutPage() {
             }
           >
             {/* Buttons stay disabled until the page is interactive, so an early tap can't put the customer's data in the address bar. */}
-            <form onSubmit={submitIdentity} noValidate className="grid gap-4 sm:grid-cols-2">
+            <form onSubmit={submitIdentity} noValidate className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
               {field("name", "Nome completo", { autoComplete: "name", className: "sm:col-span-2", placeholder: "Seu nome e sobrenome" })}
               {field("email", "E-mail", { type: "email", autoComplete: "email", className: "sm:col-span-2", placeholder: "seu@email.com" })}
               {field("document", "CPF", { inputMode: "numeric", placeholder: "000.000.000-00" })}
@@ -646,24 +646,24 @@ function CheckoutPage() {
               </>
             }
           >
-            <form onSubmit={submitAddress} noValidate className="grid grid-cols-6 gap-4">
+            <form onSubmit={submitAddress} noValidate className="grid grid-cols-6 gap-3 sm:gap-4">
               {field("zipcode", "CEP", { inputMode: "numeric", autoComplete: "postal-code", placeholder: "00000-000", className: "col-span-6 sm:col-span-3" })}
-              <div className="col-span-6 hidden items-end pb-3 sm:col-span-3 sm:flex">
-                <a href="https://buscacepinter.correios.com.br/app/endereco/index.php" target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary hover:underline">
+              <div className="col-span-6 -mt-1.5 flex items-center sm:col-span-3 sm:mt-0 sm:items-end sm:pb-3">
+                <a href="https://buscacepinter.correios.com.br/app/endereco/index.php" target="_blank" rel="noreferrer" className="text-xs font-semibold text-primary hover:underline sm:text-sm">
                   Não sei meu CEP
                 </a>
               </div>
               {field("street", "Rua / Avenida", { autoComplete: "address-line1", className: "col-span-6 sm:col-span-4" })}
-              {field("number", "Número", { inputMode: "numeric", className: "col-span-2 sm:col-span-2" })}
-              {field("complement", "Complemento (opcional)", { autoComplete: "address-line2", className: "col-span-4 sm:col-span-6", placeholder: "Apto, bloco, referência" })}
+              {field("number", "Número", { inputMode: "numeric", className: "col-span-3 sm:col-span-2" })}
+              {field("complement", "Complemento", { autoComplete: "address-line2", className: "col-span-3 sm:col-span-6", placeholder: "Opcional: apto, bloco" })}
               {field("district", "Bairro", { className: "col-span-6 sm:col-span-2" })}
               {field("city", "Cidade", { autoComplete: "address-level2", className: "col-span-4 sm:col-span-3" })}
               {field("state", "UF", { autoComplete: "address-level1", placeholder: "SP", className: "col-span-2 sm:col-span-1" })}
 
               {isValidCep(form.zipcode) && (
                 <div className="col-span-6 space-y-3">
-                  <div className="rounded-xl border border-primary/25 bg-primary-soft/60 px-3.5 py-2.5 text-xs">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold text-primary">
+                  <div className="rounded-xl border border-primary/25 bg-primary-soft/60 px-3 py-2.5 text-xs sm:px-3.5">
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-bold text-primary sm:gap-x-2">
                       <Truck className="size-4 shrink-0" aria-hidden="true" />
                       <span>Despacho direto de {DISPATCH_ORIGIN}</span>
                       <span aria-hidden="true">→</span>
@@ -677,7 +677,7 @@ function CheckoutPage() {
                   </div>
 
                   <div>
-                    <p className="mb-2 text-sm font-semibold">Escolha a forma de envio</p>
+                    <p className="mb-2 text-xs font-semibold sm:text-sm">Escolha a forma de envio</p>
                     <div role="radiogroup" aria-label="Forma de entrega" className="space-y-2.5">
                       {SHIPPING_METHODS.map((opt) => {
                         const selected = shippingMethod === opt.id;
@@ -689,7 +689,7 @@ function CheckoutPage() {
                             role="radio"
                             aria-checked={selected}
                             onClick={() => setShippingMethod(opt.id)}
-                            className={`flex h-auto w-full items-center gap-3 whitespace-normal rounded-xl border-2 px-3.5 py-3 text-left transition-colors ${
+                            className={`flex h-auto w-full items-center gap-2.5 whitespace-normal rounded-xl border-2 px-3 py-2.5 text-left transition-colors sm:gap-3 sm:px-3.5 sm:py-3 ${
                               selected ? "border-primary bg-primary-soft" : "border-border bg-card hover:border-primary/50"
                             }`}
                           >
@@ -701,7 +701,7 @@ function CheckoutPage() {
                             >
                               {selected && <span className="size-2.5 rounded-full bg-primary" />}
                             </span>
-                            <span className="flex h-10 w-24 shrink-0 items-center justify-center rounded-lg border border-border bg-white px-2 py-1">
+                            <span className="flex h-8 w-16 shrink-0 items-center justify-center rounded-lg border border-border bg-white px-1.5 py-1 sm:h-10 sm:w-24 sm:px-2">
                               <img
                                 src={opt.logo}
                                 alt={opt.carrier}
@@ -711,7 +711,7 @@ function CheckoutPage() {
                               />
                             </span>
                             <span className="min-w-0 flex-1">
-                              <span className="flex flex-wrap items-center gap-1.5 font-bold leading-tight text-foreground">
+                              <span className="flex flex-wrap items-center gap-1.5 text-sm font-bold leading-tight text-foreground sm:text-base">
                                 <span>{opt.name}</span>
                                 {opt.badge && (
                                   <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-primary-foreground">
@@ -719,11 +719,11 @@ function CheckoutPage() {
                                   </span>
                                 )}
                               </span>
-                              <span className="mt-0.5 block text-xs text-muted-foreground">
+                              <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground sm:text-xs">
                                 {opt.eta} · Saída de {DISPATCH_ORIGIN}
                               </span>
                             </span>
-                            <span className="shrink-0 whitespace-nowrap text-right font-extrabold">
+                            <span className="shrink-0 whitespace-nowrap text-right text-sm font-extrabold tabular-nums sm:text-base">
                               {opt.price === 0 ? <span className="text-success">Grátis</span> : formatBRL(opt.price)}
                             </span>
                           </Button>
@@ -766,13 +766,13 @@ function CheckoutPage() {
                 />
               </div>
 
-              <label className={`flex cursor-pointer gap-3 rounded-xl border-2 border-dashed p-4 transition-colors ${hasBump ? "border-success bg-success-soft" : "border-primary/40 bg-primary-soft/50"}`}>
+              <label className={`flex cursor-pointer items-start gap-2.5 rounded-xl border-2 border-dashed p-3.5 transition-colors sm:gap-3 sm:p-4 ${hasBump ? "border-success bg-success-soft" : "border-primary/40 bg-primary-soft/50"}`}>
                 <input type="checkbox" checked={hasBump} onChange={toggleBump} className="mt-1 size-5 shrink-0 accent-[var(--color-success)]" />
-                <img src={thumb(BUMP.image)} alt="" width="64" height="64" className="size-16 shrink-0 rounded-lg bg-surface object-contain" />
-                <span className="flex-1 text-sm">
-                  <span className="block text-xs font-extrabold uppercase tracking-wide text-primary">Oferta única · só nesta compra</span>
-                  <span className="block font-bold">Sim! Quero +1 pacote Crocá Rubi (250 g)</span>
-                  <span className="block text-muted-foreground">
+                <img src={thumb(BUMP.image)} alt="" width="64" height="64" className="size-14 shrink-0 rounded-lg bg-surface object-contain sm:size-16" />
+                <span className="min-w-0 flex-1 text-xs leading-snug sm:text-sm">
+                  <span className="block text-[11px] font-extrabold uppercase tracking-wide text-primary sm:text-xs">Oferta única · só nesta compra</span>
+                  <span className="mt-0.5 block font-bold">Sim! Quero +1 pacote Crocá Rubi (250 g)</span>
+                  <span className="mt-0.5 block text-muted-foreground tabular-nums">
                     {method === "card" ? (
                       <>
                         No cartão: <strong className="text-foreground">{formatBRL(BUMP.oldPrice)}</strong> (preço cheio sem desconto · {formatBRL(BUMP.price)} no Pix).
@@ -787,12 +787,12 @@ function CheckoutPage() {
               </label>
 
               {method === "pix" ? (
-                <ul className="space-y-1 text-sm text-muted-foreground">
+                <ul className="space-y-1 text-xs text-muted-foreground sm:text-sm">
                   <li>• O código Pix aparece na próxima tela, pronto para pagar no app do seu banco.</li>
                   <li>• Seu pedido é aprovado na hora, assim que o pagamento é feito.</li>
                 </ul>
               ) : (
-                <div className="grid grid-cols-6 gap-4 rounded-xl border border-border bg-surface p-4">
+                <div className="grid grid-cols-6 gap-3 rounded-xl border border-border bg-surface p-3.5 sm:gap-4 sm:p-4">
                   <div className="col-span-6 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
                     <strong className="text-foreground">Cartão de crédito sem desconto:</strong> o valor cobrado é o preço cheio de tabela ({formatBRL(cardSummary.subtotal)} + frete), sem descontos promocionais ou cupons.
                   </div>
@@ -865,18 +865,18 @@ function MethodOption(props: {
 }) {
   const tone = props.selected ? "border-primary bg-primary-soft" : "border-border bg-card hover:border-primary/50";
   return (
-    <Button variant="ghost" type="button" role="radio" aria-checked={props.selected} onClick={props.onSelect} className={`relative flex h-auto w-full whitespace-normal items-center gap-3 rounded-xl border-2 px-4 py-3.5 text-left transition-colors ${tone}`}>
+    <Button variant="ghost" type="button" role="radio" aria-checked={props.selected} onClick={props.onSelect} className={`relative flex h-auto w-full whitespace-normal items-center gap-2.5 rounded-xl border-2 px-3.5 py-3 text-left transition-colors sm:gap-3 sm:px-4 sm:py-3.5 ${tone}`}>
       {props.badge && <span className="absolute -top-3 right-3">{props.badge}</span>}
       <span className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${props.selected ? "border-primary" : "border-muted-foreground/40"}`} aria-hidden="true">
         {props.selected && <span className="size-2.5 rounded-full bg-primary" />}
       </span>
       <span className="shrink-0">{props.icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="block whitespace-nowrap font-bold leading-tight">{props.title}</span>
-        <span className="block font-extrabold text-primary sm:hidden">{props.price}</span>
-        <span className="block text-xs text-muted-foreground">{props.subtitle}</span>
+        <span className="block whitespace-nowrap text-sm font-bold leading-tight sm:text-base">{props.title}</span>
+        <span className="block text-sm font-extrabold text-primary tabular-nums sm:hidden">{props.price}</span>
+        <span className="block text-xs leading-snug text-muted-foreground">{props.subtitle}</span>
       </span>
-      <span className="hidden shrink-0 whitespace-nowrap font-extrabold sm:block">{props.price}</span>
+      <span className="hidden shrink-0 whitespace-nowrap font-extrabold tabular-nums sm:block">{props.price}</span>
     </Button>
   );
 }
@@ -890,7 +890,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <CheckoutHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:py-10">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3.5 py-4 sm:px-4 sm:py-6 md:py-10">{children}</main>
       <CheckoutFooter />
     </div>
   );

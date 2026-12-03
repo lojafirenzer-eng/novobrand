@@ -4,6 +4,7 @@ import * as core from "../../public/cart/cart-core.js";
 
 export type Kit = {
   id: string;
+  slug?: string;
   option: string;
   title: string;
   packs: number;
@@ -11,6 +12,7 @@ export type Kit = {
   price: number;
   oldPrice: number;
   image: string;
+  isTemporaryTestPrice?: boolean;
 };
 export type CartItem = { id: string; qty: number };
 export type CartLine = CartItem & { kit: Kit };
@@ -72,6 +74,7 @@ export type CartState = {
 
 type Core = {
   KITS: Kit[];
+  CATALOG_PRODUCTS: Kit[];
   BUMP: Kit;
   MAX_INSTALLMENTS: number;
   COUPONS: Record<string, number>;
@@ -95,7 +98,7 @@ type Core = {
 };
 
 const c = core as Core;
-export const { KITS, BUMP, MAX_INSTALLMENTS, COUPONS, PRODUCT_NAME, FREE_SHIPPING_MIN, DISPATCH_ORIGIN, SHIPPING_METHODS } = c;
+export const { KITS, CATALOG_PRODUCTS, BUMP, MAX_INSTALLMENTS, COUPONS, PRODUCT_NAME, FREE_SHIPPING_MIN, DISPATCH_ORIGIN, SHIPPING_METHODS } = c;
 export const { findKit, findShippingMethod, addItem, setQty, normalizeCoupon, isValidCep, isValidCpf, isValidPhone, summarize, formatBRL } = c;
 
 // Small (160px) copies of the old kit photos live in public/images/thumbs/; Crocá flavor images are light SVGs and are used as they are.
