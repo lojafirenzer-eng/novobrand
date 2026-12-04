@@ -104,4 +104,51 @@ describe("Crocá /quizz consultative funnel", () => {
       computeQuizRecommendation({ chocolate: "intenso", occasion: "para-mim", sugar: "zero" }).primary.kitId,
     ).toBe("croca-zero-preto");
   });
+
+  it("validates /novidas sensory funnel options, 4K media assets on disk, all recommendation paths, and homepage CTA", async () => {
+    const novidas = await import("@/lib/novidas");
+    const publicDir = path.resolve(process.cwd(), "public");
+
+    for (const opt of novidas.NOVIDAS_Q1_OPTIONS) {
+      expect(fs.existsSync(path.join(publicDir, stripQuery(opt.image)))).toBe(true);
+    }
+    for (const opt of novidas.NOVIDAS_Q2_OPTIONS) {
+      expect(fs.existsSync(path.join(publicDir, stripQuery(opt.image)))).toBe(true);
+    }
+    expect(novidas.NOVIDAS_ANALYSIS_STEPS).toHaveLength(3);
+    for (const pillar of novidas.NOVIDAS_LYOPHILIZATION_PILLARS) {
+      expect(fs.existsSync(path.join(publicDir, stripQuery(pillar.videoSrc)))).toBe(true);
+      expect(fs.existsSync(path.join(publicDir, stripQuery(pillar.poster)))).toBe(true);
+    }
+
+    const chocolates = ["leite", "branco", "intenso", "diferentes"] as const;
+    const sensations = ["crocancia", "contraste", "cremosidade"] as const;
+    const moments = ["ritual", "serie", "presentear", "compartilhar"] as const;
+
+    for (const chocolate of chocolates) {
+      for (const sensation of sensations) {
+        for (const moment of moments) {
+          const res = novidas.computeNovidasResult({
+            chocolate,
+            sensation,
+            moment,
+            packIntent: "mix-3",
+          });
+          expect(findKit(res.primary.kitId)).not.toBeNull();
+          expect(res.mixIds).toHaveLength(3);
+          expect(res.compatibilityPct).toBeGreaterThanOrEqual(97);
+
+          let items: CartItem[] = [];
+          for (const id of res.mixIds) items = addItem(items, id, 1);
+          const sum = summarize(items, { coupon: "PRIMEIRA15" });
+          expect(sum.subtotal).toBe(107.67);
+          expect(sum.freeShipping).toBe(true);
+          expect(sum.total).toBe(91.52);
+        }
+      }
+    }
+
+    const homeHtml = (await import("@/site/index.html?raw")).default;
+    expect(homeHtml).toContain('href="/novidas"');
+  });
 });
