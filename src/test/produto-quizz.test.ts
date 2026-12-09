@@ -43,3 +43,20 @@ describe("quiz individual por produto (/quizz/<slug>)", () => {
     expect(cleanCaption("Foto real: degustação com espresso")).toBe("Degustação com espresso");
   });
 });
+
+import { PRODUTO_QUIZ_MEDIA_SLUGS, getProdutoQuizMedia, processSteps } from "@/lib/produto-quizz-media";
+
+describe("mídia dos quizzes por produto", () => {
+  it("cobre os 10 produtos e todos os arquivos existem", () => {
+    expect(PRODUTO_QUIZ_MEDIA_SLUGS.sort()).toEqual([...QUIZ_PRODUCT_SLUGS].sort());
+    const exists = (src: string) => fs.existsSync(path.join(process.cwd(), "public", src.split("?")[0]!));
+    for (const slug of QUIZ_PRODUCT_SLUGS) {
+      const m = getProdutoQuizMedia(slug)!;
+      const p = getQuizProduct(slug)!;
+      for (const s of m.heroSlides) { expect(exists(s.src)).toBe(true); expect(exists(s.thumb)).toBe(true); }
+      expect(exists(m.sensationMedia.src)).toBe(true);
+      for (const st of processSteps(p, m)) expect(exists(st.src)).toBe(true);
+      expect(m.compareRows.length).toBeGreaterThanOrEqual(3);
+    }
+  });
+});

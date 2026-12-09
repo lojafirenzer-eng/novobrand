@@ -3,10 +3,10 @@ import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-ro
 import { StoreChrome, ensureStoreCartAssets, openStoreCart } from "@/components/store/StoreChrome";
 import { ProductImage } from "@/components/store/ProductImage";
 import { getRelatedProducts, type CatalogProductRecord } from "@/lib/catalog";
+import { getProdutoQuizMedia, processSteps, type ProdutoQuizMedia } from "@/lib/produto-quizz-media";
 import {
   FREQUENCIA_OPTIONS,
   PARA_QUEM_OPTIONS,
-  cleanCaption,
   computeProdutoRecommendation,
   getQuizProduct,
   kitChoices,
@@ -72,10 +72,11 @@ const ARROW = (
 function ProdutoQuizPage() {
   const { slug } = Route.useLoaderData();
   const product = getQuizProduct(slug) as CatalogProductRecord;
-  return <ProdutoQuizFunnel key={product.slug} product={product} />;
+  const media = getProdutoQuizMedia(slug) as ProdutoQuizMedia;
+  return <ProdutoQuizFunnel key={product.slug} product={product} media={media} />;
 }
 
-function ProdutoQuizFunnel({ product }: { product: CatalogProductRecord }) {
+function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; media: ProdutoQuizMedia }) {
   const navigate = useNavigate();
   const funnelTopRef = useRef<HTMLDivElement | null>(null);
   const short = product.name.replace(/^Crocá\s+/, "");
@@ -84,7 +85,12 @@ function ProdutoQuizFunnel({ product }: { product: CatalogProductRecord }) {
 
   const [stage, setStage] = useState<FunnelStage>("entrada");
   const [heroIdx, setHeroIdx] = useState(0);
+  const [heroMuted, setHeroMuted] = useState(true);
+  const [sensationMuted, setSensationMuted] = useState(true);
   const [processIdx, setProcessIdx] = useState(0);
+  const [processMuted, setProcessMuted] = useState(true);
+  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+  const sensationVideoRef = useRef<HTMLVideoElement | null>(null);
   const [answers, setAnswers] = useState<ProdutoQuizAnswers>({ momento: null, paraQuem: null, frequencia: null });
   const recommendation = useMemo(() => computeProdutoRecommendation(product, answers), [product, answers]);
 
@@ -202,10 +208,19 @@ function ProdutoQuizFunnel({ product }: { product: CatalogProductRecord }) {
     [selectedItems, cep, selectedShip],
   );
 
-  const gallery = product.gallery;
-  const heroSlide = gallery[heroIdx] ?? gallery[0]!;
-  const steps = product.howItIsMade.steps;
+  const heroSlide = media.heroSlides[heroIdx] ?? media.heroSlides[0]!;
+  const steps = processSteps(product, media);
   const activeStep = steps[processIdx] ?? steps[0]!;
+  const toggleVideo = (ref: React.RefObject<HTMLVideoElement | null>, muted: boolean, set: (v: boolean) => void) => {
+    const vid = ref.current;
+    if (!vid) return;
+    vid.muted = !muted;
+    if (muted) {
+      vid.currentTime = 0;
+      void vid.play().catch(() => {});
+    }
+    set(!muted);
+  };
   const stageNum = stage === "entrada" ? 1 : stage === "diagnostico" ? 2 : stage === "recomendacao" ? 3 : 4;
   const kitTitle = (id: string) => (findKit(id)?.title ?? id).replace(/^Crocá\s+/, "");
 
@@ -257,10 +272,11 @@ function ProdutoQuizFunnel({ product }: { product: CatalogProductRecord }) {
                   className="mt-3 text-[clamp(2.1rem,4.2vw,3.45rem)] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#3A1D18]"
                   style={{ textWrap: "balance" }}
                 >
-                  {product.headline.replace(/\.$/, "")}
-                  <em className="font-['Lora',Georgia,serif] font-semibold italic text-[#C21A35]">.</em>
+                  {media.heroTitle.before}
+                  <em className="font-['Lora',Georgia,serif] font-semibold italic text-[#C21A35]">{media.heroTitle.italic}</em>
+                  {media.heroTitle.after}
                 </h1>
-                <p className="mt-4 max-w-xl text-base leading-relaxed text-[#523E39] sm:text-lg">{product.fullDescription}</p>
+                <p className="mt-4 max-w-xl text-base leading-relaxed text-[#523E39] sm:text-lg">{media.heroLead}</p>
                 <p className="mt-3 text-sm font-semibold text-[#3A1D18] sm:text-[15px]">
                   Em 20 segundos, nosso consultor monta o pedido de {short} ideal para você.
                 </p>
@@ -291,34 +307,47 @@ function ProdutoQuizFunnel({ product }: { product: CatalogProductRecord }) {
               </div>
 
               <div className="flex flex-col">
-                <div className="relative aspect-square w-full overflow-hidden rounded-3xl border border-[#EFDFD6] bg-[#24100D] shadow-[0_14px_36px_rgb(58_29_24_/_0.12)]">
-                  <ProductImage
-                    src={heroSlide.src}
-                    alt={heroSlide.alt}
-                    fallbackTitle={product.name}
-                    width={1000}
-                    height={1000}
-                    loading="eager"
-                    className="size-full object-cover"
-                  />
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
-                  <p className="absolute inset-x-5 bottom-4 text-xs font-medium text-[#FFF8F1] sm:text-sm">{cleanCaption(heroSlide.caption)}</p>
+                <div className="relative aspect-square w-full overflow-hidden rounded-3xl border border-[#EFDFD6] bg-[#24100D] shadow-[0_14px_36px_rgb(58_29_24_/_0.12)] lg:h-full">
+                  {heroSlide.type === "video" ? (
+                    <>
+                      <video ref={heroVideoRef} src={heroSlide.src} poster={heroSlide.poster} autoPlay muted={heroMuted} playsInline loop preload="auto" aria-label={heroSlide.caption} className="size-full object-cover" />
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
+                      <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 sm:inset-x-5 sm:bottom-5">
+                        <p className="max-w-[75%] text-xs font-medium leading-snug text-[#FFF8F1] sm:text-sm">{heroSlide.caption}</p>
+                        <button type="button" onClick={() => toggleVideo(heroVideoRef, heroMuted, setHeroMuted)} aria-pressed={!heroMuted} className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/95 px-3.5 text-xs font-bold text-[#3A1D18] shadow-sm transition-colors hover:bg-white">
+                          {heroMuted ? "Ouvir" : "Som ligado"}
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <ProductImage src={heroSlide.src} alt={heroSlide.caption} fallbackTitle={product.name} width={1000} height={1000} loading="eager" className="size-full object-cover" />
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
+                      <p className="absolute inset-x-5 bottom-4 text-xs font-medium text-[#FFF8F1] sm:text-sm">{heroSlide.caption}</p>
+                    </>
+                  )}
                 </div>
-                <div className="mt-3 grid grid-cols-6 gap-2" role="group" aria-label={`Galeria ${product.name}`}>
-                  {gallery.map((g, idx) => (
-                    <button
-                      key={g.src + idx}
-                      type="button"
-                      onClick={() => setHeroIdx(idx)}
-                      aria-label={`Visualizar: ${cleanCaption(g.caption)}`}
-                      aria-current={idx === heroIdx ? "true" : undefined}
-                      className={`relative aspect-square overflow-hidden rounded-xl border-2 bg-white transition-all ${
-                        idx === heroIdx ? "border-[#C21A35] shadow-xs" : "border-[#EFDFD6] opacity-75 hover:border-[#C21A35]/50 hover:opacity-100"
-                      }`}
-                    >
-                      <ProductImage src={g.src} alt="" fallbackTitle={product.name} width={160} height={160} className="size-full object-cover" />
-                    </button>
-                  ))}
+                <div className="mt-3 grid grid-cols-5 gap-2" role="group" aria-label={`Galeria ${product.name}`}>
+                  {media.heroSlides.map((slide, idx) => {
+                    const active = idx === heroIdx;
+                    return (
+                      <button
+                        key={slide.id}
+                        type="button"
+                        onClick={() => setHeroIdx(idx)}
+                        aria-label={`Visualizar: ${slide.label}`}
+                        aria-current={active ? "true" : undefined}
+                        className={`relative aspect-square overflow-hidden rounded-xl border-2 bg-white transition-all ${active ? "border-[#C21A35] shadow-xs" : "border-[#EFDFD6] opacity-75 hover:border-[#C21A35]/50 hover:opacity-100"}`}
+                      >
+                        <ProductImage src={slide.thumb} alt="" fallbackTitle={slide.label} width={160} height={160} className="size-full object-cover" />
+                        {slide.type === "video" && (
+                          <span className="absolute inset-0 flex items-center justify-center bg-black/25 text-white" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -360,12 +389,17 @@ function ProdutoQuizFunnel({ product }: { product: CatalogProductRecord }) {
                           role="radio"
                           aria-checked={active}
                           onClick={() => setAnswers((p) => ({ ...p, momento: idx }))}
-                          className={`flex flex-col rounded-2xl border p-4 text-left transition-all ${
+                          className={`group flex items-center gap-3.5 rounded-2xl border p-3.5 text-left transition-all ${
                             active ? "border-[#C21A35] bg-[#FDEEF0]/60 shadow-xs" : "border-[#EFDFD6] bg-white hover:border-[#C21A35]/50 hover:bg-[#FFF8F1]/60"
                           }`}
                         >
-                          <span className="text-sm font-extrabold text-[#3A1D18]">{m.title}</span>
-                          <span className="mt-1 text-xs leading-relaxed text-[#6E5650]">{m.description}</span>
+                          <div className="size-14 shrink-0 overflow-hidden rounded-xl border border-[#EFDFD6] bg-white">
+                            <ProductImage src={media.heroSlides[idx % 3]!.thumb} alt="" fallbackTitle={m.title} width={96} height={96} className="size-full object-cover" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <span className="block text-sm font-extrabold text-[#3A1D18] sm:text-[15px]">{m.title}</span>
+                            <span className="mt-0.5 block text-xs leading-snug text-[#6E5650]">{m.description}</span>
+                          </div>
                         </button>
                       );
                     })}
@@ -774,24 +808,45 @@ function ProdutoQuizFunnel({ product }: { product: CatalogProductRecord }) {
         )}
       </div>
 
-      {/* A EXPERIÊNCIA */}
-      <section className="border-t border-[#EFDFD6] bg-[#FDEEF0] py-14 md:py-20" aria-labelledby="pq-exp-title">
+      {/* A experiência — mídia central + 3 sensações (layout do /quizz) */}
+      <section className="border-t border-[#EFDFD6] bg-[#FDEEF0] py-14 md:py-20" aria-labelledby="pq-sensacao-title">
         <div className="mx-auto max-w-[1160px] px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-xs font-bold tracking-[0.08em] text-[#C21A35]">A experiência</p>
-            <h2 id="pq-exp-title" className="mt-2 text-2xl font-extrabold leading-tight tracking-[-0.02em] text-[#3A1D18] sm:text-4xl" style={{ textWrap: "balance" }}>
-              {product.experienceTitle}
+            <h2 id="pq-sensacao-title" className="mt-2 text-2xl font-extrabold leading-tight tracking-[-0.02em] text-[#3A1D18] sm:text-4xl" style={{ textWrap: "balance" }}>
+              {media.sensationTitle.before}
+              <em className="font-['Lora',Georgia,serif] font-semibold italic text-[#C21A35]">{media.sensationTitle.italic}</em>
+              {media.sensationTitle.after}
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#523E39] sm:text-base">{product.experienceText}</p>
+            <p className="mt-3 text-sm leading-relaxed text-[#523E39] sm:text-base">{media.sensationLead}</p>
           </div>
+
+          <div className="mx-auto mt-8 max-w-lg">
+            <div className="relative aspect-square w-full overflow-hidden rounded-3xl border border-[#EFDFD6] bg-[#24100D] shadow-[0_12px_30px_rgb(58_29_24_/_0.12)]">
+              {media.sensationMedia.type === "video" ? (
+                <>
+                  <video ref={sensationVideoRef} src={media.sensationMedia.src} poster={media.sensationMedia.poster} autoPlay muted={sensationMuted} playsInline loop preload="metadata" aria-label={media.sensationMedia.caption} className="size-full object-cover" />
+                  <button type="button" onClick={() => toggleVideo(sensationVideoRef, sensationMuted, setSensationMuted)} aria-pressed={!sensationMuted} className="absolute bottom-4 right-4 inline-flex h-10 items-center gap-1.5 rounded-full bg-white/95 px-4 text-xs font-bold text-[#3A1D18] shadow-sm transition-colors hover:bg-white">
+                    {sensationMuted ? "Ouvir" : "Som ligado"}
+                  </button>
+                </>
+              ) : (
+                <ProductImage src={media.sensationMedia.src} alt={media.sensationMedia.caption} fallbackTitle={product.name} width={1000} height={1000} className="size-full object-cover" />
+              )}
+            </div>
+            <p className="mt-3 text-center text-sm text-[#523E39]">{media.sensationCaption}</p>
+          </div>
+
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {product.experienceCards.map((card) => (
-              <article key={card.num} className="overflow-hidden rounded-3xl border border-[#EFDFD6] bg-white">
-                <ProductImage src={card.image} alt={card.alt} fallbackTitle={card.title} width={720} height={720} className="aspect-square w-full object-cover" />
+              <article key={card.num} className="flex flex-col overflow-hidden rounded-2xl border border-[#EFDFD6] bg-white shadow-[0_6px_20px_rgb(58_29_24_/_0.04)]">
+                <div className="aspect-[4/3] w-full overflow-hidden bg-[#FFF8F1]">
+                  <ProductImage src={card.image} alt={card.alt} fallbackTitle={card.title} width={800} height={600} className="size-full object-cover" />
+                </div>
                 <div className="p-5">
                   <span className="text-xs font-extrabold tracking-wider text-[#C21A35] tabular-nums">{card.num}</span>
-                  <h3 className="mt-1 text-lg font-extrabold text-[#3A1D18]">{card.title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-[#6E5650]">{card.description}</p>
+                  <h3 className="mt-1.5 text-lg font-extrabold text-[#3A1D18]">{card.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#6E5650]">{card.description}</p>
                 </div>
               </article>
             ))}
@@ -799,80 +854,173 @@ function ProdutoQuizFunnel({ product }: { product: CatalogProductRecord }) {
         </div>
       </section>
 
-      {/* COMO É FEITO */}
+      {/* Como é feito — mídia à esquerda + etapas numeradas (layout do /quizz) */}
       <section className="bg-[#3A1D18] py-14 text-[#FFF8F1] md:py-20" aria-labelledby="pq-como-title">
         <div className="mx-auto max-w-[1160px] px-4 sm:px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-bold tracking-[0.08em] text-[#F4A6B1]">Como é feito</p>
-            <h2 id="pq-como-title" className="mt-2 text-2xl font-extrabold leading-tight tracking-[-0.02em] text-[#FFF8F1] sm:text-4xl" style={{ textWrap: "balance" }}>
-              {product.howItIsMade.titleStart}
-              <em className="font-['Lora',Georgia,serif] font-semibold italic text-[#F4A6B1]">{product.howItIsMade.titleItalic}</em>
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#FFF8F1]/80 sm:text-base">{product.howItIsMade.lead}</p>
-          </div>
-          <div className="mt-10 grid items-center gap-8 lg:grid-cols-[1fr_1fr]">
-            <div className="overflow-hidden rounded-3xl border border-white/10">
-              <ProductImage src={activeStep.image} alt={activeStep.imageAlt} fallbackTitle={activeStep.title} width={720} height={720} className="aspect-square w-full object-cover" />
-            </div>
-            <ol className="space-y-3">
-              {steps.map((s, idx) => (
-                <li key={s.step}>
-                  <button
-                    type="button"
-                    onClick={() => setProcessIdx(idx)}
-                    aria-current={idx === processIdx ? "step" : undefined}
-                    className={`w-full rounded-2xl border p-4 text-left transition-colors ${idx === processIdx ? "border-[#F4A6B1] bg-white/10" : "border-white/10 hover:border-white/30"}`}
-                  >
-                    <span className="text-xs font-extrabold text-[#F4A6B1]">{s.badgeLabel}</span>
-                    <p className="mt-1 text-sm leading-relaxed text-[#FFF8F1]/85">{s.description}</p>
+          <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
+            <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#24100D] shadow-[0_18px_40px_rgb(0_0_0_/_0.3)]">
+              <div className="aspect-video w-full overflow-hidden lg:aspect-[4/3]">
+                {activeStep.type === "video" ? (
+                  <video key={activeStep.src} src={activeStep.src} poster={activeStep.poster} autoPlay muted={processMuted} playsInline loop preload="metadata" aria-label={`Vídeo da etapa ${activeStep.title}`} className="size-full object-cover" />
+                ) : (
+                  <ProductImage src={activeStep.src} alt={activeStep.alt} fallbackTitle={activeStep.title} width={960} height={720} className="size-full object-cover" />
+                )}
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-[#24100D]/95 px-5 py-3.5 text-xs sm:text-sm">
+                <span className="font-bold text-[#FDEEF0]">{activeStep.badge}</span>
+                {activeStep.type === "video" && (
+                  <button type="button" onClick={() => setProcessMuted((m) => !m)} aria-pressed={!processMuted} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/20 px-3 text-xs font-bold text-[#FFF8F1] transition-colors hover:bg-white/10">
+                    {processMuted ? "Ouvir vídeo" : "Som ligado"}
                   </button>
-                </li>
-              ))}
-            </ol>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold tracking-[0.08em] text-[#F4A6B1]">Como é feito</p>
+              <h2 id="pq-como-title" className="mt-2 text-2xl font-extrabold leading-tight tracking-[-0.02em] text-[#FFF8F1] sm:text-4xl" style={{ textWrap: "balance" }}>
+                {media.processTitle.before}
+                <em className="font-['Lora',Georgia,serif] font-semibold italic text-[#FDEEF0]">{media.processTitle.italic}</em>
+                {media.processTitle.after}
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-[#FFF8F1]/80 sm:text-base">{product.howItIsMade.lead}</p>
+              <ol className="mt-6 space-y-2.5" role="list">
+                {steps.map((item, idx) => {
+                  const isActive = idx === processIdx;
+                  return (
+                    <li key={item.step}>
+                      <button
+                        type="button"
+                        onClick={() => setProcessIdx(idx)}
+                        aria-pressed={isActive}
+                        className={`flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left transition-all ${isActive ? "border-[#F4A6B1]/60 bg-white/12 text-[#FFF8F1]" : "border-white/10 bg-white/[0.03] text-[#FFF8F1]/80 hover:border-white/25 hover:bg-white/[0.07]"}`}
+                      >
+                        <span className={`mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold tabular-nums ${isActive ? "bg-[#C21A35] text-white" : "bg-white/12 text-[#FDEEF0]"}`}>{item.step}</span>
+                        <span className="block">
+                          <strong className="block text-sm font-extrabold text-[#FFF8F1] sm:text-[15px]">{item.title}</strong>
+                          <span className="mt-1 block text-xs leading-relaxed text-[#FFF8F1]/75 sm:text-[13px]">{item.description}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* FAQ */}
+      {/* Lançamento — sem avaliações inventadas */}
+      <section className="bg-white py-14 md:py-16" aria-labelledby="pq-lancamento-title">
+        <div className="mx-auto max-w-[1160px] px-4 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-xs font-bold tracking-[0.08em] text-[#C21A35]">Lançamento</p>
+            <h2 id="pq-lancamento-title" className="mt-2 text-2xl font-extrabold leading-tight tracking-[-0.02em] text-[#3A1D18] sm:text-4xl">
+              Seja um dos <em className="font-['Lora',Georgia,serif] font-semibold italic text-[#C21A35]">primeiros</em> a provar.
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#6E5650] sm:text-base">O {short} acabou de chegar à linha Crocá. As avaliações aparecem aqui assim que os primeiros pedidos forem entregues.</p>
+          </div>
+          <div className="mt-9 grid gap-5 md:grid-cols-3">
+            {product.highlights.slice(0, 3).map((h, idx) => (
+              <div key={h} className="flex flex-col rounded-2xl border border-[#EFDFD6] bg-[#FFF8F1] p-6">
+                <span className="text-xs font-extrabold tabular-nums text-[#C21A35]">0{idx + 1}</span>
+                <p className="mt-3 text-[15px] font-bold leading-relaxed text-[#3A1D18]">{h}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Por que Crocá — tabela comparativa + momentos (layout do /quizz) */}
+      <section className="border-t border-[#EFDFD6] bg-[#FFF8F1] py-14 md:py-16" aria-labelledby="pq-compare-title">
+        <div className="mx-auto max-w-[1000px] px-4 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-xs font-bold tracking-[0.08em] text-[#C21A35]">Por que Crocá</p>
+            <h2 id="pq-compare-title" className="mt-2 text-2xl font-extrabold leading-tight tracking-[-0.02em] text-[#3A1D18] sm:text-3xl">
+              {media.compareTitle.before}
+              <em className="font-['Lora',Georgia,serif] font-semibold italic text-[#C21A35]">{media.compareTitle.italic}</em>
+              {media.compareTitle.after}
+            </h2>
+            <p className="mt-2.5 text-sm text-[#6E5650] sm:text-base">{media.compareLead}</p>
+          </div>
+          <div className="mt-8 overflow-x-auto rounded-2xl border border-[#EFDFD6] bg-white">
+            <table className="w-full min-w-[520px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-[#EFDFD6] bg-[#FFF8F1]">
+                  <th scope="col" className="px-5 py-3.5 font-bold text-[#7D6660]">Característica</th>
+                  <th scope="col" className="bg-[#FDEEF0]/60 px-5 py-3.5 font-extrabold text-[#C21A35]">{product.name}</th>
+                  <th scope="col" className="px-5 py-3.5 font-bold text-[#6E5650]">{media.competitor}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F3E6DE]">
+                {media.compareRows.map((row) => (
+                  <tr key={row.label}>
+                    <th scope="row" className="px-5 py-3.5 font-bold text-[#3A1D18]">{row.label}</th>
+                    <td className="bg-[#FDEEF0]/30 px-5 py-3.5 font-semibold text-[#3A1D18]">{row.croca}</td>
+                    <td className="px-5 py-3.5 text-[#6E5650]">{row.other}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {product.consumptionMoments.map((m, idx) => (
+              <div key={m.title} className="rounded-2xl border border-[#EFDFD6] bg-white p-5">
+                <p className="text-xs font-extrabold tabular-nums text-[#C21A35]">0{idx + 1}</p>
+                <h3 className="mt-2 text-base font-extrabold text-[#3A1D18]">{m.title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-[#6E5650]">{m.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Perguntas frequentes + chamada final (layout do /quizz) */}
       <section className="border-t border-[#EFDFD6] bg-white py-14 md:py-16" aria-labelledby="pq-faq-title">
-        <div className="mx-auto max-w-[860px] px-4 sm:px-6">
-          <p className="text-xs font-bold tracking-[0.08em] text-[#C21A35]">Dúvidas</p>
-          <h2 id="pq-faq-title" className="mt-2 text-2xl font-extrabold tracking-[-0.02em] text-[#3A1D18] sm:text-3xl">Perguntas frequentes sobre o {short}</h2>
-          <div className="mt-6 divide-y divide-[#F3E6DE] rounded-2xl border border-[#EFDFD6]">
-            {product.faqs.map((f) => (
-              <details key={f.question} className="group p-5">
-                <summary className="cursor-pointer list-none text-sm font-extrabold text-[#3A1D18] marker:hidden">
-                  <span className="flex items-center justify-between gap-4">
-                    {f.question}
-                    <span className="text-[#C21A35] transition-transform group-open:rotate-45" aria-hidden="true">+</span>
-                  </span>
+        <div className="mx-auto max-w-[820px] px-4 sm:px-6">
+          <div className="text-center">
+            <p className="text-xs font-bold tracking-[0.08em] text-[#C21A35]">Dúvidas</p>
+            <h2 id="pq-faq-title" className="mt-2 text-2xl font-extrabold tracking-[-0.02em] text-[#3A1D18] sm:text-3xl">Perguntas frequentes</h2>
+          </div>
+          <div className="mt-8 space-y-3">
+            {product.faqs.map((item) => (
+              <details key={item.question} className="group rounded-2xl border border-[#EFDFD6] bg-[#FFF8F1] px-5 py-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-bold text-[#3A1D18] marker:content-none">
+                  <span>{item.question}</span>
+                  <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-white text-[#C21A35] transition-transform group-open:rotate-45" aria-hidden="true">+</span>
                 </summary>
-                <p className="mt-2 text-sm leading-relaxed text-[#6E5650]">{f.answer}</p>
+                <p className="mt-3 border-t border-[#EFDFD6] pt-3 text-sm leading-relaxed text-[#523E39]">{item.answer}</p>
               </details>
             ))}
           </div>
-        </div>
-      </section>
 
-      {/* OUTROS QUIZZES */}
-      <section className="border-t border-[#EFDFD6] bg-[#FFF8F1] py-14 md:py-16" aria-labelledby="pq-rel-title">
-        <div className="mx-auto max-w-[1160px] px-4 sm:px-6">
-          <h2 id="pq-rel-title" className="text-2xl font-extrabold tracking-[-0.02em] text-[#3A1D18] sm:text-3xl">Descubra também</h2>
-          <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {related.map((r) => (
-              <Link
-                key={r.slug}
-                to="/quizz/$slug"
-                params={{ slug: r.slug }}
-                className="group overflow-hidden rounded-2xl border border-[#EFDFD6] bg-white transition-shadow hover:shadow-[0_10px_24px_rgb(58_29_24_/_0.08)]"
-              >
-                <ProductImage src={r.mainImage} alt={r.name} fallbackTitle={r.name} width={400} height={400} className="aspect-square w-full object-cover" />
-                <div className="p-4">
-                  <p className="text-sm font-extrabold text-[#3A1D18] group-hover:text-[#C21A35]">{r.name}</p>
-                  <p className="mt-0.5 text-xs text-[#6E5650]">{r.shortDescription}</p>
-                </div>
+          <div className="mt-12 rounded-3xl bg-[#3A1D18] p-8 text-center text-[#FFF8F1] sm:p-10">
+            <h2 className="text-2xl font-extrabold leading-tight sm:text-3xl" style={{ textWrap: "balance" }}>
+              {media.finalTitle.before}
+              <em className="font-['Lora',Georgia,serif] italic text-[#FDEEF0]">{media.finalTitle.italic}</em>
+              {media.finalTitle.after}
+            </h2>
+            <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#FFF8F1]/80 sm:text-base">Responda ao diagnóstico em segundos ou conheça os outros produtos da linha.</p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <button type="button" onClick={() => goStage("diagnostico")} className="inline-flex h-12 items-center justify-center rounded-full bg-[#C21A35] px-7 text-sm font-extrabold text-white transition-colors hover:bg-[#D92341]">
+                Começar diagnóstico
+              </button>
+              <Link to="/produtos" className="inline-flex h-12 items-center justify-center rounded-full border border-white/25 px-6 text-sm font-bold text-[#FFF8F1] transition-colors hover:bg-white/10">
+                Ver catálogo completo
               </Link>
-            ))}
+            </div>
+          </div>
+
+          <div className="mt-12">
+            <p className="text-center text-xs font-bold tracking-[0.08em] text-[#C21A35]">Descubra também</p>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {related.map((r) => (
+                <Link key={r.slug} to="/quizz/$slug" params={{ slug: r.slug }} className="group overflow-hidden rounded-2xl border border-[#EFDFD6] bg-[#FFF8F1] transition-shadow hover:shadow-[0_10px_24px_rgb(58_29_24_/_0.08)]">
+                  <ProductImage src={r.mainImage} alt={r.name} fallbackTitle={r.name} width={300} height={300} className="aspect-square w-full object-cover" />
+                  <p className="p-3 text-xs font-extrabold text-[#3A1D18] group-hover:text-[#C21A35]">{r.name}</p>
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       </section>
