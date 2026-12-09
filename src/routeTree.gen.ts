@@ -17,18 +17,30 @@ import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as GarantiaRouteImport } from './routes/garantia'
 import { Route as GarantiaGummyRouteImport } from './routes/garantia-gummy'
 import { Route as GarantiaPatchSleepRouteImport } from './routes/garantia-patch-sleep'
+import { Route as NovidasRouteImport } from './routes/novidas'
 import { Route as PerguntasFrequentesRouteImport } from './routes/perguntas-frequentes'
 import { Route as PoliticaDePrivacidadeRouteImport } from './routes/politica-de-privacidade'
 import { Route as PoliticasDePrivacidadeRouteImport } from './routes/politicas-de-privacidade'
+import { Route as ProdutosRouteImport } from './routes/produtos'
+import { Route as QuizColecaoRouteImport } from './routes/quiz-colecao'
+import { Route as QuizzRouteImport } from './routes/quizz'
 import { Route as RastreioRouteImport } from './routes/rastreio'
 import { Route as SejaUmRevendedorRouteImport } from './routes/seja-um-revendedor'
 import { Route as SejaUmaInfluencerRouteImport } from './routes/seja-uma-influencer'
 import { Route as TermosECondicoesRouteImport } from './routes/termos-e-condicoes'
+import { Route as AdminRecuperacaoRouteImport } from './routes/admin/recuperacao'
 import { Route as DownloadAnimacaoRouteImport } from './routes/download/animacao'
+import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
 import { Route as ApiPublicPaymentRouteImport } from './routes/api/public/payment'
 import { Route as ApiPublicPaymentStatusRouteImport } from './routes/api/public/payment-status'
 import { Route as ApiPublicTiktokCheckoutRouteImport } from './routes/api/public/tiktok-checkout'
 import { Route as ApiPublicVizzionpayWebhookRouteImport } from './routes/api/public/vizzionpay-webhook'
+import { Route as ApiAdminRecoveryAuthRouteImport } from './routes/api/admin/recovery/auth'
+import { Route as ApiAdminRecoveryDashboardRouteImport } from './routes/api/admin/recovery/dashboard'
+import { Route as ApiPublicRecoveryConfigRouteImport } from './routes/api/public/recovery/config'
+import { Route as ApiPublicRecoveryEventsRouteImport } from './routes/api/public/recovery/events'
+import { Route as ApiPublicRecoveryOfferRouteImport } from './routes/api/public/recovery/offer'
+import { Route as ApiPublicRecoveryValidateRouteImport } from './routes/api/public/recovery/validate'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -70,6 +82,11 @@ const GarantiaPatchSleepRoute = GarantiaPatchSleepRouteImport.update({
   path: '/garantia-patch-sleep',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NovidasRoute = NovidasRouteImport.update({
+  id: '/novidas',
+  path: '/novidas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PerguntasFrequentesRoute = PerguntasFrequentesRouteImport.update({
   id: '/perguntas-frequentes',
   path: '/perguntas-frequentes',
@@ -83,6 +100,21 @@ const PoliticaDePrivacidadeRoute = PoliticaDePrivacidadeRouteImport.update({
 const PoliticasDePrivacidadeRoute = PoliticasDePrivacidadeRouteImport.update({
   id: '/politicas-de-privacidade',
   path: '/politicas-de-privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProdutosRoute = ProdutosRouteImport.update({
+  id: '/produtos',
+  path: '/produtos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuizColecaoRoute = QuizColecaoRouteImport.update({
+  id: '/quiz-colecao',
+  path: '/quiz-colecao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuizzRoute = QuizzRouteImport.update({
+  id: '/quizz',
+  path: '/quizz',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RastreioRoute = RastreioRouteImport.update({
@@ -105,9 +137,19 @@ const TermosECondicoesRoute = TermosECondicoesRouteImport.update({
   path: '/termos-e-condicoes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRecuperacaoRoute = AdminRecuperacaoRouteImport.update({
+  id: '/admin/recuperacao',
+  path: '/admin/recuperacao',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DownloadAnimacaoRoute = DownloadAnimacaoRouteImport.update({
   id: '/download/animacao',
   path: '/download/animacao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProdutoSlugRoute = ProdutoSlugRouteImport.update({
+  id: '/produto/$slug',
+  path: '/produto/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicPaymentRoute = ApiPublicPaymentRouteImport.update({
@@ -131,6 +173,38 @@ const ApiPublicVizzionpayWebhookRoute =
     path: '/api/public/vizzionpay-webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiAdminRecoveryAuthRoute = ApiAdminRecoveryAuthRouteImport.update({
+  id: '/api/admin/recovery/auth',
+  path: '/api/admin/recovery/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminRecoveryDashboardRoute =
+  ApiAdminRecoveryDashboardRouteImport.update({
+    id: '/api/admin/recovery/dashboard',
+    path: '/api/admin/recovery/dashboard',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicRecoveryConfigRoute = ApiPublicRecoveryConfigRouteImport.update({
+  id: '/api/public/recovery/config',
+  path: '/api/public/recovery/config',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicRecoveryEventsRoute = ApiPublicRecoveryEventsRouteImport.update({
+  id: '/api/public/recovery/events',
+  path: '/api/public/recovery/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicRecoveryOfferRoute = ApiPublicRecoveryOfferRouteImport.update({
+  id: '/api/public/recovery/offer',
+  path: '/api/public/recovery/offer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicRecoveryValidateRoute =
+  ApiPublicRecoveryValidateRouteImport.update({
+    id: '/api/public/recovery/validate',
+    path: '/api/public/recovery/validate',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -141,18 +215,30 @@ export interface FileRoutesByFullPath {
   '/garantia': typeof GarantiaRoute
   '/garantia-gummy': typeof GarantiaGummyRoute
   '/garantia-patch-sleep': typeof GarantiaPatchSleepRoute
+  '/novidas': typeof NovidasRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
+  '/produtos': typeof ProdutosRoute
+  '/quiz-colecao': typeof QuizColecaoRoute
+  '/quizz': typeof QuizzRoute
   '/rastreio': typeof RastreioRoute
   '/seja-um-revendedor': typeof SejaUmRevendedorRoute
   '/seja-uma-influencer': typeof SejaUmaInfluencerRoute
   '/termos-e-condicoes': typeof TermosECondicoesRoute
+  '/admin/recuperacao': typeof AdminRecuperacaoRoute
   '/download/animacao': typeof DownloadAnimacaoRoute
+  '/produto/$slug': typeof ProdutoSlugRoute
   '/api/public/payment': typeof ApiPublicPaymentRoute
   '/api/public/payment-status': typeof ApiPublicPaymentStatusRoute
   '/api/public/tiktok-checkout': typeof ApiPublicTiktokCheckoutRoute
   '/api/public/vizzionpay-webhook': typeof ApiPublicVizzionpayWebhookRoute
+  '/api/admin/recovery/auth': typeof ApiAdminRecoveryAuthRoute
+  '/api/admin/recovery/dashboard': typeof ApiAdminRecoveryDashboardRoute
+  '/api/public/recovery/config': typeof ApiPublicRecoveryConfigRoute
+  '/api/public/recovery/events': typeof ApiPublicRecoveryEventsRoute
+  '/api/public/recovery/offer': typeof ApiPublicRecoveryOfferRoute
+  '/api/public/recovery/validate': typeof ApiPublicRecoveryValidateRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -163,18 +249,30 @@ export interface FileRoutesByTo {
   '/garantia': typeof GarantiaRoute
   '/garantia-gummy': typeof GarantiaGummyRoute
   '/garantia-patch-sleep': typeof GarantiaPatchSleepRoute
+  '/novidas': typeof NovidasRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
+  '/produtos': typeof ProdutosRoute
+  '/quiz-colecao': typeof QuizColecaoRoute
+  '/quizz': typeof QuizzRoute
   '/rastreio': typeof RastreioRoute
   '/seja-um-revendedor': typeof SejaUmRevendedorRoute
   '/seja-uma-influencer': typeof SejaUmaInfluencerRoute
   '/termos-e-condicoes': typeof TermosECondicoesRoute
+  '/admin/recuperacao': typeof AdminRecuperacaoRoute
   '/download/animacao': typeof DownloadAnimacaoRoute
+  '/produto/$slug': typeof ProdutoSlugRoute
   '/api/public/payment': typeof ApiPublicPaymentRoute
   '/api/public/payment-status': typeof ApiPublicPaymentStatusRoute
   '/api/public/tiktok-checkout': typeof ApiPublicTiktokCheckoutRoute
   '/api/public/vizzionpay-webhook': typeof ApiPublicVizzionpayWebhookRoute
+  '/api/admin/recovery/auth': typeof ApiAdminRecoveryAuthRoute
+  '/api/admin/recovery/dashboard': typeof ApiAdminRecoveryDashboardRoute
+  '/api/public/recovery/config': typeof ApiPublicRecoveryConfigRoute
+  '/api/public/recovery/events': typeof ApiPublicRecoveryEventsRoute
+  '/api/public/recovery/offer': typeof ApiPublicRecoveryOfferRoute
+  '/api/public/recovery/validate': typeof ApiPublicRecoveryValidateRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -186,18 +284,30 @@ export interface FileRoutesById {
   '/garantia': typeof GarantiaRoute
   '/garantia-gummy': typeof GarantiaGummyRoute
   '/garantia-patch-sleep': typeof GarantiaPatchSleepRoute
+  '/novidas': typeof NovidasRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
+  '/produtos': typeof ProdutosRoute
+  '/quiz-colecao': typeof QuizColecaoRoute
+  '/quizz': typeof QuizzRoute
   '/rastreio': typeof RastreioRoute
   '/seja-um-revendedor': typeof SejaUmRevendedorRoute
   '/seja-uma-influencer': typeof SejaUmaInfluencerRoute
   '/termos-e-condicoes': typeof TermosECondicoesRoute
+  '/admin/recuperacao': typeof AdminRecuperacaoRoute
   '/download/animacao': typeof DownloadAnimacaoRoute
+  '/produto/$slug': typeof ProdutoSlugRoute
   '/api/public/payment': typeof ApiPublicPaymentRoute
   '/api/public/payment-status': typeof ApiPublicPaymentStatusRoute
   '/api/public/tiktok-checkout': typeof ApiPublicTiktokCheckoutRoute
   '/api/public/vizzionpay-webhook': typeof ApiPublicVizzionpayWebhookRoute
+  '/api/admin/recovery/auth': typeof ApiAdminRecoveryAuthRoute
+  '/api/admin/recovery/dashboard': typeof ApiAdminRecoveryDashboardRoute
+  '/api/public/recovery/config': typeof ApiPublicRecoveryConfigRoute
+  '/api/public/recovery/events': typeof ApiPublicRecoveryEventsRoute
+  '/api/public/recovery/offer': typeof ApiPublicRecoveryOfferRoute
+  '/api/public/recovery/validate': typeof ApiPublicRecoveryValidateRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -210,18 +320,30 @@ export interface FileRouteTypes {
     | '/garantia'
     | '/garantia-gummy'
     | '/garantia-patch-sleep'
+    | '/novidas'
     | '/perguntas-frequentes'
     | '/politica-de-privacidade'
     | '/politicas-de-privacidade'
+    | '/produtos'
+    | '/quiz-colecao'
+    | '/quizz'
     | '/rastreio'
     | '/seja-um-revendedor'
     | '/seja-uma-influencer'
     | '/termos-e-condicoes'
+    | '/admin/recuperacao'
     | '/download/animacao'
+    | '/produto/$slug'
     | '/api/public/payment'
     | '/api/public/payment-status'
     | '/api/public/tiktok-checkout'
     | '/api/public/vizzionpay-webhook'
+    | '/api/admin/recovery/auth'
+    | '/api/admin/recovery/dashboard'
+    | '/api/public/recovery/config'
+    | '/api/public/recovery/events'
+    | '/api/public/recovery/offer'
+    | '/api/public/recovery/validate'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -232,18 +354,30 @@ export interface FileRouteTypes {
     | '/garantia'
     | '/garantia-gummy'
     | '/garantia-patch-sleep'
+    | '/novidas'
     | '/perguntas-frequentes'
     | '/politica-de-privacidade'
     | '/politicas-de-privacidade'
+    | '/produtos'
+    | '/quiz-colecao'
+    | '/quizz'
     | '/rastreio'
     | '/seja-um-revendedor'
     | '/seja-uma-influencer'
     | '/termos-e-condicoes'
+    | '/admin/recuperacao'
     | '/download/animacao'
+    | '/produto/$slug'
     | '/api/public/payment'
     | '/api/public/payment-status'
     | '/api/public/tiktok-checkout'
     | '/api/public/vizzionpay-webhook'
+    | '/api/admin/recovery/auth'
+    | '/api/admin/recovery/dashboard'
+    | '/api/public/recovery/config'
+    | '/api/public/recovery/events'
+    | '/api/public/recovery/offer'
+    | '/api/public/recovery/validate'
   id:
     | '__root__'
     | '/'
@@ -254,18 +388,30 @@ export interface FileRouteTypes {
     | '/garantia'
     | '/garantia-gummy'
     | '/garantia-patch-sleep'
+    | '/novidas'
     | '/perguntas-frequentes'
     | '/politica-de-privacidade'
     | '/politicas-de-privacidade'
+    | '/produtos'
+    | '/quiz-colecao'
+    | '/quizz'
     | '/rastreio'
     | '/seja-um-revendedor'
     | '/seja-uma-influencer'
     | '/termos-e-condicoes'
+    | '/admin/recuperacao'
     | '/download/animacao'
+    | '/produto/$slug'
     | '/api/public/payment'
     | '/api/public/payment-status'
     | '/api/public/tiktok-checkout'
     | '/api/public/vizzionpay-webhook'
+    | '/api/admin/recovery/auth'
+    | '/api/admin/recovery/dashboard'
+    | '/api/public/recovery/config'
+    | '/api/public/recovery/events'
+    | '/api/public/recovery/offer'
+    | '/api/public/recovery/validate'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -277,18 +423,30 @@ export interface RootRouteChildren {
   GarantiaRoute: typeof GarantiaRoute
   GarantiaGummyRoute: typeof GarantiaGummyRoute
   GarantiaPatchSleepRoute: typeof GarantiaPatchSleepRoute
+  NovidasRoute: typeof NovidasRoute
   PerguntasFrequentesRoute: typeof PerguntasFrequentesRoute
   PoliticaDePrivacidadeRoute: typeof PoliticaDePrivacidadeRoute
   PoliticasDePrivacidadeRoute: typeof PoliticasDePrivacidadeRoute
+  ProdutosRoute: typeof ProdutosRoute
+  QuizColecaoRoute: typeof QuizColecaoRoute
+  QuizzRoute: typeof QuizzRoute
   RastreioRoute: typeof RastreioRoute
   SejaUmRevendedorRoute: typeof SejaUmRevendedorRoute
   SejaUmaInfluencerRoute: typeof SejaUmaInfluencerRoute
   TermosECondicoesRoute: typeof TermosECondicoesRoute
+  AdminRecuperacaoRoute: typeof AdminRecuperacaoRoute
   DownloadAnimacaoRoute: typeof DownloadAnimacaoRoute
+  ProdutoSlugRoute: typeof ProdutoSlugRoute
   ApiPublicPaymentRoute: typeof ApiPublicPaymentRoute
   ApiPublicPaymentStatusRoute: typeof ApiPublicPaymentStatusRoute
   ApiPublicTiktokCheckoutRoute: typeof ApiPublicTiktokCheckoutRoute
   ApiPublicVizzionpayWebhookRoute: typeof ApiPublicVizzionpayWebhookRoute
+  ApiAdminRecoveryAuthRoute: typeof ApiAdminRecoveryAuthRoute
+  ApiAdminRecoveryDashboardRoute: typeof ApiAdminRecoveryDashboardRoute
+  ApiPublicRecoveryConfigRoute: typeof ApiPublicRecoveryConfigRoute
+  ApiPublicRecoveryEventsRoute: typeof ApiPublicRecoveryEventsRoute
+  ApiPublicRecoveryOfferRoute: typeof ApiPublicRecoveryOfferRoute
+  ApiPublicRecoveryValidateRoute: typeof ApiPublicRecoveryValidateRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -349,6 +507,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GarantiaPatchSleepRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/novidas': {
+      id: '/novidas'
+      path: '/novidas'
+      fullPath: '/novidas'
+      preLoaderRoute: typeof NovidasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/perguntas-frequentes': {
       id: '/perguntas-frequentes'
       path: '/perguntas-frequentes'
@@ -368,6 +533,27 @@ declare module '@tanstack/react-router' {
       path: '/politicas-de-privacidade'
       fullPath: '/politicas-de-privacidade'
       preLoaderRoute: typeof PoliticasDePrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/produtos': {
+      id: '/produtos'
+      path: '/produtos'
+      fullPath: '/produtos'
+      preLoaderRoute: typeof ProdutosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quiz-colecao': {
+      id: '/quiz-colecao'
+      path: '/quiz-colecao'
+      fullPath: '/quiz-colecao'
+      preLoaderRoute: typeof QuizColecaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quizz': {
+      id: '/quizz'
+      path: '/quizz'
+      fullPath: '/quizz'
+      preLoaderRoute: typeof QuizzRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rastreio': {
@@ -398,11 +584,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermosECondicoesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/recuperacao': {
+      id: '/admin/recuperacao'
+      path: '/admin/recuperacao'
+      fullPath: '/admin/recuperacao'
+      preLoaderRoute: typeof AdminRecuperacaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/download/animacao': {
       id: '/download/animacao'
       path: '/download/animacao'
       fullPath: '/download/animacao'
       preLoaderRoute: typeof DownloadAnimacaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/produto/$slug': {
+      id: '/produto/$slug'
+      path: '/produto/$slug'
+      fullPath: '/produto/$slug'
+      preLoaderRoute: typeof ProdutoSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/payment': {
@@ -433,6 +633,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicVizzionpayWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/recovery/auth': {
+      id: '/api/admin/recovery/auth'
+      path: '/api/admin/recovery/auth'
+      fullPath: '/api/admin/recovery/auth'
+      preLoaderRoute: typeof ApiAdminRecoveryAuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/recovery/dashboard': {
+      id: '/api/admin/recovery/dashboard'
+      path: '/api/admin/recovery/dashboard'
+      fullPath: '/api/admin/recovery/dashboard'
+      preLoaderRoute: typeof ApiAdminRecoveryDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/recovery/config': {
+      id: '/api/public/recovery/config'
+      path: '/api/public/recovery/config'
+      fullPath: '/api/public/recovery/config'
+      preLoaderRoute: typeof ApiPublicRecoveryConfigRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/recovery/events': {
+      id: '/api/public/recovery/events'
+      path: '/api/public/recovery/events'
+      fullPath: '/api/public/recovery/events'
+      preLoaderRoute: typeof ApiPublicRecoveryEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/recovery/offer': {
+      id: '/api/public/recovery/offer'
+      path: '/api/public/recovery/offer'
+      fullPath: '/api/public/recovery/offer'
+      preLoaderRoute: typeof ApiPublicRecoveryOfferRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/recovery/validate': {
+      id: '/api/public/recovery/validate'
+      path: '/api/public/recovery/validate'
+      fullPath: '/api/public/recovery/validate'
+      preLoaderRoute: typeof ApiPublicRecoveryValidateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -445,18 +687,30 @@ const rootRouteChildren: RootRouteChildren = {
   GarantiaRoute: GarantiaRoute,
   GarantiaGummyRoute: GarantiaGummyRoute,
   GarantiaPatchSleepRoute: GarantiaPatchSleepRoute,
+  NovidasRoute: NovidasRoute,
   PerguntasFrequentesRoute: PerguntasFrequentesRoute,
   PoliticaDePrivacidadeRoute: PoliticaDePrivacidadeRoute,
   PoliticasDePrivacidadeRoute: PoliticasDePrivacidadeRoute,
+  ProdutosRoute: ProdutosRoute,
+  QuizColecaoRoute: QuizColecaoRoute,
+  QuizzRoute: QuizzRoute,
   RastreioRoute: RastreioRoute,
   SejaUmRevendedorRoute: SejaUmRevendedorRoute,
   SejaUmaInfluencerRoute: SejaUmaInfluencerRoute,
   TermosECondicoesRoute: TermosECondicoesRoute,
+  AdminRecuperacaoRoute: AdminRecuperacaoRoute,
   DownloadAnimacaoRoute: DownloadAnimacaoRoute,
+  ProdutoSlugRoute: ProdutoSlugRoute,
   ApiPublicPaymentRoute: ApiPublicPaymentRoute,
   ApiPublicPaymentStatusRoute: ApiPublicPaymentStatusRoute,
   ApiPublicTiktokCheckoutRoute: ApiPublicTiktokCheckoutRoute,
   ApiPublicVizzionpayWebhookRoute: ApiPublicVizzionpayWebhookRoute,
+  ApiAdminRecoveryAuthRoute: ApiAdminRecoveryAuthRoute,
+  ApiAdminRecoveryDashboardRoute: ApiAdminRecoveryDashboardRoute,
+  ApiPublicRecoveryConfigRoute: ApiPublicRecoveryConfigRoute,
+  ApiPublicRecoveryEventsRoute: ApiPublicRecoveryEventsRoute,
+  ApiPublicRecoveryOfferRoute: ApiPublicRecoveryOfferRoute,
+  ApiPublicRecoveryValidateRoute: ApiPublicRecoveryValidateRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
