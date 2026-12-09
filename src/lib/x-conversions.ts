@@ -3,6 +3,7 @@
 // Event IDs (tw-rj2co-xxxxx) live in public/x/x-core.js (X_EVENTS); an empty ID sends nothing.
 // @ts-expect-error plain browser module without type declarations
 import { X_PIXEL_ID, X_EVENTS } from "../../public/x/x-core.js";
+import { readEnv } from "@/lib/recovery/edge-crypto";
 
 export const X_CONVERSION_API = `https://ads-api.x.com/12/measurement/conversions/${X_PIXEL_ID as string}`;
 
@@ -51,7 +52,7 @@ export async function sendXPurchase(opts: {
   sourceUrl?: string;
   identifiers: XIdentifiers;
 }): Promise<void> {
-  const token = process.env["X_PIXEL_TOKEN"];
+  const token = readEnv("X_PIXEL_TOKEN");
   const eventId = X_EVENTS.purchase as string;
   if (!token || !eventId || sent.has(opts.conversionId)) return;
   sent.add(opts.conversionId);

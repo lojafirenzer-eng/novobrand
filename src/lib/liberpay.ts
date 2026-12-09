@@ -20,7 +20,13 @@ export function liberPayHeaders(config: Pick<LiberPayConfig, "clientId" | "clien
       "x-client-secret": config.clientSecret,
     };
   }
-  const encoded = Buffer.from(`${config.clientId}:${config.clientSecret}`, "utf8").toString("base64");
+  const rawCreds = `${config.clientId}:${config.clientSecret}`;
+  const utf8 = new TextEncoder().encode(rawCreds);
+  let binary = "";
+  for (let i = 0; i < utf8.length; i++) {
+    binary += String.fromCharCode(utf8[i]!);
+  }
+  const encoded = btoa(binary);
   return {
     Authorization: `Basic ${encoded}`,
   };

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "@/lib/recovery/edge-crypto";
 import { TIKTOK_PIXEL_ID } from "@/lib/tiktok-pixel";
 
 export type TikTokEvent =
@@ -38,10 +38,6 @@ export type TikTokCustomerInput = {
   phone?: string | undefined;
   document?: string | undefined;
 };
-
-function sha256Hex(value: string): string {
-  return createHash("sha256").update(value).digest("hex");
-}
 
 export function hashTikTokEmail(email?: string): string | undefined {
   const clean = String(email || "").trim().toLowerCase();

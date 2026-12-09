@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { VIZZIONPAY_API, screenStatus, vizzionHeaders } from "@/lib/vizzionpay";
+import { readEnv } from "@/lib/recovery/edge-crypto";
 import { markAttributedOrderStatus } from "@/lib/recovery/store";
 
 // Tells the Pix / card screens whether their payment was confirmed, asking VizzionPay directly
@@ -14,8 +15,8 @@ export const Route = createFileRoute("/api/public/payment-status")({
       GET: async ({ request }) => {
         const id = new URL(request.url).searchParams.get("id") || "";
         if (!/^[A-Za-z0-9_-]{4,80}$/.test(id)) return json({ error: "Pedido inválido." }, 400);
-        const publicKey = process.env["VIZZIONPAY_PUBLIC_KEY"]?.trim();
-        const secretKey = process.env["VIZZIONPAY_SECRET_KEY"]?.trim();
+        const publicKey = readEnv("VIZZIONPAY_PUBLIC_KEY")?.trim();
+        const secretKey = readEnv("VIZZIONPAY_SECRET_KEY")?.trim();
         if (!publicKey || !secretKey) return json({ error: "Pagamentos indisponíveis." }, 503);
         try {
           const res = await fetch(`${VIZZIONPAY_API}/transactions?id=${encodeURIComponent(id)}`, {

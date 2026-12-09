@@ -1,6 +1,3 @@
-import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import {
   DEFAULT_RECOVERY_CAMPAIGNS,
   DEFAULT_RECOVERY_SETTINGS,
@@ -9,6 +6,7 @@ import {
   findCatalogItem,
   round2,
 } from "./campaigns";
+import { hmacSha256Hex, randomHex, readEnv, timingSafeEqualStrings } from "./edge-crypto";
 import type {
   AdminAuthRecord,
   AttributedOrderRecord,
@@ -21,24 +19,21 @@ import type {
   RecoveryStoreData,
 } from "./types";
 
-const DATA_DIR = path.resolve(process.cwd(), ".data");
-const STORE_PATH = path.resolve(DATA_DIR, "recovery-store.json");
 const MAX_TOKENS = 4000;
 const MAX_EVENTS = 15000;
 const MAX_ORDERS = 4000;
 
-// Ephemeral in-memory HMAC fallback secret when RECOVERY_TOKEN_SECRET env var is not configured.
-const EPHEMERAL_TOKEN_SECRET = crypto.randomBytes(32).toString("hex");
+// Lazily initialized per-isolate fallback HMAC secret (never calls RNG in global scope,
+// which Cloudflare Workers forbids during module evaluation).
+let ephemeralTokenSecret: string | null = null;
 
 function getSigningSecret(): string {
-  const fromEnv = process.env["RECOVERY_TOKEN_SECRET"]?.trim();
-  return fromEnv && fromEnv.length >= 16 ? fromEnv : EPHEMERAL_TOKEN_SECRET;
-}
-
-function isPathConfined(target: string, baseDir: string): boolean {
-  const resolved = path.resolve(target);
-  const resolvedBase = path.resolve(baseDir);
-  return resolved === resolvedBase || resolved.startsWith(resolvedBase + path.sep);
+  const fromEnv = readEnv("RECOVERY_TOKEN_SECRET")?.trim();
+  if (fromEnv && fromEnv.length >= 16) return fromEnv;
+  if (!ephemeralTokenSecret) {
+    ephemeralTokenSecret = randomHex(32);
+  }
+  return ephemeralTokenSecret;
 }
 
 function cloneDefaults(): RecoveryStoreData {
@@ -54,65 +49,19 @@ function cloneDefaults(): RecoveryStoreData {
 }
 
 let memoryStore: RecoveryStoreData | null = null;
-let persistenceDisabled = false;
 
 function loadStore(): RecoveryStoreData {
-  if (memoryStore) return memoryStore;
-  if (process.env["VITEST"] === "true" || process.env["NODE_ENV"] === "test") {
-    persistenceDisabled = true;
+  if (!memoryStore) {
     memoryStore = cloneDefaults();
-    return memoryStore;
   }
-
-  if (isPathConfined(STORE_PATH, DATA_DIR)) {
-    try {
-      if (fs.existsSync(STORE_PATH)) {
-        const raw = fs.readFileSync(STORE_PATH, "utf8");
-        const parsed = JSON.parse(raw) as Partial<RecoveryStoreData>;
-        const defaults = cloneDefaults();
-        const existingCampaigns = Array.isArray(parsed.campaigns) ? parsed.campaigns : [];
-        const byId = new Map(existingCampaigns.map((c) => [c.id, c]));
-        const mergedCampaigns = defaults.campaigns.map((def) => {
-          const saved = byId.get(def.id);
-          return saved ? { ...def, ...saved, id: def.id, cycleNumber: def.cycleNumber, trigger: def.trigger } : def;
-        });
-        memoryStore = {
-          version: 1,
-          campaigns: mergedCampaigns,
-          settings: { ...defaults.settings, ...(parsed.settings ?? {}) },
-          tokens: Array.isArray(parsed.tokens) ? parsed.tokens : [],
-          events: Array.isArray(parsed.events) ? parsed.events : [],
-          orders: Array.isArray(parsed.orders) ? parsed.orders : [],
-          adminAuth: parsed.adminAuth ?? null,
-        };
-        return memoryStore;
-      }
-    } catch {
-      // Fall through to clean defaults if persisted file is unreadable.
-    }
-  }
-
-  memoryStore = cloneDefaults();
   return memoryStore;
 }
 
-function persistStore(store: RecoveryStoreData): void {
-  if (persistenceDisabled) return;
-  if (!isPathConfined(STORE_PATH, DATA_DIR)) return;
-  try {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    const tmpPath = path.resolve(DATA_DIR, `recovery-store.${process.pid}.${Date.now()}.tmp`);
-    if (!isPathConfined(tmpPath, DATA_DIR)) return;
-    fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), "utf8");
-    fs.renameSync(tmpPath, STORE_PATH);
-  } catch {
-    // Ephemeral/read-only container fallback: continue cleanly in memory.
-    persistenceDisabled = true;
-  }
+function persistStore(_store: RecoveryStoreData): void {
+  // Pure in-memory edge-compatible store (safe on Cloudflare Workers & Node.js).
 }
 
 export function resetRecoveryStoreForTests(): void {
-  persistenceDisabled = true;
   memoryStore = cloneDefaults();
 }
 
@@ -220,11 +169,7 @@ export function updateSettings(patch: Partial<RecoverySettings>): RecoverySettin
 }
 
 function signTokenPayload(id: string, visitorId: string, campaignId: string, expiresAt: number): string {
-  return crypto
-    .createHmac("sha256", getSigningSecret())
-    .update(`${id}|${visitorId}|${campaignId}|${expiresAt}`)
-    .digest("hex")
-    .slice(0, 32);
+  return hmacSha256Hex(getSigningSecret(), `${id}|${visitorId}|${campaignId}|${expiresAt}`).slice(0, 32);
 }
 
 export function issueRecoveryPromoToken(params: {
@@ -284,8 +229,8 @@ export function issueRecoveryPromoToken(params: {
     return { ok: false, reason: "margin_guardrail_exceeded" };
   }
 
-  const id = `rt_${crypto.randomBytes(6).toString("hex")}`;
-  const shortTag = crypto.randomBytes(2).toString("hex").toUpperCase();
+  const id = `rt_${randomHex(6)}`;
+  const shortTag = randomHex(2).toUpperCase();
   const code = `CROCA-C${campaign.cycleNumber}-${shortTag}`;
   const expiresAt = now + campaign.ttlMinutes * 60 * 1000;
   const sig = signTokenPayload(id, params.visitorId, campaign.id, expiresAt);
@@ -347,9 +292,7 @@ export function validateRecoveryToken(params: {
   if (!promo) return { valid: false, reason: "token_not_found" };
 
   const expectedSig = signTokenPayload(promo.id, promo.visitorId, promo.campaignId, promo.expiresAt);
-  const sigBuf = Buffer.from(sig);
-  const expectedBuf = Buffer.from(expectedSig);
-  if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+  if (!timingSafeEqualStrings(sig, expectedSig)) {
     return { valid: false, reason: "invalid_signature" };
   }
 
@@ -438,7 +381,7 @@ export function recordRecoveryEvent(input: {
   }
 
   const record: RecoveryEventRecord = {
-    id: `ev_${crypto.randomBytes(6).toString("hex")}`,
+    id: `ev_${randomHex(6)}`,
     event: input.event,
     visitorId: input.visitorId,
     sessionId: input.sessionId,

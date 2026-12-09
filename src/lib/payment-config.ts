@@ -68,7 +68,9 @@ function parseAuthMode(raw: string | undefined): LiberPayAuthMode {
   return "basic";
 }
 
-export function getPaymentGatewayConfig(env: Record<string, string | undefined> = process.env): PaymentGatewayConfig | null {
+export function getPaymentGatewayConfig(
+  env: Record<string, string | undefined> = typeof process !== "undefined" && process.env ? process.env : {},
+): PaymentGatewayConfig | null {
   const explicit = (env["PAYMENT_PROVIDER"] || "").trim().toLowerCase();
 
   const liberId = (env["LIBERPAY_CLIENT_ID"] || "").trim();

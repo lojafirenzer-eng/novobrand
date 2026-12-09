@@ -1,4 +1,4 @@
-import crypto from "node:crypto";
+import { sha256Bytes } from "./edge-crypto";
 // @ts-expect-error plain browser module without type declarations
 import { KITS, BUMP } from "../../../public/cart/cart-core.js";
 import type { AovKitOption, RecoveryCampaign, RecoveryGroup, RecoverySettings } from "./types";
@@ -290,8 +290,9 @@ export function enforceMarginGuardrail(
 export function assignVisitorGroup(visitorId: string, controlGroupPct: number): RecoveryGroup {
   const clamped = Math.max(0, Math.min(50, controlGroupPct));
   if (clamped <= 0) return "treatment";
-  const hash = crypto.createHash("sha256").update(`croca-recovery-v1:${visitorId}`).digest();
-  const bucket = (hash.readUInt16BE(0) % 10000) / 100; // 0.00 .. 99.99
+  const hash = sha256Bytes(new TextEncoder().encode(`croca-recovery-v1:${visitorId}`));
+  const uint16 = ((hash[0] ?? 0) << 8) | (hash[1] ?? 0);
+  const bucket = (uint16 % 10000) / 100; // 0.00 .. 99.99
   return bucket < clamped ? "control" : "treatment";
 }
 

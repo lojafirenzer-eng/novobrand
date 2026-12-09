@@ -4,6 +4,7 @@ import { z } from "zod";
 import { sendXPurchase } from "@/lib/x-conversions";
 import { buildTikTokPayload, sendTikTokEvent, tikTokRequestUser } from "@/lib/tiktok-events";
 import { VIZZIONPAY_API, cardOutcome, cardReceiveBody, pixReceiveBody, screenStatus, vizzionHeaders } from "@/lib/vizzionpay";
+import { readEnv } from "@/lib/recovery/edge-crypto";
 import { recordAttributedOrder, redeemRecoveryToken, validateRecoveryToken } from "@/lib/recovery/store";
 import type { RecoveryCycleId } from "@/lib/recovery/types";
 // @ts-expect-error plain browser module without type declarations
@@ -148,8 +149,8 @@ export const Route = createFileRoute("/api/public/payment")({
           order.totals.total = Math.max(0, order.totals.products + order.totals.shipping - discountCents);
         }
 
-        const publicKey = process.env["VIZZIONPAY_PUBLIC_KEY"]?.trim();
-        const secretKey = process.env["VIZZIONPAY_SECRET_KEY"]?.trim();
+        const publicKey = readEnv("VIZZIONPAY_PUBLIC_KEY")?.trim();
+        const secretKey = readEnv("VIZZIONPAY_SECRET_KEY")?.trim();
         if (!publicKey || !secretKey) return json({ error: "Os pagamentos estão sendo configurados. Tente novamente em breve." }, 503);
 
         const code = "PS" + Date.now().toString(36).toUpperCase().slice(-5) + Math.random().toString(36).slice(2, 5).toUpperCase();
@@ -266,7 +267,7 @@ export const Route = createFileRoute("/api/public/payment")({
             await Promise.all([
               firePurchase(transaction),
               sendTikTokEvent(
-                process.env["TIKTOK_ACCESS_TOKEN"],
+                readEnv("TIKTOK_ACCESS_TOKEN"),
                 buildTikTokPayload("Purchase", `card-${transaction}`, { currency: "BRL", value: amount, contents: tikTokContents }, `${origin}/checkout`, tikTokUser),
               ),
             ]);
@@ -302,7 +303,7 @@ export const Route = createFileRoute("/api/public/payment")({
         await Promise.all([
           firePurchase(transaction),
           sendTikTokEvent(
-            process.env["TIKTOK_ACCESS_TOKEN"],
+            readEnv("TIKTOK_ACCESS_TOKEN"),
             buildTikTokPayload("Purchase", `pix-${transaction}`, { currency: "BRL", value: amount, contents: tikTokContents }, `${origin}/checkout`, tikTokUser),
           ),
         ]);

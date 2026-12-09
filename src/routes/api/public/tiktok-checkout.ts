@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { readEnv } from "@/lib/recovery/edge-crypto";
 import { buildTikTokPayload, sendTikTokEvent, tikTokRequestUser } from "@/lib/tiktok-events";
 // @ts-expect-error plain browser module without type declarations
 import { buildOrder, normalizeCoupon } from "../../../../public/cart/cart-core.js";
@@ -20,6 +21,16 @@ const Body = z.object({
           "croca-70",
           "croca-zero-preto",
           "croca-zero-branco",
+          "croca-raspberry-white",
+          "croca-grape-noir",
+          "croca-banana-bites",
+          "croca-almond-crunch",
+          "croca-pistachio-dark",
+          "croca-fruit-mix",
+          "croca-mango-crisps",
+          "croca-date-pistachio",
+          "croca-fruit-selection",
+          "croca-yogurt-cubes",
           "kit-1",
           "kit-2",
           "kit-3",
@@ -74,7 +85,7 @@ export const Route = createFileRoute("/api/public/tiktok-checkout")({
           })),
         };
         const delivered = await sendTikTokEvent(
-          process.env["TIKTOK_ACCESS_TOKEN"],
+          readEnv("TIKTOK_ACCESS_TOKEN"),
           buildTikTokPayload(event, eventId, properties, `${origin}/checkout`, tikTokRequestUser(request, ttclid, customer)),
         );
         return Response.json({ delivered }, { headers: { "cache-control": "no-store" } });
