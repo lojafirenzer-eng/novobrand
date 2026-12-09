@@ -30,6 +30,7 @@ import { Route as TermosECondicoesRouteImport } from './routes/termos-e-condicoe
 import { Route as AdminRecuperacaoRouteImport } from './routes/admin/recuperacao'
 import { Route as DownloadAnimacaoRouteImport } from './routes/download/animacao'
 import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
+import { Route as QuizzSlugRouteImport } from './routes/quizz_.$slug'
 import { Route as ApiPublicPaymentRouteImport } from './routes/api/public/payment'
 import { Route as ApiPublicPaymentStatusRouteImport } from './routes/api/public/payment-status'
 import { Route as ApiPublicTiktokCheckoutRouteImport } from './routes/api/public/tiktok-checkout'
@@ -146,6 +147,11 @@ const ProdutoSlugRoute = ProdutoSlugRouteImport.update({
   path: '/produto/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QuizzSlugRoute = QuizzSlugRouteImport.update({
+  id: '/quizz_/$slug',
+  path: '/quizz/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPaymentRoute = ApiPublicPaymentRouteImport.update({
   id: '/api/public/payment',
   path: '/api/public/payment',
@@ -222,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/admin/recuperacao': typeof AdminRecuperacaoRoute
   '/download/animacao': typeof DownloadAnimacaoRoute
   '/produto/$slug': typeof ProdutoSlugRoute
+  '/quizz/$slug': typeof QuizzSlugRoute
   '/api/public/payment': typeof ApiPublicPaymentRoute
   '/api/public/payment-status': typeof ApiPublicPaymentStatusRoute
   '/api/public/tiktok-checkout': typeof ApiPublicTiktokCheckoutRoute
@@ -255,6 +262,7 @@ export interface FileRoutesByTo {
   '/admin/recuperacao': typeof AdminRecuperacaoRoute
   '/download/animacao': typeof DownloadAnimacaoRoute
   '/produto/$slug': typeof ProdutoSlugRoute
+  '/quizz/$slug': typeof QuizzSlugRoute
   '/api/public/payment': typeof ApiPublicPaymentRoute
   '/api/public/payment-status': typeof ApiPublicPaymentStatusRoute
   '/api/public/tiktok-checkout': typeof ApiPublicTiktokCheckoutRoute
@@ -289,6 +297,7 @@ export interface FileRoutesById {
   '/admin/recuperacao': typeof AdminRecuperacaoRoute
   '/download/animacao': typeof DownloadAnimacaoRoute
   '/produto/$slug': typeof ProdutoSlugRoute
+  '/quizz_/$slug': typeof QuizzSlugRoute
   '/api/public/payment': typeof ApiPublicPaymentRoute
   '/api/public/payment-status': typeof ApiPublicPaymentStatusRoute
   '/api/public/tiktok-checkout': typeof ApiPublicTiktokCheckoutRoute
@@ -324,6 +333,7 @@ export interface FileRouteTypes {
     | '/admin/recuperacao'
     | '/download/animacao'
     | '/produto/$slug'
+    | '/quizz/$slug'
     | '/api/public/payment'
     | '/api/public/payment-status'
     | '/api/public/tiktok-checkout'
@@ -357,6 +367,7 @@ export interface FileRouteTypes {
     | '/admin/recuperacao'
     | '/download/animacao'
     | '/produto/$slug'
+    | '/quizz/$slug'
     | '/api/public/payment'
     | '/api/public/payment-status'
     | '/api/public/tiktok-checkout'
@@ -390,6 +401,7 @@ export interface FileRouteTypes {
     | '/admin/recuperacao'
     | '/download/animacao'
     | '/produto/$slug'
+    | '/quizz_/$slug'
     | '/api/public/payment'
     | '/api/public/payment-status'
     | '/api/public/tiktok-checkout'
@@ -424,6 +436,7 @@ export interface RootRouteChildren {
   AdminRecuperacaoRoute: typeof AdminRecuperacaoRoute
   DownloadAnimacaoRoute: typeof DownloadAnimacaoRoute
   ProdutoSlugRoute: typeof ProdutoSlugRoute
+  QuizzSlugRoute: typeof QuizzSlugRoute
   ApiPublicPaymentRoute: typeof ApiPublicPaymentRoute
   ApiPublicPaymentStatusRoute: typeof ApiPublicPaymentStatusRoute
   ApiPublicTiktokCheckoutRoute: typeof ApiPublicTiktokCheckoutRoute
@@ -585,6 +598,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProdutoSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/quizz_/$slug': {
+      id: '/quizz_/$slug'
+      path: '/quizz/$slug'
+      fullPath: '/quizz/$slug'
+      preLoaderRoute: typeof QuizzSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/payment': {
       id: '/api/public/payment'
       path: '/api/public/payment'
@@ -680,6 +700,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRecuperacaoRoute: AdminRecuperacaoRoute,
   DownloadAnimacaoRoute: DownloadAnimacaoRoute,
   ProdutoSlugRoute: ProdutoSlugRoute,
+  QuizzSlugRoute: QuizzSlugRoute,
   ApiPublicPaymentRoute: ApiPublicPaymentRoute,
   ApiPublicPaymentStatusRoute: ApiPublicPaymentStatusRoute,
   ApiPublicTiktokCheckoutRoute: ApiPublicTiktokCheckoutRoute,

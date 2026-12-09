@@ -387,6 +387,13 @@ function ProductDetailView({ product }: { product: CatalogProductRecord }) {
               </button>
             </div>
 
+            <a
+              href={`/quizz/${product.slug}`}
+              className="mt-3 inline-flex h-11 w-full items-center justify-center rounded-full border border-[#DFC9BE] bg-white px-6 text-sm font-bold text-[#3A1D18] transition-colors hover:border-[#C21A35] hover:text-[#C21A35]"
+            >
+              Não sabe quantos pedir? Faça o diagnóstico em 20 segundos
+            </a>
+
             <p className="mt-3 text-center text-xs text-[#6E5650] sm:text-left sm:text-[13px]">
               <strong className="font-bold text-[#3A1D18]">Correios Grátis</strong> para todo o Brasil · Pix com aprovação na hora ou{" "}
               <strong className="font-bold text-[#3A1D18]">cartão em até 5x</strong>.
