@@ -22,7 +22,6 @@ import { Route as PerguntasFrequentesRouteImport } from './routes/perguntas-freq
 import { Route as PoliticaDePrivacidadeRouteImport } from './routes/politica-de-privacidade'
 import { Route as PoliticasDePrivacidadeRouteImport } from './routes/politicas-de-privacidade'
 import { Route as ProdutosRouteImport } from './routes/produtos'
-import { Route as QuizColecaoRouteImport } from './routes/quiz-colecao'
 import { Route as QuizzRouteImport } from './routes/quizz'
 import { Route as RastreioRouteImport } from './routes/rastreio'
 import { Route as SejaUmRevendedorRouteImport } from './routes/seja-um-revendedor'
@@ -105,11 +104,6 @@ const PoliticasDePrivacidadeRoute = PoliticasDePrivacidadeRouteImport.update({
 const ProdutosRoute = ProdutosRouteImport.update({
   id: '/produtos',
   path: '/produtos',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const QuizColecaoRoute = QuizColecaoRouteImport.update({
-  id: '/quiz-colecao',
-  path: '/quiz-colecao',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QuizzRoute = QuizzRouteImport.update({
@@ -220,7 +214,6 @@ export interface FileRoutesByFullPath {
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
   '/produtos': typeof ProdutosRoute
-  '/quiz-colecao': typeof QuizColecaoRoute
   '/quizz': typeof QuizzRoute
   '/rastreio': typeof RastreioRoute
   '/seja-um-revendedor': typeof SejaUmRevendedorRoute
@@ -254,7 +247,6 @@ export interface FileRoutesByTo {
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
   '/produtos': typeof ProdutosRoute
-  '/quiz-colecao': typeof QuizColecaoRoute
   '/quizz': typeof QuizzRoute
   '/rastreio': typeof RastreioRoute
   '/seja-um-revendedor': typeof SejaUmRevendedorRoute
@@ -289,7 +281,6 @@ export interface FileRoutesById {
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
   '/produtos': typeof ProdutosRoute
-  '/quiz-colecao': typeof QuizColecaoRoute
   '/quizz': typeof QuizzRoute
   '/rastreio': typeof RastreioRoute
   '/seja-um-revendedor': typeof SejaUmRevendedorRoute
@@ -325,7 +316,6 @@ export interface FileRouteTypes {
     | '/politica-de-privacidade'
     | '/politicas-de-privacidade'
     | '/produtos'
-    | '/quiz-colecao'
     | '/quizz'
     | '/rastreio'
     | '/seja-um-revendedor'
@@ -359,7 +349,6 @@ export interface FileRouteTypes {
     | '/politica-de-privacidade'
     | '/politicas-de-privacidade'
     | '/produtos'
-    | '/quiz-colecao'
     | '/quizz'
     | '/rastreio'
     | '/seja-um-revendedor'
@@ -393,7 +382,6 @@ export interface FileRouteTypes {
     | '/politica-de-privacidade'
     | '/politicas-de-privacidade'
     | '/produtos'
-    | '/quiz-colecao'
     | '/quizz'
     | '/rastreio'
     | '/seja-um-revendedor'
@@ -428,7 +416,6 @@ export interface RootRouteChildren {
   PoliticaDePrivacidadeRoute: typeof PoliticaDePrivacidadeRoute
   PoliticasDePrivacidadeRoute: typeof PoliticasDePrivacidadeRoute
   ProdutosRoute: typeof ProdutosRoute
-  QuizColecaoRoute: typeof QuizColecaoRoute
   QuizzRoute: typeof QuizzRoute
   RastreioRoute: typeof RastreioRoute
   SejaUmRevendedorRoute: typeof SejaUmRevendedorRoute
@@ -540,13 +527,6 @@ declare module '@tanstack/react-router' {
       path: '/produtos'
       fullPath: '/produtos'
       preLoaderRoute: typeof ProdutosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/quiz-colecao': {
-      id: '/quiz-colecao'
-      path: '/quiz-colecao'
-      fullPath: '/quiz-colecao'
-      preLoaderRoute: typeof QuizColecaoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/quizz': {
@@ -692,7 +672,6 @@ const rootRouteChildren: RootRouteChildren = {
   PoliticaDePrivacidadeRoute: PoliticaDePrivacidadeRoute,
   PoliticasDePrivacidadeRoute: PoliticasDePrivacidadeRoute,
   ProdutosRoute: ProdutosRoute,
-  QuizColecaoRoute: QuizColecaoRoute,
   QuizzRoute: QuizzRoute,
   RastreioRoute: RastreioRoute,
   SejaUmRevendedorRoute: SejaUmRevendedorRoute,
