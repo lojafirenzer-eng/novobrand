@@ -161,8 +161,8 @@ describe("mobile CRO storefront & lean cart drawer", () => {
     expect(html).toContain("Mesmo preço no Pix e no cartão");
     expect(html).toContain("ANDALUZ COMÉRCIO DE ALIMENTOS LTDA");
     expect(html).toContain("48.277.183/0001-13");
-    expect(html).toContain("vendas@ibericacomercio.com");
-    expect(html).toContain("admin@ibericacomercio.com");
+    expect(html).toContain("vendas@croca.shop");
+    expect(html).toContain("contato@croca.shop");
     expect(html).toContain("(11) 91578-7024");
     expect(html).toContain("(11) 3271-5444");
     expect(html).toContain("R. Visconde de Parnaíba, 79");

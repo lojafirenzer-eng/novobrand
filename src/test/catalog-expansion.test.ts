@@ -147,11 +147,11 @@ describe("Crocá 10-product catalog expansion (pré-lançamento suspenso até fi
     const garantiaHtml = fs.readFileSync(path.join(siteDir, "garantia.html"), "utf8");
     expect(garantiaHtml.toLowerCase()).not.toContain("lacrado");
     expect(garantiaHtml.toLowerCase()).toContain("art. 49");
-    expect(garantiaHtml).toContain("vendas@ibericacomercio.com");
+    expect(garantiaHtml).toContain("vendas@croca.shop");
     expect(garantiaHtml).toContain("48.277.183/0001-13");
 
     const privacidadeHtml = fs.readFileSync(path.join(siteDir, "politica-de-privacidade.html"), "utf8");
-    expect(privacidadeHtml).toContain("admin@ibericacomercio.com");
+    expect(privacidadeHtml).toContain("privacidade@croca.shop");
     expect(privacidadeHtml).toContain("ANDALUZ COMÉRCIO DE ALIMENTOS LTDA");
     expect(privacidadeHtml).toContain("48.277.183/0001-13");
     expect(privacidadeHtml).toContain("R. Visconde de Parnaíba, 79");
