@@ -165,13 +165,13 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: "/croca/produtos/raspberry-white-mao.webp",
-        alt: "Foto real na mão de uma framboesa coberta com chocolate branco cortada ao meio mostrando o interior rubi crocante",
-        caption: "Foto real: corte ao meio mostrando a framboesa por dentro",
+        alt: "Na mão de uma framboesa coberta com chocolate branco cortada ao meio mostrando o interior rubi crocante",
+        caption: "Corte ao meio mostrando a framboesa por dentro",
       },
       {
         src: "/croca/produtos/raspberry-white-mesa.webp",
-        alt: "Foto real de Crocá Raspberry White servido em tigela de cerâmica ao lado de um café com leite",
-        caption: "Foto real: servido na mesa com café",
+        alt: "De Crocá Raspberry White servido em tigela de cerâmica ao lado de um café com leite",
+        caption: "Servido na mesa com café",
       },
       {
         src: "/croca/produtos/raspberry-white-detalhe.webp",
@@ -185,7 +185,7 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: PROC_ENVIO,
-        alt: "Foto real de pacotes selados organizados na caixa de envio da loja Crocá",
+        alt: "De pacotes selados organizados na caixa de envio da loja Crocá",
         caption: "Envio protegido em pacotes selados direto de São Paulo",
       },
     ],
@@ -321,13 +321,13 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: "/croca/produtos/grape-noir-mao.webp",
-        alt: "Foto real na mão de uma uva coberta com chocolate amargo cortada ao meio",
-        caption: "Foto real: uva cortada ao meio com casquinha de chocolate amargo",
+        alt: "Na mão de uma uva coberta com chocolate amargo cortada ao meio",
+        caption: "Uva cortada ao meio com casquinha de chocolate amargo",
       },
       {
         src: "/croca/produtos/grape-noir-mesa.webp",
-        alt: "Foto real de Crocá Grape Noir em prato de cerâmica ao lado de um café espresso",
-        caption: "Foto real: degustação com espresso",
+        alt: "De Crocá Grape Noir em prato de cerâmica ao lado de um café espresso",
+        caption: "Degustação com espresso",
       },
       {
         src: "/croca/produtos/grape-noir-detalhe.webp",
@@ -341,7 +341,7 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: PROC_ENVIO,
-        alt: "Foto real de pacotes selados prontos para envio na caixa Crocá",
+        alt: "De pacotes selados prontos para envio na caixa Crocá",
         caption: "Embalagem protegida pronta para despacho",
       },
     ],
@@ -479,13 +479,13 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: "/croca/produtos/banana-bites-mao.webp",
-        alt: "Foto real na mão de um bite de banana coberto com chocolate mordido ao meio",
-        caption: "Foto real: interior dourado da banana coberto de chocolate",
+        alt: "Na mão de um bite de banana coberto com chocolate mordido ao meio",
+        caption: "Interior dourado da banana coberto de chocolate",
       },
       {
         src: "/croca/produtos/banana-bites-mesa.webp",
-        alt: "Foto real de Crocá Banana Bites servido em tigela de cerâmica ao lado de café quente",
-        caption: "Foto real: servido na mesa para o café da tarde",
+        alt: "De Crocá Banana Bites servido em tigela de cerâmica ao lado de café quente",
+        caption: "Servido na mesa para o café da tarde",
       },
       {
         src: "/croca/produtos/banana-bites-detalhe.webp",
@@ -499,7 +499,7 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: PROC_ENVIO,
-        alt: "Foto real de pacotes selados prontos para envio na caixa Crocá",
+        alt: "De pacotes selados prontos para envio na caixa Crocá",
         caption: "Envio seguro em pacotes selados direto de São Paulo",
       },
     ],
@@ -631,13 +631,13 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: "/croca/produtos/almond-crunch-mao.webp",
-        alt: "Foto real na mão de uma amêndoa inteira coberta com chocolate partida ao meio",
-        caption: "Foto real: amêndoa inteira e crocante por dentro",
+        alt: "Na mão de uma amêndoa inteira coberta com chocolate partida ao meio",
+        caption: "Amêndoa inteira e crocante por dentro",
       },
       {
         src: "/croca/produtos/almond-crunch-mesa.webp",
-        alt: "Foto real de Crocá Almond Crunch servido em tigela de cerâmica ao lado de um cappuccino",
-        caption: "Foto real: acompanhamento clássico do café",
+        alt: "De Crocá Almond Crunch servido em tigela de cerâmica ao lado de um cappuccino",
+        caption: "Acompanhamento clássico do café",
       },
       {
         src: "/croca/produtos/almond-crunch-detalhe.webp",
@@ -651,7 +651,7 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: PROC_ENVIO,
-        alt: "Foto real de pacotes selados prontos para despacho Crocá",
+        alt: "De pacotes selados prontos para despacho Crocá",
         caption: "Pacotes selados enviados com proteção de São Paulo",
       },
     ],
@@ -783,13 +783,13 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: "/croca/produtos/pistachio-dark-mao.webp",
-        alt: "Foto real na mão de um pistache coberto com chocolate amargo cortado ao meio mostrando o verde vibrante",
-        caption: "Foto real: pistache verde inteiro sob camada de chocolate amargo",
+        alt: "Na mão de um pistache coberto com chocolate amargo cortado ao meio mostrando o verde vibrante",
+        caption: "Pistache verde inteiro sob camada de chocolate amargo",
       },
       {
         src: "/croca/produtos/pistachio-dark-mesa.webp",
-        alt: "Foto real de Crocá Pistachio Dark servido em prato de cerâmica artesanal ao lado de um espresso",
-        caption: "Foto real: degustação gourmet com espresso",
+        alt: "De Crocá Pistachio Dark servido em prato de cerâmica artesanal ao lado de um espresso",
+        caption: "Degustação gourmet com espresso",
       },
       {
         src: "/croca/produtos/pistachio-dark-detalhe.webp",
@@ -803,7 +803,7 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: PROC_ENVIO,
-        alt: "Foto real de pacotes selados organizados na caixa de envio Crocá",
+        alt: "De pacotes selados organizados na caixa de envio Crocá",
         caption: "Envio seguro em pacotes selados",
       },
     ],
@@ -935,13 +935,13 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: "/croca/produtos/fruit-mix-mao.webp",
-        alt: "Foto real na palma da mão de pedaços coloridos de frutas liofilizadas crocantes",
-        caption: "Foto real: variedade de frutas crocantes na mão",
+        alt: "Na palma da mão de pedaços coloridos de frutas liofilizadas crocantes",
+        caption: "Variedade de frutas crocantes na mão",
       },
       {
         src: "/croca/produtos/fruit-mix-mesa.webp",
-        alt: "Foto real de Crocá Fruit Mix servido em tigela de cerâmica sobre mesa de madeira",
-        caption: "Foto real: colorido e pronto para servir em bowls",
+        alt: "De Crocá Fruit Mix servido em tigela de cerâmica sobre mesa de madeira",
+        caption: "Colorido e pronto para servir em bowls",
       },
       {
         src: "/croca/produtos/fruit-mix-detalhe.webp",
@@ -955,7 +955,7 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: PROC_ENVIO,
-        alt: "Foto real de pacotes selados prontos para despacho Crocá",
+        alt: "De pacotes selados prontos para despacho Crocá",
         caption: "Pacotes selados enviados com proteção de São Paulo",
       },
     ],
@@ -1088,13 +1088,13 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: "/croca/produtos/mango-crisps-mao.webp",
-        alt: "Foto real na mão de fatias douradas e crocantes de manga liofilizada",
-        caption: "Foto real: fatias leves e crocantes na mão",
+        alt: "Na mão de fatias douradas e crocantes de manga liofilizada",
+        caption: "Fatias leves e crocantes na mão",
       },
       {
         src: "/croca/produtos/mango-crisps-mesa.webp",
-        alt: "Foto real de Crocá Mango Crisps em tigela de cerâmica sob luz natural",
-        caption: "Foto real: servido na mesa para degustação",
+        alt: "De Crocá Mango Crisps em tigela de cerâmica sob luz natural",
+        caption: "Servido na mesa para degustação",
       },
       {
         src: "/croca/produtos/mango-crisps-detalhe.webp",
@@ -1108,7 +1108,7 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: PROC_ENVIO,
-        alt: "Foto real de pacotes selados prontos para envio Crocá",
+        alt: "De pacotes selados prontos para envio Crocá",
         caption: "Pacotes selados enviados direto de São Paulo",
       },
     ],
@@ -1240,13 +1240,13 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: "/croca/produtos/date-pistachio-mao.webp",
-        alt: "Foto real na mão de uma tâmara macia recheada generosamente com pistaches verdes",
-        caption: "Foto real: tâmara recheada com pistache na mão",
+        alt: "Na mão de uma tâmara macia recheada generosamente com pistaches verdes",
+        caption: "Tâmara recheada com pistache na mão",
       },
       {
         src: "/croca/produtos/date-pistachio-mesa.webp",
-        alt: "Foto real de Crocá Date Pistachio em prato de cerâmica ao lado de chá quente",
-        caption: "Foto real: apresentação gourmet servida com chá",
+        alt: "De Crocá Date Pistachio em prato de cerâmica ao lado de chá quente",
+        caption: "Apresentação gourmet servida com chá",
       },
       {
         src: "/croca/produtos/date-pistachio-detalhe.webp",
@@ -1260,7 +1260,7 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: PROC_ENVIO,
-        alt: "Foto real de pacotes selados prontos para envio Crocá",
+        alt: "De pacotes selados prontos para envio Crocá",
         caption: "Envio seguro em pacotes selados direto de São Paulo",
       },
     ],
@@ -1393,13 +1393,13 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: "/croca/produtos/fruit-selection-mao.webp",
-        alt: "Foto real na mão de frutas secas banhadas e cobertas com chocolate",
-        caption: "Foto real: frutas secas com chocolate na mão",
+        alt: "Na mão de frutas secas banhadas e cobertas com chocolate",
+        caption: "Frutas secas com chocolate na mão",
       },
       {
         src: "/croca/produtos/fruit-selection-mesa.webp",
-        alt: "Foto real de Crocá Fruit Selection em prato de degustação ao lado de café",
-        caption: "Foto real: prato de degustação para compartilhar",
+        alt: "De Crocá Fruit Selection em prato de degustação ao lado de café",
+        caption: "Prato de degustação para compartilhar",
       },
       {
         src: "/croca/produtos/fruit-selection-detalhe.webp",
@@ -1413,7 +1413,7 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: PROC_ENVIO,
-        alt: "Foto real de pacotes selados prontos para envio Crocá",
+        alt: "De pacotes selados prontos para envio Crocá",
         caption: "Embalagem selada pronta para presentear ou degustar",
       },
     ],
@@ -1546,13 +1546,13 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: "/croca/produtos/yogurt-cubes-mao.webp",
-        alt: "Foto real na mão de cubos pastéis aerados e crocantes de iogurte liofilizado",
-        caption: "Foto real: cubos aerados e leves na mão",
+        alt: "Na mão de cubos pastéis aerados e crocantes de iogurte liofilizado",
+        caption: "Cubos aerados e leves na mão",
       },
       {
         src: "/croca/produtos/yogurt-cubes-mesa.webp",
-        alt: "Foto real de Crocá Yogurt Cubes em tigela de cerâmica sobre mesa clara de café da manhã",
-        caption: "Foto real: servido na tigela para o lanche",
+        alt: "De Crocá Yogurt Cubes em tigela de cerâmica sobre mesa clara de café da manhã",
+        caption: "Servido na tigela para o lanche",
       },
       {
         src: "/croca/produtos/yogurt-cubes-detalhe.webp",
@@ -1566,7 +1566,7 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         src: PROC_ENVIO,
-        alt: "Foto real de pacotes selados prontos para envio Crocá",
+        alt: "De pacotes selados prontos para envio Crocá",
         caption: "Pacotes selados contra umidade enviados de São Paulo",
       },
     ],
