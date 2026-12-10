@@ -38,11 +38,11 @@ describe("VizzionPay Pix charge", () => {
     expect(body.identifier).toBe("PS1");
   });
 
-  it("with coupon PRIMEIRA15 the amount is the discounted total R$91,52", () => {
+  it("PRIMEIRA15 is no longer accepted: amount stays R$107,67", () => {
     const order = buildOrder([{ id: "croca-leite", qty: 1 }, { id: "croca-rubi", qty: 2 }], { coupon: "PRIMEIRA15", cep: "01310100" });
     const body = pixReceiveBody(order, input, "PS1", hook);
-    expect(body.amount).toBe(91.52);
-    expect(recompute(body)).toBe(91.52);
+    expect(body.amount).toBe(107.67);
+    expect(recompute(body)).toBe(107.67);
   });
 
   it("sends CPF as digits and the phone in Brazilian format", () => {

@@ -115,9 +115,8 @@ function ProdutosPage() {
 
           <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end">
             <div className="text-left tabular-nums sm:text-right">
-              <span className="block text-xs text-[#6E5650]">Preço no Pix {STRAWBERRY_CLASSIC.normalPriceLabel}</span>
               <span className="text-xl font-extrabold text-[#C21A35]">{STRAWBERRY_CLASSIC.pixPriceLabel}</span>
-              <span className="ml-1 text-xs font-semibold text-[#6E5650]">no Pix</span>
+              <span className="ml-1 text-xs font-semibold text-[#6E5650]">o pacote</span>
               <span className="block text-[11px] text-[#7D6660]">{STRAWBERRY_CLASSIC.couponNote}</span>
             </div>
             <a

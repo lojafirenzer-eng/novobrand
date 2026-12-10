@@ -74,7 +74,7 @@ function SummaryBody({
             </div>
             <div className="shrink-0 text-right tabular-nums">
               {isCard ? (
-                <p className="text-sm font-bold sm:text-base">{formatBRL(kit.oldPrice * qty)}</p>
+                <p className="text-sm font-bold sm:text-base">{formatBRL(kit.price * qty)}</p>
               ) : (
                 <p className="text-sm font-bold sm:text-base">{formatBRL(kit.price * qty)}</p>
               )}
@@ -86,7 +86,7 @@ function SummaryBody({
       <div className="mt-4 border-t border-border pt-4">
         {isCard ? (
           <div className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-            <strong className="text-foreground">Cartão de crédito (preço do cartão):</strong> descontos promocionais e cupons{recoveryOffer ? ` (${recoveryOffer.code})` : coupon ? ` (${coupon})` : ""} são válidos apenas no Pix.
+            <strong className="text-foreground">Cartão de crédito:</strong> mesmo preço do Pix, em até 5x.
           </div>
         ) : recoveryOffer ? (
           <div className="rounded-lg border border-success/30 bg-success-soft px-3 py-2.5 text-sm">
@@ -119,19 +119,19 @@ function SummaryBody({
               <X className="size-4" />
             </button>
           </div>
-        ) : (
+        ) : Object.keys(COUPONS).length > 0 ? (
           <form onSubmit={apply} className="flex gap-2">
             <label htmlFor="co-coupon" className="sr-only">Cupom de desconto</label>
             <input id="co-coupon" className="co-input h-11 uppercase" placeholder="Cupom de desconto" value={code} onChange={(e) => setCode(e.target.value)} aria-invalid={error ? true : undefined} />
             <Button type="submit" variant="soft" className="h-11 px-5">Aplicar</Button>
           </form>
-        )}
+        ) : null}
         {!isCard && error && <p className="mt-1 text-xs font-medium text-destructive">{error}</p>}
       </div>
 
       <dl className="mt-4 space-y-2 border-t border-border pt-4 text-sm tabular-nums">
         <div className="flex justify-between gap-2">
-          <dt className="text-muted-foreground">{isCard ? "Subtotal (preço do cartão)" : "Subtotal"}</dt>
+          <dt className="text-muted-foreground">Subtotal</dt>
           <dd className="font-semibold">{formatBRL(s.subtotal)}</dd>
         </div>
         {!isCard && s.discount > 0 && (

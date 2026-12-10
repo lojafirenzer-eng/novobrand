@@ -15,11 +15,11 @@ export function readCartState() {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     return {
       items: Array.isArray(raw.items) ? raw.items : [],
-      coupon: raw.coupon === "" ? "" : normalizeCoupon(raw.coupon) || "PRIMEIRA15",
+      coupon: raw.coupon === "" ? "" : normalizeCoupon(raw.coupon) || "",
       cep: raw.cep || "",
     };
   } catch {
-    return { items: [], coupon: "PRIMEIRA15", cep: "" };
+    return { items: [], coupon: "", cep: "" };
   }
 }
 

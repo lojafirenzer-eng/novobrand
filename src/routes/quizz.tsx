@@ -44,13 +44,13 @@ export const Route = createFileRoute("/quizz")({
       {
         name: "description",
         content:
-          "Responda 3 perguntas rápidas e descubra qual sabor de morango liofilizado com chocolate Crocá combina com você. 7 sabores, 250 g, 15% OFF no Pix com PRIMEIRA15 e Correios Grátis.",
+          "Responda 3 perguntas rápidas e descubra qual sabor de morango liofilizado com chocolate Crocá combina com você. 7 sabores, 250 g por R$ 35,89 e Correios Grátis.",
       },
       { property: "og:title", content: "Descubra seu Crocá | Diagnóstico de Sabor" },
       {
         property: "og:description",
         content:
-          "Experiência consultiva Crocá: encontre seu sabor ideal de morango crocante com chocolate, monte seu mix de 3 pacotes e finalize com 15% OFF no Pix.",
+          "Experiência consultiva Crocá: encontre seu sabor ideal de morango crocante com chocolate, monte seu mix de 3 pacotes e finalize no Pix ou no cartão.",
       },
       { property: "og:type", content: "website" },
       { property: "og:image", content: "/croca/embalagens/linha-completa.webp?v=3" },
@@ -233,7 +233,7 @@ function QuizzFunnelPage() {
     const nextCart = {
       ...existing,
       items: selectedItems,
-      coupon: existing.recovery ? null : "PRIMEIRA15",
+      coupon: null,
       cep: isValidCep(cleanCep) ? cleanCep : existing.cep,
       pix: null,
     };
@@ -258,7 +258,7 @@ function QuizzFunnelPage() {
 
   // Real summaries (100% parity with cart-core.js)
   const singlePrimaryPix = useMemo(
-    () => summarize([{ id: recommendation.primary.kitId, qty: 1 }], { coupon: "PRIMEIRA15" }),
+    () => summarize([{ id: recommendation.primary.kitId, qty: 1 }], { coupon: null }),
     [recommendation.primary.kitId],
   );
   const singlePrimaryCard = useMemo(
@@ -273,7 +273,7 @@ function QuizzFunnelPage() {
   }, [customMixIds]);
 
   const mixPixSummary = useMemo(
-    () => summarize(mixCartItems, { coupon: "PRIMEIRA15" }),
+    () => summarize(mixCartItems, { coupon: null }),
     [mixCartItems],
   );
   const mixCardSummary = useMemo(
@@ -284,7 +284,7 @@ function QuizzFunnelPage() {
   const finalPixSummary = useMemo(
     () =>
       summarize(selectedItems, {
-        coupon: "PRIMEIRA15",
+        coupon: null,
         cep: isValidCep(cep) ? cep : null,
         shippingMethod: isValidCep(cep) ? selectedShip : null,
       }),
@@ -461,7 +461,7 @@ function QuizzFunnelPage() {
                     7 sabores oficiais (250 g)
                   </a>
                   <span aria-hidden="true">·</span>
-                  <span>1ª compra no Pix: 15% OFF (PRIMEIRA15)</span>
+                  <span>Pix ou cartão em até 5x</span>
                   <span aria-hidden="true">·</span>
                   <span>Correios Grátis para todo o Brasil</span>
                 </div>
@@ -823,14 +823,10 @@ function QuizzFunnelPage() {
                     <span className="text-3xl font-extrabold text-[#C21A35]">
                       {formatBRL(singlePrimaryPix.total)}
                     </span>
-                    <span className="text-xs font-bold text-[#3A1D18]">no Pix (15% OFF · PRIMEIRA15)</span>
-                    <span className="text-xs text-[#7D6660] line-through">
-                      {formatBRL(singlePrimaryPix.subtotal)}
-                    </span>
+                    <span className="text-xs font-bold text-[#3A1D18]">no Pix ou no cartão</span>
                   </div>
                   <p className="mt-1 text-xs text-[#6E5650] tabular-nums">
-                    Preço no Pix {formatBRL(getFlavorKit(recommendation.primary.kitId).price)} · economia de{" "}
-                    {formatBRL(singlePrimaryPix.discount)} na 1ª compra no Pix · ou {MAX_INSTALLMENTS}x de{" "}
+                    Mesmo preço no Pix e no cartão · ou {MAX_INSTALLMENTS}x de{" "}
                     {formatBRL(singlePrimaryCard.installment)} no cartão
                   </p>
 
@@ -938,16 +934,10 @@ function QuizzFunnelPage() {
                     <span className="text-3xl font-extrabold text-[#C21A35]">
                       {formatBRL(mixPixSummary.total)}
                     </span>
-                    <span className="text-xs font-bold text-[#3A1D18]">no Pix (3 pacotes · 750 g)</span>
-                    <span className="text-xs text-[#7D6660] line-through">
-                      {formatBRL(mixPixSummary.subtotal)}
-                    </span>
+                    <span className="text-xs font-bold text-[#3A1D18]">3 pacotes · 750 g</span>
                   </div>
                   <p className="mt-1 text-xs text-[#523E39] tabular-nums">
-                    <strong className="font-bold text-[#1E7A4C]">
-                      15% OFF no Pix (economia de {formatBRL(mixPixSummary.discount)} com PRIMEIRA15)
-                    </strong>{" "}
-                    · Correios Grátis para todo o Brasil · ou {MAX_INSTALLMENTS}x de{" "}
+                    Correios Grátis para todo o Brasil · ou {MAX_INSTALLMENTS}x de{" "}
                     {formatBRL(mixCardSummary.installment)} no cartão
                   </p>
 
@@ -993,7 +983,7 @@ function QuizzFunnelPage() {
                 <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {FLAVOR_PROFILES.map((flavor) => {
                     const kit = getFlavorKit(flavor.kitId);
-                    const pixUnit = summarize([{ id: flavor.kitId, qty: 1 }], { coupon: "PRIMEIRA15" }).total;
+                    const pixUnit = summarize([{ id: flavor.kitId, qty: 1 }], { coupon: null }).total;
                     return (
                       <article
                         key={flavor.kitId}
@@ -1021,8 +1011,7 @@ function QuizzFunnelPage() {
                         <div className="mt-4 border-t border-[#EFDFD6] pt-3">
                           <div className="flex items-baseline gap-2 tabular-nums">
                             <span className="text-lg font-extrabold text-[#C21A35]">{formatBRL(pixUnit)}</span>
-                            <span className="text-[11px] font-semibold text-[#3A1D18]">no Pix</span>
-                            <span className="text-[11px] text-[#7D6660] line-through">{formatBRL(kit.price)}</span>
+                            <span className="text-[11px] font-semibold text-[#3A1D18]">o pacote</span>
                           </div>
                           <button
                             type="button"
@@ -1259,10 +1248,6 @@ function QuizzFunnelPage() {
                     </span>
                     <span>{formatBRL(finalPixSummary.subtotal)}</span>
                   </div>
-                  <div className="flex items-center justify-between text-[#1E7A4C]">
-                    <span>Desconto Pix (PRIMEIRA15 · 15% OFF)</span>
-                    <span className="font-bold">− {formatBRL(finalPixSummary.discount)}</span>
-                  </div>
                   <div className="flex items-center justify-between text-[#523E39]">
                     <span>Frete estimado</span>
                     <span className="font-semibold text-[#1E7A4C]">
@@ -1275,13 +1260,13 @@ function QuizzFunnelPage() {
                   </div>
 
                   <div className="flex items-baseline justify-between border-t border-[#EFDFD6] pt-3">
-                    <span className="text-base font-extrabold text-[#3A1D18]">Total no Pix</span>
+                    <span className="text-base font-extrabold text-[#3A1D18]">Total</span>
                     <span className="text-2xl font-extrabold text-[#C21A35]">
                       {formatBRL(finalPixSummary.total)}
                     </span>
                   </div>
                   <p className="text-right text-xs text-[#6E5650]">
-                    ou {MAX_INSTALLMENTS}x de {formatBRL(finalCardSummary.installment)} no cartão de crédito
+                    no Pix ou em {MAX_INSTALLMENTS}x de {formatBRL(finalCardSummary.installment)} no cartão de crédito
                   </p>
                 </div>
 

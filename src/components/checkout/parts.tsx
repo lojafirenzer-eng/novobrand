@@ -18,7 +18,7 @@ export function CheckoutHeader() {
           {Array.from({ length: 8 }).map((_, i) => (
             <span key={i} className="flex gap-8 sm:gap-10">
               <span>Correios Grátis para todo o Brasil</span>
-              <span>Cupom PRIMEIRA15 · 15% OFF no Pix</span>
+              <span>Pix ou cartão em até 5x, mesmo preço</span>
             </span>
           ))}
         </div>

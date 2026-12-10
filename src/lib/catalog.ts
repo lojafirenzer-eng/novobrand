@@ -62,7 +62,7 @@ export type CatalogProductRecord = {
   mainImage: string;
   gallery: ProductGalleryItem[];
   price: number; // Preço cheio temporário para teste (referência cartão)
-  promoPrice: number; // Preço promocional temporário para teste (referência antes do PRIMEIRA15)
+  promoPrice: number; // Preço promocional temporário para teste (referência)
   weight: string; // Referência de embalagem de teste (250 g)
   ingredients: string | null;
   nutritionalInfo: string | null;
@@ -113,8 +113,8 @@ export const STRAWBERRY_CLASSIC = {
   category: "Linha Clássica",
   weight: "250 g",
   normalPriceLabel: "R$ 35,89",
-  pixPriceLabel: "R$ 30,51",
-  couponNote: "15% OFF na 1ª compra no Pix com PRIMEIRA15",
+  pixPriceLabel: "R$ 35,89",
+  couponNote: "Mesmo preço no Pix e no cartão (até 5x)",
 } as const;
 
 export const NEW_PRODUCTS: CatalogProductRecord[] = [
@@ -265,7 +265,7 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         question: "Como funciona o frete e o pagamento?",
-        answer: "As regras são exatamente as mesmas da loja Crocá: Correios Grátis para todo o Brasil (com opções SEDEX e Expresso no checkout), Pix com cupom PRIMEIRA15 ou cartão em até 5x.",
+        answer: "As regras são exatamente as mesmas da loja Crocá: Correios Grátis para todo o Brasil (com opções SEDEX e Expresso no checkout), Pix ou cartão em até 5x, pelo mesmo preço.",
       },
     ],
     ctaLabel: "QUERO EXPERIMENTAR",
@@ -424,7 +424,7 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         question: "Posso finalizar junto com outros itens Crocá no mesmo checkout?",
-        answer: "Sim, o item utiliza o mesmo carrinho, cupom PRIMEIRA15 e regras de envio de toda a loja.",
+        answer: "Sim, o item utiliza o mesmo carrinho e as mesmas regras de pagamento e envio de toda a loja.",
       },
     ],
     ctaLabel: "DESCOBRIR GRAPE NOIR",
@@ -576,8 +576,8 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
         answer: "As vendas estão suspensas enquanto finalizamos a rotulagem oficial. Preço definitivo, ingredientes, alergênicos e informações nutricionais serão publicados antes da abertura dos pedidos.",
       },
       {
-        question: "O cupom PRIMEIRA15 funciona neste produto?",
-        answer: "Sim, o cupom PRIMEIRA15 aplica 15% de desconto no Pix seguindo as mesmas regras do carrinho Crocá.",
+        question: "O preço muda no Pix ou no cartão?",
+        answer: "Não. O preço é o mesmo no Pix e no cartão de crédito (em até 5x), seguindo as regras do carrinho Crocá.",
       },
     ],
     ctaLabel: "EXPERIMENTAR BANANA BITES",
@@ -1497,8 +1497,8 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
         answer: "Sim! Ela foi pensada especialmente para degustar, compartilhar e presentear quem gosta de explorar diferentes sabores.",
       },
       {
-        question: "Posso usar o cupom PRIMEIRA15 no checkout?",
-        answer: "Sim, o cupom PRIMEIRA15 aplica 15% OFF no pagamento via Pix, mantendo as mesmas regras de toda a loja Crocá.",
+        question: "O preço muda no Pix ou no cartão?",
+        answer: "Não. O preço é o mesmo no Pix e no cartão de crédito (em até 5x), com as mesmas regras de toda a loja Crocá.",
       },
     ],
     ctaLabel: "DESCOBRIR A SELEÇÃO",

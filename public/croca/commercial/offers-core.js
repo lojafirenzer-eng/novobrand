@@ -16,7 +16,7 @@ export { KITS, COUPONS, FREE_SHIPPING_MIN, FLAT_SHIPPING, findKit, summarize, fo
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
-export const DEFAULT_COUPON = "PRIMEIRA15";
+export const DEFAULT_COUPON = ""; // preço único, sem cupom
 export const UNIT_PRICE = KITS[0]?.price ?? 35.89;
 export const PACK_GRAMS = 250;
 
@@ -64,7 +64,7 @@ export const PROGRESSIVE_TIERS = [
     weightLabel: "750 g",
     label: "3 pacotes",
     subtitle: "Frete grátis incluso",
-    badge: "Mais escolhido",
+    badge: "Para provar",
     packsVisual: 3,
     mode: "single",
     highlight: true,
@@ -512,7 +512,7 @@ export function getCartOffers(cartState = { items: [], coupon: DEFAULT_COUPON })
 
   if (summary.count === 0) {
     milestoneTitle = "Monte seu mix a partir de 750 g";
-    milestoneDetail = "Adicione 3 pacotes (750 g) para liberar Frete Grátis + 15% OFF no cupom PRIMEIRA15.";
+    milestoneDetail = "Adicione 3 pacotes (750 g) para montar seu mix.";
     milestoneLevel = 0;
   } else if (!summary.freeShipping) {
     milestoneTitle =
@@ -526,7 +526,7 @@ export function getCartOffers(cartState = { items: [], coupon: DEFAULT_COUPON })
     milestoneDetail =
       coupon && COUPONS[coupon]
         ? `Cupom ${coupon} ativo (-${formatBRL(summary.discount)}). Suba para 1,25 kg ou 2,5 kg em 1 clique.`
-        : `Use o cupom ${DEFAULT_COUPON} para ganhar 15% OFF em todo o pedido.`;
+        : "Mesmo preço no Pix e no cartão.";
     milestoneLevel = 2;
   } else {
     milestoneTitle = `${currentWeightLabel} no carrinho · Benefício máximo ativo!`;
@@ -548,7 +548,7 @@ export function getCartOffers(cartState = { items: [], coupon: DEFAULT_COUPON })
     : [
         {
           kit: findKit("croca-leite") || KITS[0],
-          reason: "Garanta um pacote extra do clássico mais pedido",
+          reason: "Garanta um pacote extra do clássico Ao Leite",
           inCart: true,
         },
         {

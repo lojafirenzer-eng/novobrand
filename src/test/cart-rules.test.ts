@@ -16,11 +16,12 @@ describe("cart rules", () => {
     for (const k of KITS) expect(summarize([{ id: k.id, qty: 1 }]).subtotal).toBe(35.89);
   });
 
-  it("coupon PRIMEIRA15 gives 15% off", () => {
-    const s = summarize([{ id: "croca-leite", qty: 1 }, { id: "croca-rubi", qty: 2 }], { coupon: normalizeCoupon("primeira15") });
+  it("preço único: PRIMEIRA15 não existe mais e não dá desconto", () => {
+    expect(normalizeCoupon("primeira15")).toBe(null);
+    const s = summarize([{ id: "croca-leite", qty: 1 }, { id: "croca-rubi", qty: 2 }], { coupon: "PRIMEIRA15" });
     expect(s.subtotal).toBe(107.67);
-    expect(s.discount).toBe(16.15);
-    expect(s.total).toBe(91.52);
+    expect(s.discount).toBe(0);
+    expect(s.total).toBe(107.67);
   });
 
   it("2 pacotes are R$25,22 short of free shipping", () => {
@@ -61,8 +62,8 @@ describe("checkout order", () => {
     const { buildOrder } = await import("../../public/cart/cart-core.js");
     const o = buildOrder([{ id: "croca-leite", qty: 1 }], { coupon: "PRIMEIRA15", cep: "01310000" }, "https://loja.com");
     expect(o.products[0]).toMatchObject({ code: "croca-leite", name: "Crocá (Ao Leite · 250 g)", unit_price: 3589, quantity: 1, image_url: "https://loja.com/croca/embalagens/leite.webp" });
-    expect(o.totals).toMatchObject({ currency: "BRL", shipping: 990, discount: 538 });
-    expect(o.totals.total).toBe(3589 + 990 - 538);
+    expect(o.totals).toMatchObject({ currency: "BRL", shipping: 990, discount: 0 });
+    expect(o.totals.total).toBe(3589 + 990);
   });
 
   it("3 pacotes ship free, so the order is exactly R$107,67", async () => {
@@ -92,22 +93,22 @@ describe("order bump", () => {
 });
 
 describe("checkout card full-price and official shipping options", () => {
-  it("credit card charges full price (oldPrice) with zero promotional or coupon discount", async () => {
+  it("credit card charges the same price as Pix, with no coupon", async () => {
     // @ts-expect-error plain browser module without type declarations
     const { buildOrder } = await import("../../public/cart/cart-core.js");
     const items = [{ id: "croca-leite", qty: 1 }, { id: "croca-rubi", qty: 1 }];
     const cardSummary = summarize(items, { coupon: "PRIMEIRA15", cep: "01310100", method: "card", shippingMethod: "correios-gratis" });
-    expect(cardSummary.subtotal).toBe(119.45); // 57.08 + 62.37
+    expect(cardSummary.subtotal).toBe(71.78); // 35.89 + 35.89, igual ao Pix
     expect(cardSummary.discount).toBe(0);
     expect(cardSummary.shipping).toBe(0);
-    expect(cardSummary.total).toBe(119.45);
+    expect(cardSummary.total).toBe(71.78);
 
     const cardOrder = buildOrder(items, { coupon: "PRIMEIRA15", cep: "01310100", method: "card", shippingMethod: "sedex" });
-    expect(cardOrder.products[0].unit_price).toBe(5708);
-    expect(cardOrder.products[1].unit_price).toBe(6237);
+    expect(cardOrder.products[0].unit_price).toBe(3589);
+    expect(cardOrder.products[1].unit_price).toBe(3589);
     expect(cardOrder.totals.discount).toBe(0);
     expect(cardOrder.totals.shipping).toBe(2545);
-    expect(cardOrder.totals.total).toBe(5708 + 6237 + 2545);
+    expect(cardOrder.totals.total).toBe(3589 + 3589 + 2545);
   });
 
   it("offers all 3 Correios/SEDEX shipping options with official logos even on free-shipping orders", async () => {

@@ -55,7 +55,7 @@ describe("commercial offers — pricing parity with cart-core", () => {
     expect(tiers[1].pricing.subtotal).toBe(71.78);
     expect(tiers[2].pricing.freeShipping).toBe(true);
     expect(tiers[2].pricing.subtotal).toBe(107.67);
-    expect(tiers[2].pricing.totalWithCoupon).toBe(91.52);
+    expect(tiers[2].pricing.totalWithCoupon).toBe(107.67);
   });
 
   it("computes post-add-to-cart weight upgrade tiers (250 g, 500 g, 1,25 kg, 2,5 kg)", () => {
@@ -157,7 +157,8 @@ describe("mobile CRO storefront & lean cart drawer", () => {
     expect(html).toContain("Por que o Crocá é <em>diferente</em> do morango fresco com chocolate?");
     expect(html).toContain("Correios Grátis");
     expect(html).toContain("5x");
-    expect(html).toContain("PRIMEIRA15");
+    expect(html).not.toContain("PRIMEIRA15");
+    expect(html).toContain("Mesmo preço no Pix e no cartão");
     expect(html).toContain("ANDALUZ COMÉRCIO DE ALIMENTOS LTDA");
     expect(html).toContain("48.277.183/0001-13");
     expect(html).toContain("vendas@ibericacomercio.com");

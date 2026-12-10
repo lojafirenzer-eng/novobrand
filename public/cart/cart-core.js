@@ -2,19 +2,20 @@
 export const FREE_SHIPPING_MIN = 97;
 export const FLAT_SHIPPING = 9.9;
 export const MAX_INSTALLMENTS = 5;
-export const COUPONS = { PRIMEIRA15: 0.15 };
+// Preço único: o mesmo valor no Pix e no cartão, sem cupom de desconto.
+export const COUPONS = {};
 export const PRODUCT_NAME = "Crocá";
 
 // Crocá: morango liofilizado drageado, pacote de 250 g. Preços do anúncio original (TikTok Shop, 28/11/2026).
 const IMG = "/croca/embalagens/";
 export const KITS = [
-  { id: "croca-leite", option: "Ao Leite", title: "Ao Leite", packs: 1, dose: "250 g", price: 35.89, oldPrice: 57.08, image: IMG + "leite.webp" },
-  { id: "croca-branco", option: "Branco", title: "Branco", packs: 1, dose: "250 g", price: 35.89, oldPrice: 62.37, image: IMG + "branco.webp" },
-  { id: "croca-rubi", option: "Rubi", title: "Rubi", packs: 1, dose: "250 g", price: 35.89, oldPrice: 62.37, image: IMG + "rubi.webp" },
-  { id: "croca-limao", option: "Limão Siciliano", title: "Limão Siciliano", packs: 1, dose: "250 g", price: 35.89, oldPrice: 62.37, image: IMG + "limao.webp" },
-  { id: "croca-70", option: "70% Cacau", title: "70% Cacau", packs: 1, dose: "250 g", price: 35.89, oldPrice: 58.14, image: IMG + "70-cacau.webp" },
-  { id: "croca-zero-preto", option: "Preto Zero Açúcar & Vegano", title: "Preto Zero Açúcar & Vegano", packs: 1, dose: "250 g", price: 35.89, oldPrice: 66.6, image: IMG + "zero-preto.webp" },
-  { id: "croca-zero-branco", option: "Branco Zero Açúcar & Vegano", title: "Branco Zero Açúcar & Vegano", packs: 1, dose: "250 g", price: 35.89, oldPrice: 66.6, image: IMG + "zero-branco.webp" },
+  { id: "croca-leite", option: "Ao Leite", title: "Ao Leite", packs: 1, dose: "250 g", price: 35.89, oldPrice: 35.89, image: IMG + "leite.webp" },
+  { id: "croca-branco", option: "Branco", title: "Branco", packs: 1, dose: "250 g", price: 35.89, oldPrice: 35.89, image: IMG + "branco.webp" },
+  { id: "croca-rubi", option: "Rubi", title: "Rubi", packs: 1, dose: "250 g", price: 35.89, oldPrice: 35.89, image: IMG + "rubi.webp" },
+  { id: "croca-limao", option: "Limão Siciliano", title: "Limão Siciliano", packs: 1, dose: "250 g", price: 35.89, oldPrice: 35.89, image: IMG + "limao.webp" },
+  { id: "croca-70", option: "70% Cacau", title: "70% Cacau", packs: 1, dose: "250 g", price: 35.89, oldPrice: 35.89, image: IMG + "70-cacau.webp" },
+  { id: "croca-zero-preto", option: "Preto Zero Açúcar & Vegano", title: "Preto Zero Açúcar & Vegano", packs: 1, dose: "250 g", price: 35.89, oldPrice: 35.89, image: IMG + "zero-preto.webp" },
+  { id: "croca-zero-branco", option: "Branco Zero Açúcar & Vegano", title: "Branco Zero Açúcar & Vegano", packs: 1, dose: "250 g", price: 35.89, oldPrice: 35.89, image: IMG + "zero-branco.webp" },
 ];
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -69,22 +70,22 @@ function parseFreeChoice(id) {
 }
 
 // Order bump offered on the checkout payment step (one per order): mais um pacote Rubi, pelo mesmo preço do site.
-export const BUMP = { id: "bump-1", option: "Oferta", title: "+1 pacote Rubi", packs: 1, dose: "250 g", price: 35.89, oldPrice: 62.37, image: IMG + "rubi.webp" };
+export const BUMP = { id: "bump-1", option: "Oferta", title: "+1 pacote Rubi", packs: 1, dose: "250 g", price: 35.89, oldPrice: 35.89, image: IMG + "rubi.webp" };
 
 // Expansão do catálogo: 10 novos produtos em pré-lançamento (vendas suspensas até validação oficial
 // de ingredientes, tabela nutricional, alergênicos, peso líquido, validade e preço definitivo).
 const PROD_IMG = "/croca/produtos/";
 export const CATALOG_PRODUCTS = [
-  { id: "croca-raspberry-white", slug: "raspberry-white", option: "Raspberry White", title: "Raspberry White", packs: 1, dose: "A confirmar", price: 42.9, oldPrice: 64.9, image: PROD_IMG + "raspberry-white.webp", isTemporaryTestPrice: true, availableForSale: false },
-  { id: "croca-grape-noir", slug: "grape-noir", option: "Grape Noir", title: "Grape Noir", packs: 1, dose: "A confirmar", price: 42.9, oldPrice: 64.9, image: PROD_IMG + "grape-noir.webp", isTemporaryTestPrice: true, availableForSale: false },
-  { id: "croca-banana-bites", slug: "banana-bites", option: "Banana Bites", title: "Banana Bites", packs: 1, dose: "A confirmar", price: 38.9, oldPrice: 58.9, image: PROD_IMG + "banana-bites.webp", isTemporaryTestPrice: true, availableForSale: false },
-  { id: "croca-almond-crunch", slug: "almond-crunch", option: "Almond Crunch", title: "Almond Crunch", packs: 1, dose: "A confirmar", price: 44.9, oldPrice: 67.9, image: PROD_IMG + "almond-crunch.webp", isTemporaryTestPrice: true, availableForSale: false },
-  { id: "croca-pistachio-dark", slug: "pistachio-dark", option: "Pistachio Dark", title: "Pistachio Dark", packs: 1, dose: "A confirmar", price: 49.9, oldPrice: 74.9, image: PROD_IMG + "pistachio-dark.webp", isTemporaryTestPrice: true, availableForSale: false },
-  { id: "croca-fruit-mix", slug: "fruit-mix", option: "Fruit Mix", title: "Fruit Mix", packs: 1, dose: "A confirmar", price: 39.9, oldPrice: 59.9, image: PROD_IMG + "fruit-mix.webp", isTemporaryTestPrice: true, availableForSale: false },
-  { id: "croca-mango-crisps", slug: "mango-crisps", option: "Mango Crisps", title: "Mango Crisps", packs: 1, dose: "A confirmar", price: 39.9, oldPrice: 59.9, image: PROD_IMG + "mango-crisps.webp", isTemporaryTestPrice: true, availableForSale: false },
-  { id: "croca-date-pistachio", slug: "date-pistachio", option: "Date Pistachio", title: "Date Pistachio", packs: 1, dose: "A confirmar", price: 48.9, oldPrice: 72.9, image: PROD_IMG + "date-pistachio.webp", isTemporaryTestPrice: true, availableForSale: false },
-  { id: "croca-fruit-selection", slug: "fruit-selection", option: "Fruit Selection", title: "Fruit Selection", packs: 1, dose: "A confirmar", price: 46.9, oldPrice: 69.9, image: PROD_IMG + "fruit-selection.webp", isTemporaryTestPrice: true, availableForSale: false },
-  { id: "croca-yogurt-cubes", slug: "yogurt-cubes", option: "Yogurt Cubes", title: "Yogurt Cubes", packs: 1, dose: "A confirmar", price: 41.9, oldPrice: 62.9, image: PROD_IMG + "yogurt-cubes.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-raspberry-white", slug: "raspberry-white", option: "Raspberry White", title: "Raspberry White", packs: 1, dose: "A confirmar", price: 42.9, oldPrice: 42.9, image: PROD_IMG + "raspberry-white.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-grape-noir", slug: "grape-noir", option: "Grape Noir", title: "Grape Noir", packs: 1, dose: "A confirmar", price: 42.9, oldPrice: 42.9, image: PROD_IMG + "grape-noir.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-banana-bites", slug: "banana-bites", option: "Banana Bites", title: "Banana Bites", packs: 1, dose: "A confirmar", price: 38.9, oldPrice: 38.9, image: PROD_IMG + "banana-bites.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-almond-crunch", slug: "almond-crunch", option: "Almond Crunch", title: "Almond Crunch", packs: 1, dose: "A confirmar", price: 44.9, oldPrice: 44.9, image: PROD_IMG + "almond-crunch.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-pistachio-dark", slug: "pistachio-dark", option: "Pistachio Dark", title: "Pistachio Dark", packs: 1, dose: "A confirmar", price: 49.9, oldPrice: 49.9, image: PROD_IMG + "pistachio-dark.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-fruit-mix", slug: "fruit-mix", option: "Fruit Mix", title: "Fruit Mix", packs: 1, dose: "A confirmar", price: 39.9, oldPrice: 39.9, image: PROD_IMG + "fruit-mix.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-mango-crisps", slug: "mango-crisps", option: "Mango Crisps", title: "Mango Crisps", packs: 1, dose: "A confirmar", price: 39.9, oldPrice: 39.9, image: PROD_IMG + "mango-crisps.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-date-pistachio", slug: "date-pistachio", option: "Date Pistachio", title: "Date Pistachio", packs: 1, dose: "A confirmar", price: 48.9, oldPrice: 48.9, image: PROD_IMG + "date-pistachio.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-fruit-selection", slug: "fruit-selection", option: "Fruit Selection", title: "Fruit Selection", packs: 1, dose: "A confirmar", price: 46.9, oldPrice: 46.9, image: PROD_IMG + "fruit-selection.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-yogurt-cubes", slug: "yogurt-cubes", option: "Yogurt Cubes", title: "Yogurt Cubes", packs: 1, dose: "A confirmar", price: 41.9, oldPrice: 41.9, image: PROD_IMG + "yogurt-cubes.webp", isTemporaryTestPrice: true, availableForSale: false },
 ];
 
 export function findKit(idOrOption) {
@@ -174,7 +175,7 @@ export function summarize(items, { coupon = null, cep = null, method = "pix", sh
   const count = lines.reduce((s, l) => s + l.qty, 0);
   const promoSubtotal = round2(lines.reduce((s, l) => s + l.kit.price * l.qty, 0));
   const oldSubtotal = round2(lines.reduce((s, l) => s + l.kit.oldPrice * l.qty, 0));
-  const subtotal = isCard ? oldSubtotal : promoSubtotal;
+  const subtotal = promoSubtotal; // preço único: cartão = Pix
   const rate = !isCard && coupon && COUPONS[coupon] ? COUPONS[coupon] : 0;
   const discount = round2(subtotal * rate);
   const hasFreeKit = lines.some((l) => l.kit.bundle && l.kit.packs >= 3); // kits de 3+ pacotes: frete grátis
@@ -235,7 +236,7 @@ export function buildOrder(items, { coupon = null, cep = null, method = "pix", s
   const products = summary.lines.map(({ kit, qty }) => ({
     code: kit.id,
     name: `${PRODUCT_NAME} (${kit.title} · ${kit.dose})`,
-    unit_price: toCents(isCard ? kit.oldPrice : kit.price),
+    unit_price: toCents(kit.price), // preço único: cartão = Pix
     quantity: qty,
     image_url: /^https?:/.test(kit.image) ? kit.image : origin + kit.image,
   }));

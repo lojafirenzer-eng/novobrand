@@ -138,13 +138,13 @@ export function loadCart(): CartState {
     const safeItems = rawItems.filter((item) => item && typeof item.id === "string" && isSellableKit(item.id));
     return {
       items: safeItems,
-      coupon: recovery ? null : s.coupon === "" ? "" : normalizeCoupon(s.coupon) || "PRIMEIRA15",
+      coupon: recovery ? null : s.coupon === "" ? "" : normalizeCoupon(s.coupon) || "",
       cep: s.cep || "",
       pix,
       recovery,
     };
   } catch {
-    return { items: [], coupon: "PRIMEIRA15", cep: "", pix: null, recovery: null };
+    return { items: [], coupon: "", cep: "", pix: null, recovery: null };
   }
 }
 

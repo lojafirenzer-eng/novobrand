@@ -120,7 +120,7 @@ export function StoreChrome({
                 <strong className="font-bold text-white">Correios Grátis</strong> para todo o Brasil
               </span>
               <span>
-                1ª compra no Pix: <strong className="font-bold text-white">15% OFF</strong> com <strong className="font-bold text-white">PRIMEIRA15</strong>
+                R$ 35,89 no <strong className="font-bold text-white">Pix</strong> ou em até <strong className="font-bold text-white">5x no cartão</strong>
               </span>
               <span>
                 Cartão em até <strong className="font-bold text-white">5x</strong> · Despacho em <strong className="font-bold text-white">24 h úteis</strong>

@@ -14,9 +14,9 @@ const load = () => {
     const pix = s.pix && s.pix.pix && Date.now() - (s.pix.createdAt || 0) < PIX_TTL_MS ? s.pix : null;
     const rawItems = Array.isArray(s.items) ? s.items : [];
     const items = rawItems.filter((it) => it && isSellableKit(it.id));
-    return { items, coupon: s.coupon === "" ? "" : normalizeCoupon(s.coupon) || "PRIMEIRA15", cep: s.cep || "", pix };
+    return { items, coupon: s.coupon === "" ? "" : normalizeCoupon(s.coupon) || "", cep: s.cep || "", pix };
   } catch {
-    return { items: [], coupon: "PRIMEIRA15", cep: "", pix: null };
+    return { items: [], coupon: "", cep: "", pix: null };
   }
 };
 let state = load();
@@ -114,7 +114,7 @@ function render() {
     <div class="psc-trust-strip">
       <span><strong>Correios Grátis</strong> disponível</span>
       <span aria-hidden="true">·</span>
-      <span>${state.coupon ? `<strong>${esc(state.coupon)}</strong> (-${Math.round((COUPONS[state.coupon] || 0) * 100)}% no Pix)` : "15% OFF no Pix com PRIMEIRA15"}</span>
+      <span>Mesmo preço no <strong>Pix</strong> e no <strong>cartão</strong></span>
     </div>`;
 
   if (s.count === 0) {
@@ -158,7 +158,7 @@ function render() {
         <div class="psc-upsell-info">
           <p class="psc-upsell-label">Complete com +1 sabor</p>
           <p class="psc-upsell-name">${esc(PRODUCT_NAME)} ${esc(up.title)} · ${esc(up.dose)}</p>
-          <p class="psc-upsell-price"><strong>${formatBRL(upPixPrice)}</strong> <span>no Pix</span></p>
+          <p class="psc-upsell-price"><strong>${formatBRL(upPixPrice)}</strong></p>
         </div>
         <button type="button" class="psc-upsell-btn" data-psc="upsell" aria-label="Adicionar ${esc(up.title)} ao carrinho">+ Levar</button>
       </div>
@@ -178,13 +178,11 @@ function render() {
 
   footer.innerHTML = `
     <div class="psc-row"><span class="psc-label">${ICON.truck} Envio</span><span class="psc-free">Grátis (Correios)</span></div>
-    <div class="psc-row"><span class="psc-label">${ICON.coupon} Cupom</span>${cupomValue}</div>
-    ${cupomForm}
     <div class="psc-totals">
       <div class="psc-sum"><span>Subtotal (${s.count} ${s.count === 1 ? "pacote" : "pacotes"})</span><span>${formatBRL(s.subtotal)}</span></div>
       ${s.discount ? `<div class="psc-sum psc-sum-discount"><span>Desconto Pix (${esc(state.coupon)})</span><span>- ${formatBRL(s.discount)}</span></div>` : ""}
-      <div class="psc-total"><span>Total no Pix</span><span>${formatBRL(pixTotal)}</span></div>
-      <p class="psc-installments">ou até 5x de ${formatBRL(cardSummary.installment)} no cartão · SEDEX/Expresso no checkout</p>
+      <div class="psc-total"><span>Total</span><span>${formatBRL(pixTotal)}</span></div>
+      <p class="psc-installments">no Pix ou em até 5x de ${formatBRL(cardSummary.installment)} no cartão · SEDEX/Expresso no checkout</p>
     </div>
     <button type="button" class="psc-checkout" data-psc="checkout">Ir para o checkout seguro →</button>
     <button type="button" class="psc-link" data-psc="close">Continuar escolhendo</button>`;

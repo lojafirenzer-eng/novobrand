@@ -447,7 +447,7 @@ export const HOME_FAQS = [
     a: "Despachamos de São Paulo – SP em até 24 horas úteis após a aprovação do pagamento. Oferecemos Correios Grátis (Envio Econômico, 11 a 14 dias úteis) para todo o Brasil em qualquer pedido, além das opções pagas Correios SEDEX (3 a 6 dias úteis) e Correios Expresso (2 a 4 dias úteis).",
   },
   {
-    q: "Quais são as formas de pagamento e como funciona o cupom PRIMEIRA15?",
-    a: "No Pix, o pacote de 250 g custa R$ 35,89. Na primeira compra via Pix, o cupom PRIMEIRA15 dá 15% OFF (R$ 30,51 no pacote avulso). No cartão de crédito o preço é diferente (de R$ 57,08 a R$ 66,60 por pacote, conforme o sabor), em até 5x.",
+    q: "Quais são as formas de pagamento?",
+    a: "Pix (aprovação na hora) ou cartão de crédito em até 5x. O preço é o mesmo nas duas formas: R$ 35,89 por pacote de 250 g, com desconto progressivo nos kits.",
   },
 ];

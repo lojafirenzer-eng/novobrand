@@ -261,7 +261,7 @@ function CheckoutPage() {
             content_id: l.id,
             content_type: "product" as const,
             content_name: `Crocá (${l.kit.title} · ${l.kit.dose})`,
-            price: l.kit.oldPrice,
+            price: l.kit.price,
             quantity: l.qty,
           })),
         },
@@ -354,7 +354,6 @@ function CheckoutPage() {
     : rawPixSummary;
   const cardSummary = summarize(cart?.items ?? [], { coupon: null, cep: activeCep, method: "card", shippingMethod });
   const summary = method === "card" ? cardSummary : pixSummary;
-  const pixSavings = Math.max(0, Math.round((cardSummary.total - pixSummary.total) * 100) / 100);
 
   const hasBump = !!cart?.items.some((i) => i.id === BUMP.id);
   const toggleBump = () =>
@@ -410,7 +409,7 @@ function CheckoutPage() {
         content_id: l.id,
         content_type: "product" as const,
         content_name: `Crocá (${l.kit.title} · ${l.kit.dose})`,
-        price: activeMethod === "card" ? l.kit.oldPrice : l.kit.price,
+        price: l.kit.price,
         quantity: l.qty,
       })),
     };
@@ -740,7 +739,7 @@ function CheckoutPage() {
             </form>
           </StepCard>
 
-          <StepCard number={3} title="Pagamento" hint={stateOf(3) === "open" ? "Escolha Pix (menor preço e aprovação imediata) ou cartão de crédito (preço do cartão, em até 5x)." : "Preencha os passos anteriores para escolher o pagamento."} state={stateOf(3)}>
+          <StepCard number={3} title="Pagamento" hint={stateOf(3) === "open" ? "Escolha Pix (aprovação imediata) ou cartão de crédito em até 5x — o preço é o mesmo." : "Preencha os passos anteriores para escolher o pagamento."} state={stateOf(3)}>
             <div className="space-y-4">
               <div role="radiogroup" aria-label="Forma de pagamento" className="space-y-4 pt-3">
                 <MethodOption
@@ -748,7 +747,7 @@ function CheckoutPage() {
                   onSelect={() => { setMethod("pix"); setPayError(""); }}
                   icon={<PixIcon className="size-5 text-primary" />}
                   title="Pix"
-                  subtitle={pixSavings > 0 ? `QR Code e Copia e Cola · ${formatBRL(pixSavings)} a menos que no cartão` : "QR Code e Copia e Cola"}
+                  subtitle="QR Code e Copia e Cola"
                   price={formatBRL(pixSummary.total)}
                   badge={
                     <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-success px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-success-foreground shadow-sm">
@@ -775,11 +774,11 @@ function CheckoutPage() {
                   <span className="mt-0.5 block text-muted-foreground tabular-nums">
                     {method === "card" ? (
                       <>
-                        No cartão: <strong className="text-foreground">{formatBRL(BUMP.oldPrice)}</strong> (preço no cartão · {formatBRL(BUMP.price)} no Pix).
+                        Por <strong className="text-foreground">{formatBRL(BUMP.price)}</strong>, o mesmo preço do site.
                       </>
                     ) : (
                       <>
-                        <strong className="text-success">{formatBRL(BUMP.price)}</strong> no Pix ({formatBRL(BUMP.oldPrice)} no cartão). Experimente o sabor de cacau rubi.
+                        Por <strong className="text-success">{formatBRL(BUMP.price)}</strong>, o mesmo preço do site. Experimente o sabor de cacau rubi.
                       </>
                     )}
                   </span>
@@ -794,7 +793,7 @@ function CheckoutPage() {
               ) : (
                 <div className="grid grid-cols-6 gap-3 rounded-xl border border-border bg-surface p-3.5 sm:gap-4 sm:p-4">
                   <div className="col-span-6 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-                    <strong className="text-foreground">Cartão de crédito:</strong> o valor cobrado é o preço do cartão ({formatBRL(cardSummary.subtotal)} + frete), sem cupons — os cupons valem só no Pix.
+                    <strong className="text-foreground">Cartão de crédito:</strong> o valor cobrado é o mesmo do Pix ({formatBRL(cardSummary.subtotal)} + frete), em até 5x.
                   </div>
                   <div className="relative col-span-6">
                     {cardField("number", "Número do cartão", { inputMode: "numeric", autoComplete: "cc-number", placeholder: "0000 0000 0000 0000" })}

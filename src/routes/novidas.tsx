@@ -43,7 +43,7 @@ export const Route = createFileRoute("/novidas")({
       {
         name: "description",
         content:
-          "Responda 4 perguntas rápidas e descubra qual dos 7 sabores de morango liofilizado com chocolate Crocá combina com você. 15% OFF no Pix com PRIMEIRA15 e Correios Grátis para todo o Brasil.",
+          "Responda 4 perguntas rápidas e descubra qual dos 7 sabores de morango liofilizado com chocolate Crocá combina com você. R$ 35,89 o pacote e Correios Grátis para todo o Brasil.",
       },
       { property: "og:title", content: "Descubra seu Crocá Ideal | Consultoria de Sabor" },
       {
@@ -298,7 +298,7 @@ function NovidasFunnelPage() {
   // Resumos financeiros reais (100% paridade com cart-core.js)
   const primaryKit = getFlavorKit(result.primary.kitId);
   const singlePix = useMemo(
-    () => summarize([{ id: result.primary.kitId, qty: 1 }], { coupon: "PRIMEIRA15" }),
+    () => summarize([{ id: result.primary.kitId, qty: 1 }], { coupon: null }),
     [result.primary.kitId],
   );
   const singleCard = useMemo(
@@ -312,7 +312,7 @@ function NovidasFunnelPage() {
     return items;
   }, [mixSlots]);
 
-  const mixSummary = useMemo(() => summarize(mixCartItems, { coupon: "PRIMEIRA15" }), [mixCartItems]);
+  const mixSummary = useMemo(() => summarize(mixCartItems, { coupon: null }), [mixCartItems]);
   const mixCardSummary = useMemo(
     () => summarize(mixCartItems, { coupon: null, method: "card" }),
     [mixCartItems],
@@ -321,7 +321,7 @@ function NovidasFunnelPage() {
   const drawerPixSummary = useMemo(
     () =>
       summarize(drawerItems, {
-        coupon: "PRIMEIRA15",
+        coupon: null,
         cep: isValidCep(cep) ? cep : null,
         shippingMethod: isValidCep(cep) ? shippingMethod : null,
       }),
@@ -344,7 +344,7 @@ function NovidasFunnelPage() {
     const nextCart = {
       ...existing,
       items,
-      coupon: existing.recovery ? null : "PRIMEIRA15",
+      coupon: null,
       cep: isValidCep(cleanCep) ? cleanCep : existing.cep,
       pix: null,
     };
@@ -560,7 +560,7 @@ function NovidasFunnelPage() {
                 <div className="mt-7 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-[#FFF8F1]/85 sm:text-sm">
                   <strong className="font-extrabold text-white">7 sabores oficiais (250 g)</strong>
                   <span aria-hidden="true">·</span>
-                  <span>15% OFF no Pix (PRIMEIRA15)</span>
+                  <span>Pix ou cartão em até 5x</span>
                   <span aria-hidden="true">·</span>
                   <span>Correios Grátis para todo o Brasil</span>
                 </div>
@@ -929,13 +929,10 @@ function NovidasFunnelPage() {
                         <span className="text-3xl font-extrabold text-[#C21A35]">
                           {formatBRL(singlePix.total)}
                         </span>
-                        <span className="text-xs font-bold text-[#3A1D18]">no Pix (15% OFF · PRIMEIRA15)</span>
-                        <span className="text-xs text-[#7D6660] line-through">
-                          {formatBRL(primaryKit.price)}
-                        </span>
+                        <span className="text-xs font-bold text-[#3A1D18]">no Pix ou no cartão</span>
                       </div>
                       <p className="mt-1.5 text-xs text-[#523E39] tabular-nums sm:text-[13px]">
-                        Preço no Pix {formatBRL(primaryKit.price)} · economia de {formatBRL(singlePix.discount)} na 1ª compra no Pix · ou{" "}
+                        Mesmo preço no Pix e no cartão · ou{" "}
                         {MAX_INSTALLMENTS}x de {formatBRL(singleCard.installment)} no cartão
                       </p>
                     </div>
@@ -1093,14 +1090,11 @@ function NovidasFunnelPage() {
                         {formatBRL(mixSummary.total)}
                       </span>
                       <span className="text-sm font-bold text-[#3A1D18]">
-                        no Pix (15% OFF · PRIMEIRA15)
-                      </span>
-                      <span className="text-sm text-[#7D6660] line-through">
-                        {formatBRL(mixSummary.subtotal)}
+                        no Pix ou no cartão
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-[#6E5650] tabular-nums sm:text-sm">
-                      Preço no Pix dos 3 pacotes: {formatBRL(mixSummary.subtotal)} · economia de {formatBRL(mixSummary.discount)} na 1ª compra no Pix · ou{" "}
+                      Mesmo preço no Pix e no cartão · ou{" "}
                       {MAX_INSTALLMENTS}x de {formatBRL(mixCardSummary.installment)} no cartão
                     </p>
 
@@ -1247,7 +1241,7 @@ function NovidasFunnelPage() {
                   </p>
                   <p>
                     <strong className="block font-extrabold text-[#3A1D18]">Pagamento seguro</strong>
-                    Pix com 15% OFF na 1ª compra (PRIMEIRA15) ou Cartão em até 5x
+                    Pix ou cartão em até 5x, pelo mesmo preço
                   </p>
                   <p>
                     <strong className="block font-extrabold text-[#3A1D18]">Arrependimento garantido (CDC)</strong>
@@ -1511,18 +1505,14 @@ function NovidasFunnelPage() {
                   <span>Subtotal ({drawerPixSummary.count} {drawerPixSummary.count === 1 ? "pacote" : "pacotes"})</span>
                   <span>{formatBRL(drawerPixSummary.subtotal)}</span>
                 </div>
-                <div className="flex justify-between text-[#1E7A4C]">
-                  <span>Cupom PRIMEIRA15 (15% OFF Pix)</span>
-                  <span className="font-bold">− {formatBRL(drawerPixSummary.discount)}</span>
-                </div>
                 <div className="flex items-baseline justify-between border-t border-[#F3E6DE] pt-2 text-sm">
-                  <strong className="font-extrabold text-[#3A1D18]">Total no Pix</strong>
+                  <strong className="font-extrabold text-[#3A1D18]">Total</strong>
                   <strong className="text-xl font-extrabold text-[#C21A35]">
                     {formatBRL(drawerPixSummary.total)}
                   </strong>
                 </div>
                 <p className="text-right text-[11px] text-[#6E5650]">
-                  ou {MAX_INSTALLMENTS}x de {formatBRL(drawerCardSummary.installment)} no cartão
+                  no Pix ou em {MAX_INSTALLMENTS}x de {formatBRL(drawerCardSummary.installment)} no cartão
                 </p>
               </div>
 

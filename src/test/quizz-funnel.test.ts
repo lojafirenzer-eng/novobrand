@@ -79,7 +79,7 @@ describe("Crocá /quizz consultative funnel", () => {
           expect(summary.count).toBe(3);
           expect(summary.subtotal).toBeGreaterThanOrEqual(FREE_SHIPPING_MIN);
           expect(summary.freeShipping).toBe(true);
-          expect(summary.total).toBe(91.52);
+          expect(summary.total).toBe(107.67);
         }
       }
     }
@@ -143,7 +143,7 @@ describe("Crocá /quizz consultative funnel", () => {
           const sum = summarize(items, { coupon: "PRIMEIRA15" });
           expect(sum.subtotal).toBe(107.67);
           expect(sum.freeShipping).toBe(true);
-          expect(sum.total).toBe(91.52);
+          expect(sum.total).toBe(107.67);
         }
       }
     }
