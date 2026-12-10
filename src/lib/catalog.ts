@@ -47,41 +47,9 @@ export type ProductProcessSection = {
   steps: ProductProcessStep[];
 };
 
-export type StoreReview = {
-  flavor: string;
-  text: string;
-  author: string;
-  city: string;
-};
-
-export const STORE_REVIEWS_SUMMARY = {
-  rating: "4,9",
-  ratingLabel: "4,9 / 5",
-  ordersCount: "mais de 1.280 pedidos",
-  shortCount: "1.280+ avaliações",
-  repeatRate: "98% dizem que comprariam de novo",
-} as const;
-
-export const STORE_REVIEWS: StoreReview[] = [
-  {
-    flavor: "Ao Leite & Rubi · 3 pacotes",
-    text: "“Achei que fosse só mais um bombom, mas o morango por dentro realmente estala! Chegou super bem embalado pelos Correios e o pacote de 250 g rende bastante.”",
-    author: "Camila Ferreira",
-    city: "Campinas, SP",
-  },
-  {
-    flavor: "Limão Siciliano · 2 pacotes",
-    text: "“O azedinho do morango com o chocolate de limão siciliano não fica enjoativo. Paguei no Pix com o desconto automático e recebi o código de rastreio no dia seguinte.”",
-    author: "Rafael Nogueira",
-    city: "Belo Horizonte, MG",
-  },
-  {
-    flavor: "Preto Zero & 70% Cacau · 3 pacotes",
-    text: "“Finalmente um doce zero açúcar que não tem gosto artificial. Comprei 3 pacotes para dividir no trabalho e acabou antes do fim da semana.”",
-    author: "Juliana Prado",
-    city: "Curitiba, PR",
-  },
-];
+// Avaliações verificadas serão publicadas apenas quando houver registros reais por produto.
+// Os pilares factuais da marca vivem em src/lib/company.ts (BRAND_TRANSPARENCY_PILLARS).
+export { BRAND_TRANSPARENCY_PILLARS } from "@/lib/company";
 
 export type CatalogProductRecord = {
   // 18 campos comerciais e cadastrais obrigatórios
@@ -102,7 +70,8 @@ export type CatalogProductRecord = {
   shelfLife: string | null;
   storage: string | null;
   stock: number;
-  publishStatus: "teste_ativo" | "rascunho" | "publicado";
+  publishStatus: "em_breve" | "teste_ativo" | "rascunho" | "publicado";
+  availableForSale: boolean;
 
   // Transparência comercial & editorial
   priceStatus: "temporario_teste" | "confirmado";
@@ -143,8 +112,9 @@ export const STRAWBERRY_CLASSIC = {
   image: "/croca/embalagens/linha-completa.webp?v=3",
   category: "Linha Clássica",
   weight: "250 g",
+  normalPriceLabel: "R$ 35,89",
   pixPriceLabel: "R$ 30,51",
-  oldPriceLabel: "R$ 57,08",
+  couponNote: "15% OFF na 1ª compra no Pix com PRIMEIRA15",
 } as const;
 
 export const NEW_PRODUCTS: CatalogProductRecord[] = [
@@ -198,7 +168,8 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
     shelfLife: null,
     storage: null,
     stock: 25,
-    publishStatus: "teste_ativo",
+    publishStatus: "em_breve",
+    availableForSale: false,
     priceStatus: "temporario_teste",
     weightStatus: "referencia_teste",
     headline: "Uma explosão de fruta e chocolate em cada mordida.",
@@ -354,7 +325,8 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
     shelfLife: null,
     storage: null,
     stock: 25,
-    publishStatus: "teste_ativo",
+    publishStatus: "em_breve",
+    availableForSale: false,
     priceStatus: "temporario_teste",
     weightStatus: "referencia_teste",
     preparationNote:
@@ -448,7 +420,7 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         question: "Os dados técnicos e preço já são definitivos?",
-        answer: "Este item está liberado com preço temporário apenas para teste. Ingredientes, alergênicos, tabela nutricional e especificações definitivas aguardam cadastro oficial.",
+        answer: "As vendas deste produto estão temporariamente suspensas até a confirmação oficial de ingredientes, tabela nutricional, alergênicos, peso líquido, validade e preço definitivo com o fornecedor.",
       },
       {
         question: "Posso finalizar junto com outros itens Crocá no mesmo checkout?",
@@ -512,7 +484,8 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
     shelfLife: null,
     storage: null,
     stock: 25,
-    publishStatus: "teste_ativo",
+    publishStatus: "em_breve",
+    availableForSale: false,
     priceStatus: "temporario_teste",
     weightStatus: "referencia_teste",
     headline: "Pequenos bites, grandes momentos de sabor.",
@@ -600,7 +573,7 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         question: "O preço exibido já é o valor final de lançamento?",
-        answer: "Não. O valor atual é um preço temporário para teste do fluxo de compra. Preço definitivo, ingredientes, alergênicos e informações nutricionais serão atualizados no cadastro comercial oficial.",
+        answer: "As vendas estão suspensas enquanto finalizamos a rotulagem oficial. Preço definitivo, ingredientes, alergênicos e informações nutricionais serão publicados antes da abertura dos pedidos.",
       },
       {
         question: "O cupom PRIMEIRA15 funciona neste produto?",
@@ -664,7 +637,8 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
     shelfLife: null,
     storage: null,
     stock: 25,
-    publishStatus: "teste_ativo",
+    publishStatus: "em_breve",
+    availableForSale: false,
     priceStatus: "temporario_teste",
     weightStatus: "referencia_teste",
     headline: "Crocância em dobro. Sabor que conquista.",
@@ -816,7 +790,8 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
     shelfLife: null,
     storage: null,
     stock: 25,
-    publishStatus: "teste_ativo",
+    publishStatus: "em_breve",
+    availableForSale: false,
     priceStatus: "temporario_teste",
     weightStatus: "referencia_teste",
     headline: "Uma combinação sofisticada para quem aprecia sabores marcantes.",
@@ -968,7 +943,8 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
     shelfLife: null,
     storage: null,
     stock: 25,
-    publishStatus: "teste_ativo",
+    publishStatus: "em_breve",
+    availableForSale: false,
     priceStatus: "temporario_teste",
     weightStatus: "referencia_teste",
     headline: "Várias frutas. Uma experiência surpreendentemente crocante.",
@@ -1121,7 +1097,8 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
     shelfLife: null,
     storage: null,
     stock: 25,
-    publishStatus: "teste_ativo",
+    publishStatus: "em_breve",
+    availableForSale: false,
     priceStatus: "temporario_teste",
     weightStatus: "referencia_teste",
     headline: "O sabor tropical da manga em uma textura diferente.",
@@ -1273,7 +1250,8 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
     shelfLife: null,
     storage: null,
     stock: 25,
-    publishStatus: "teste_ativo",
+    publishStatus: "em_breve",
+    availableForSale: false,
     priceStatus: "temporario_teste",
     weightStatus: "referencia_teste",
     headline: "Uma combinação gourmet que surpreende.",
@@ -1366,7 +1344,7 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         question: "O preço exibido é definitivo?",
-        answer: "O valor atual é temporário apenas para teste do catálogo e do fluxo de checkout. Os dados comerciais finais serão atualizados no lançamento oficial.",
+        answer: "Este produto está em pré-lançamento com vendas suspensas até a conclusão do cadastro oficial de ingredientes, tabela nutricional, alergênicos e preço definitivo.",
       },
     ],
     ctaLabel: "DESCOBRIR DATE PISTACHIO",
@@ -1426,7 +1404,8 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
     shelfLife: null,
     storage: null,
     stock: 25,
-    publishStatus: "teste_ativo",
+    publishStatus: "em_breve",
+    availableForSale: false,
     priceStatus: "temporario_teste",
     weightStatus: "referencia_teste",
     headline: "Diferentes frutas, coberturas e combinações em uma seleção especial.",
@@ -1579,7 +1558,8 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
     shelfLife: null,
     storage: null,
     stock: 25,
-    publishStatus: "teste_ativo",
+    publishStatus: "em_breve",
+    availableForSale: false,
     priceStatus: "temporario_teste",
     weightStatus: "referencia_teste",
     headline: "Pequenos cubos, uma experiência diferente de crocância.",
@@ -1671,7 +1651,7 @@ export const NEW_PRODUCTS: CatalogProductRecord[] = [
       },
       {
         question: "Os dados técnicos e preço já são finais?",
-        answer: "Este produto está disponível com preço temporário para teste. Ingredientes, alergênicos e tabela nutricional estão pendentes de cadastro comercial definitivo.",
+        answer: "As vendas estão temporariamente suspensas enquanto concluímos a ficha técnica oficial (ingredientes, alergênicos, tabela nutricional e validade) junto ao fornecedor.",
       },
     ],
     ctaLabel: "EXPERIMENTAR YOGURT CUBES",

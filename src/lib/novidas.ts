@@ -129,8 +129,8 @@ export const NOVIDAS_Q4_OPTIONS: {
   {
     value: "mix-3",
     title: "Quero montar meu Mix Completo (3 sabores)",
-    subtitle: "Mais vantajoso · Desbloqueia Frete Grátis acima de R$ 97",
-    highlight: "Mais escolhido",
+    subtitle: "3 sabores (750 g) para comparar texturas · Correios Grátis em qualquer pedido",
+    highlight: "Mix 3 sabores",
   },
   {
     value: "single-1",
@@ -141,8 +141,8 @@ export const NOVIDAS_Q4_OPTIONS: {
 
 export const NOVIDAS_ANALYSIS_STEPS = [
   "Analisando suas preferências de cacau e contraste...",
-  "Selecionando entre os 7 sabores artesanais da Crocá...",
-  "Verificando disponibilidade de envio e condição de Frete Grátis...",
+  "Selecionando entre os 7 sabores oficiais da Crocá...",
+  "Verificando envio com Correios Grátis para todo o Brasil...",
 ] as const;
 
 export const NOVIDAS_LYOPHILIZATION_PILLARS = [
@@ -163,7 +163,7 @@ export const NOVIDAS_LYOPHILIZATION_PILLARS = [
   {
     step: "03",
     title: "Banhado no chocolate e selado",
-    description: "Cada morango recebe camadas cremosas de chocolate e vai para o pacote de 250 g com validade de 24 meses.",
+    description: "Cada morango recebe camadas cremosas de chocolate e vai para o pacote selado de 250 g com lote, ingredientes e validade impressos no rótulo.",
     videoSrc: "/croca/video/processo-pacote.mp4",
     poster: "/croca/video/processo-pacote-poster.webp",
   },
@@ -220,7 +220,7 @@ export function computeNovidasResult(answers: NovidasAnswers): NovidasResult {
 
   const momentPhrase =
     moment === "ritual"
-      ? "Perfeito para o seu ritual diário com café ou depois do almoço — fica no armário por até 24 meses."
+      ? "Perfeito para o seu ritual diário com café ou depois do almoço — guardado em local fresco e seco conforme a validade impressa no rótulo."
       : moment === "serie"
         ? "Ideal para abrir no sofá durante o filme ou série: o pacote de 250 g rende bastante e não derrete na mão."
         : moment === "presentear"

@@ -1,5 +1,5 @@
 // Crocá cart drawer (built for the original store): replaces the original store's cart (which depended on a checkout that no longer exists).
-import { KITS, PRODUCT_NAME, findKit, addItem, setQty, summarize, formatBRL, normalizeCoupon, isValidCep, COUPONS, FREE_SHIPPING_MIN } from "./cart-core.js";
+import { KITS, PRODUCT_NAME, findKit, isSellableKit, addItem, setQty, summarize, formatBRL, normalizeCoupon, isValidCep, COUPONS } from "./cart-core.js";
 
 const STORAGE_KEY = "ps-cart-v1";
 const PIX_TTL_MS = 60 * 60 * 1000;
@@ -12,7 +12,9 @@ const load = () => {
   try {
     const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     const pix = s.pix && s.pix.pix && Date.now() - (s.pix.createdAt || 0) < PIX_TTL_MS ? s.pix : null;
-    return { items: Array.isArray(s.items) ? s.items : [], coupon: s.coupon === "" ? "" : normalizeCoupon(s.coupon) || "PRIMEIRA15", cep: s.cep || "", pix };
+    const rawItems = Array.isArray(s.items) ? s.items : [];
+    const items = rawItems.filter((it) => it && isSellableKit(it.id));
+    return { items, coupon: s.coupon === "" ? "" : normalizeCoupon(s.coupon) || "PRIMEIRA15", cep: s.cep || "", pix };
   } catch {
     return { items: [], coupon: "PRIMEIRA15", cep: "", pix: null };
   }
@@ -141,7 +143,6 @@ function render() {
       </div>
       <div class="psc-item-side">
         <button type="button" class="psc-remove" data-psc="remove" data-id="${kit.id}" aria-label="Remover item">${ICON.x}</button>
-        <span class="psc-old">${formatBRL(kit.oldPrice * qty)}</span>
         <span class="psc-price">${formatBRL(kit.price * qty)}</span>
       </div>
     </div>`).join("");
@@ -380,7 +381,7 @@ function init() {
   window.__crocaCart = {
     add(kitId, qty = 1, shouldOpen = true) {
       const kit = findKit(kitId);
-      if (!kit) return false;
+      if (!kit || !isSellableKit(kit)) return false;
       const safeQty = Math.max(1, Math.min(20, Number(qty) || 1));
       state = load();
       state.items = addItem(state.items, kit.id, safeQty);

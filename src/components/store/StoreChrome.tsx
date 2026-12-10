@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { addItem, loadCart, saveCart, summarize } from "@/lib/cart";
+import { COMPANY_INFO } from "@/lib/company";
 
 declare global {
   interface Window {
@@ -119,7 +120,7 @@ export function StoreChrome({
                 <strong className="font-bold text-white">Correios Grátis</strong> para todo o Brasil
               </span>
               <span>
-                <strong className="font-bold text-white">15% OFF no Pix</strong> automático com <strong className="font-bold text-white">PRIMEIRA15</strong>
+                1ª compra no Pix: <strong className="font-bold text-white">15% OFF</strong> com <strong className="font-bold text-white">PRIMEIRA15</strong>
               </span>
               <span>
                 Cartão em até <strong className="font-bold text-white">5x</strong> · Despacho em <strong className="font-bold text-white">24 h úteis</strong>
@@ -156,8 +157,8 @@ export function StoreChrome({
             >
               Quizz
             </Link>
-            <a href="/#avaliacoes" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#C21A35]">
-              Avaliações
+            <a href="/#transparencia" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#C21A35]">
+              Transparência
             </a>
             <a href="/rastreio" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#C21A35]">
               Rastrear pedido
@@ -208,11 +209,11 @@ export function StoreChrome({
             <Link to="/produtos" className="py-2.5 text-[#2A1512] hover:text-[#C21A35]" onClick={() => setMenuOpen(false)}>
               Todos os produtos
             </Link>
-            <Link to="/quizz" className="py-2.5 font-semibold text-[#C21A35]" onClick={() => setMenuOpen(false)}>
+            <Link to="/quizz" className="py-2.5 text-[#2A1512] hover:text-[#C21A35]" onClick={() => setMenuOpen(false)}>
               Quizz de sabor
             </Link>
-            <a href="/#avaliacoes" className="py-2.5 text-[#2A1512] hover:text-[#C21A35]" onClick={() => setMenuOpen(false)}>
-              Avaliações
+            <a href="/#transparencia" className="py-2.5 text-[#2A1512] hover:text-[#C21A35]" onClick={() => setMenuOpen(false)}>
+              Transparência
             </a>
             <a href="/rastreio" className="py-2.5 text-[#2A1512] hover:text-[#C21A35]" onClick={() => setMenuOpen(false)}>
               Rastrear pedido
@@ -225,20 +226,67 @@ export function StoreChrome({
         {children}
       </main>
 
-      {/* Rodapé idêntico à loja atual */}
+      {/* Rodapé Crocá com identificação completa da empresa */}
       <footer className="bg-[#3A1D18] text-[#FFF8F1]/85">
         <div className="mx-auto max-w-[1160px] px-4 py-12 sm:px-6 md:py-14">
-          <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.25fr_1.1fr_1.15fr_0.9fr]">
             <div>
               <img src="/croca/logo-white.svg" alt="Crocá" width="120" height="34" className="h-[34px] w-auto" />
               <p className="mt-4 max-w-xs text-sm leading-relaxed text-[#FFF8F1]/75">
-                Morango liofilizado crocante, frutas com chocolate, nuts e seleções especiais da linha Crocá.
+                Morango liofilizado crocante coberto com chocolate em 7 sabores oficiais (250 g) e linha em pré-lançamento.
               </p>
+              <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold text-[#FFF8F1]/90">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1">
+                  Compra segura · SSL
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1">
+                  Correios Grátis
+                </span>
+              </div>
             </div>
 
             <div>
-              <h4 className="text-sm font-bold tracking-wide text-white">Loja</h4>
-              <ul className="mt-3.5 space-y-2.5 text-sm">
+              <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-white">Fale conosco</h4>
+              <ul className="mt-3.5 space-y-2 text-sm text-[#FFF8F1]/80">
+                <li>
+                  <span className="text-[#FFF8F1]/60">Vendas:</span>{" "}
+                  <a href={COMPANY_INFO.salesPhoneHref} className="font-medium text-white hover:underline">
+                    {COMPANY_INFO.salesPhone}
+                  </a>
+                </li>
+                <li>
+                  <span className="text-[#FFF8F1]/60">Telefone:</span>{" "}
+                  <a href={COMPANY_INFO.landlinePhoneHref} className="font-medium text-white hover:underline">
+                    {COMPANY_INFO.landlinePhone}
+                  </a>
+                </li>
+                <li>
+                  <span className="text-[#FFF8F1]/60">E-mail:</span>{" "}
+                  <a href={`mailto:${COMPANY_INFO.supportEmail}`} className="underline hover:text-white">
+                    {COMPANY_INFO.supportEmail}
+                  </a>
+                </li>
+                <li>
+                  <a href={`mailto:${COMPANY_INFO.adminEmail}`} className="underline hover:text-white">
+                    {COMPANY_INFO.adminEmail}
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-white">Endereço</h4>
+              <div className="mt-3.5 space-y-1.5 text-sm leading-relaxed text-[#FFF8F1]/80">
+                <p className="font-semibold text-white">{COMPANY_INFO.distributionLabel}</p>
+                <p>{COMPANY_INFO.districtLabel}</p>
+                <p>{COMPANY_INFO.streetAddress}</p>
+                <p className="pt-1 text-xs font-medium text-[#FFF8F1]/65">{COMPANY_INFO.physicalStoreNote}</p>
+              </div>
+            </div>
+
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-white">Loja &amp; Políticas</h4>
+              <ul className="mt-3.5 space-y-2 text-sm">
                 <li>
                   <a href="/#comprar" className="transition-colors hover:text-white">
                     Sabores de Morango
@@ -255,11 +303,6 @@ export function StoreChrome({
                   </Link>
                 </li>
                 <li>
-                  <a href="/#avaliacoes" className="transition-colors hover:text-white">
-                    Avaliações
-                  </a>
-                </li>
-                <li>
                   <a href="/perguntas-frequentes" className="transition-colors hover:text-white">
                     Perguntas frequentes
                   </a>
@@ -269,22 +312,6 @@ export function StoreChrome({
                     Rastrear pedido
                   </a>
                 </li>
-                <li>
-                  <a href="/seja-um-revendedor" className="transition-colors hover:text-white">
-                    Seja um revendedor
-                  </a>
-                </li>
-                <li>
-                  <a href="/seja-uma-influencer" className="transition-colors hover:text-white">
-                    Seja uma influencer
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="text-sm font-bold tracking-wide text-white">Informações</h4>
-              <ul className="mt-3.5 space-y-2.5 text-sm">
                 <li>
                   <a href="/garantia" className="transition-colors hover:text-white">
                     Trocas e devoluções
@@ -300,18 +327,37 @@ export function StoreChrome({
                     Política de privacidade
                   </a>
                 </li>
-                <li>
-                  <a href="/entrar" className="transition-colors hover:text-white">
-                    Minha conta
-                  </a>
-                </li>
               </ul>
             </div>
           </div>
 
-          <div className="mt-10 flex flex-col gap-2 border-t border-white/15 pt-6 text-xs text-[#FFF8F1]/65 sm:flex-row sm:items-center sm:justify-between">
-            <span>© 2026 Crocá. Todos os direitos reservados.</span>
-            <span>Pagamento seguro via Pix e Cartão em até 5x · Correios Grátis</span>
+          <div className="mt-10 grid gap-6 border-t border-white/15 pt-7 text-xs text-[#FFF8F1]/80 md:grid-cols-2">
+            <div>
+              <p className="font-bold uppercase tracking-[0.12em] text-white">Pague com</p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <span className="rounded-md border border-white/15 bg-white/10 px-2.5 py-1 font-semibold text-white">
+                  Pix · Com desconto no pedido
+                </span>
+                <span className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1">
+                  Cartão de crédito: {COMPANY_INFO.paymentBrands.join(" · ")}
+                </span>
+              </div>
+            </div>
+            <div className="md:text-right">
+              <p className="font-bold uppercase tracking-[0.12em] text-white">Compra segura</p>
+              <p className="mt-2 text-[#FFF8F1]/75">
+                Site protegido com certificado SSL · Correios Grátis para todo o Brasil
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-7 flex flex-col gap-2 border-t border-white/15 pt-6 text-xs text-[#FFF8F1]/65 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              © 2026 {COMPANY_INFO.brandName} | {COMPANY_INFO.legalName} - {COMPANY_INFO.cnpjFormatted} | Todos os direitos reservados
+            </span>
+            <a href="/politica-de-privacidade" className="underline hover:text-white">
+              Preferências de cookies e privacidade
+            </a>
           </div>
         </div>
       </footer>

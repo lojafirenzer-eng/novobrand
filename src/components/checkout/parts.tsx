@@ -1,4 +1,5 @@
 import { Check, Pencil, ShieldCheckSolid } from "@/components/checkout/icons";
+import { COMPANY_INFO } from "@/lib/company";
 import type { ReactNode } from "react";
 
 export function PixIcon({ className = "size-5" }: { className?: string }) {
@@ -38,14 +39,37 @@ export function CheckoutHeader() {
 export function CheckoutFooter() {
   return (
     <footer className="mt-8 border-t border-border bg-surface sm:mt-12">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-2.5 px-4 py-5 text-center text-xs text-muted-foreground sm:gap-3 sm:py-6 sm:text-sm md:flex-row md:justify-between md:text-left">
-        <div className="flex items-center gap-2">
-          <span>Seus dados estão protegidos e são usados só para entregar o seu pedido.</span>
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-5 text-center text-xs text-muted-foreground sm:py-6 md:flex-row md:justify-between md:text-left">
+        <div className="space-y-1">
+          <p className="font-medium text-foreground">
+            {COMPANY_INFO.legalName} — {COMPANY_INFO.cnpjFormatted}
+          </p>
+          <p>
+            {COMPANY_INFO.distributionLabel} ({COMPANY_INFO.districtLabel}): {COMPANY_INFO.streetAddress} · {COMPANY_INFO.physicalStoreNote}
+          </p>
+          <p>
+            Vendas:{" "}
+            <a className="underline hover:text-primary" href={COMPANY_INFO.salesPhoneHref}>
+              {COMPANY_INFO.salesPhone}
+            </a>{" "}
+            · Tel:{" "}
+            <a className="underline hover:text-primary" href={COMPANY_INFO.landlinePhoneHref}>
+              {COMPANY_INFO.landlinePhone}
+            </a>{" "}
+            · E-mail:{" "}
+            <a className="underline hover:text-primary" href={`mailto:${COMPANY_INFO.supportEmail}`}>
+              {COMPANY_INFO.supportEmail}
+            </a>{" "}
+            /{" "}
+            <a className="underline hover:text-primary" href={`mailto:${COMPANY_INFO.adminEmail}`}>
+              {COMPANY_INFO.adminEmail}
+            </a>
+          </p>
         </div>
-        <nav className="flex gap-4 font-medium">
+        <nav className="flex flex-wrap justify-center gap-4 font-medium">
           <a className="hover:text-primary" href="/termos-e-condicoes">Termos</a>
           <a className="hover:text-primary" href="/politica-de-privacidade">Privacidade</a>
-          <a className="hover:text-primary" href="/garantia">Garantia</a>
+          <a className="hover:text-primary" href="/garantia">Trocas e devoluções</a>
         </nav>
       </div>
     </footer>

@@ -17,23 +17,74 @@ export const KITS = [
   { id: "croca-zero-branco", option: "Branco Zero Açúcar & Vegano", title: "Branco Zero Açúcar & Vegano", packs: 1, dose: "250 g", price: 35.89, oldPrice: 66.6, image: IMG + "zero-branco.webp" },
 ];
 
+const round2 = (n) => Math.round(n * 100) / 100;
+
+// Kits: desconto progressivo pelo número de pacotes (250 g por pacote).
+export const PACK_DISCOUNT = { 2: 0.05, 3: 0.1, 5: 0.15, 7: 0.2 };
+const FLAVOR_BY_SLUG = Object.fromEntries(KITS.map((k) => [k.id.replace("croca-", ""), k]));
+export const FLAVOR_SLUGS = Object.keys(FLAVOR_BY_SLUG);
+
+function makeBundle(id, title, slugs, image) {
+  const flavors = slugs.map((s) => FLAVOR_BY_SLUG[s]);
+  if (flavors.some((f) => !f) || !PACK_DISCOUNT[slugs.length]) return null;
+  const sum = flavors.reduce((t, f) => t + f.price, 0);
+  return {
+    id,
+    option: title,
+    title,
+    packs: slugs.length,
+    dose: `${slugs.length} × 250 g`,
+    price: round2(sum * (1 - PACK_DISCOUNT[slugs.length])),
+    oldPrice: round2(flavors.reduce((t, f) => t + f.oldPrice, 0)),
+    image,
+    flavors: slugs,
+    bundle: true,
+  };
+}
+
+export const BUNDLES = [
+  makeBundle("kit-dupla-classica", "Dupla Clássica", ["leite", "branco"], IMG + "leite.webp"),
+  makeBundle("kit-dupla-frutada", "Dupla Frutada", ["rubi", "limao"], IMG + "rubi.webp"),
+  makeBundle("kit-trio-favoritos", "Trio Favoritos", ["leite", "branco", "rubi"], IMG + "mix-3-sabores.webp"),
+  makeBundle("kit-trio-zero", "Trio Intenso & Zero", ["70", "zero-preto", "zero-branco"], IMG + "70-cacau.webp"),
+  makeBundle("kit-presente", "Kit Presente", ["rubi", "branco", "limao"], IMG + "pov-sabores.webp"),
+  makeBundle("kit-degustacao", "Degustação 7 sabores", FLAVOR_SLUGS, IMG + "linha-completa.webp"),
+];
+
+// "Leve 3" / "Leve 5": o cliente escolhe os sabores. Id = "leve3:leite.branco.rubi".
+export const FREE_CHOICE_SIZES = [3, 5];
+export function freeChoiceId(size, slugs) {
+  return `leve${size}:${slugs.join(".")}`;
+}
+function parseFreeChoice(id) {
+  const m = /^leve(3|5):([a-z0-9.-]+)$/.exec(String(id || ""));
+  if (!m) return null;
+  const size = Number(m[1]);
+  const slugs = m[2].split(".");
+  if (slugs.length !== size || slugs.some((s) => !FLAVOR_BY_SLUG[s])) return null;
+  const counts = slugs.reduce((acc, s) => acc.set(s, (acc.get(s) || 0) + 1), new Map());
+  const names = [...counts].map(([s, n]) => (n > 1 ? `${n}× ` : "") + FLAVOR_BY_SLUG[s].title).join(", ");
+  const image = size === 3 ? IMG + "mix-3-sabores.webp" : IMG + "linha-completa.webp";
+  return makeBundle(id, `Leve ${size} · ${names}`, slugs, image);
+}
+
 // Order bump offered on the checkout payment step (one per order): mais um pacote Rubi, pelo mesmo preço do site.
 export const BUMP = { id: "bump-1", option: "Oferta", title: "+1 pacote Rubi", packs: 1, dose: "250 g", price: 35.89, oldPrice: 62.37, image: IMG + "rubi.webp" };
 
-// Expansão do catálogo: 10 novos produtos individuais com preço temporário apenas para teste
-// (dados comerciais e técnicos pendentes de cadastro oficial; nunca copia R$ 35,89 do morango como definitivo).
+// Expansão do catálogo: 10 novos produtos em pré-lançamento (vendas suspensas até validação oficial
+// de ingredientes, tabela nutricional, alergênicos, peso líquido, validade e preço definitivo).
 const PROD_IMG = "/croca/produtos/";
 export const CATALOG_PRODUCTS = [
-  { id: "croca-raspberry-white", slug: "raspberry-white", option: "Raspberry White", title: "Raspberry White", packs: 1, dose: "250 g (teste)", price: 42.9, oldPrice: 64.9, image: PROD_IMG + "raspberry-white.webp", isTemporaryTestPrice: true },
-  { id: "croca-grape-noir", slug: "grape-noir", option: "Grape Noir", title: "Grape Noir", packs: 1, dose: "250 g (teste)", price: 42.9, oldPrice: 64.9, image: PROD_IMG + "grape-noir.webp", isTemporaryTestPrice: true },
-  { id: "croca-banana-bites", slug: "banana-bites", option: "Banana Bites", title: "Banana Bites", packs: 1, dose: "250 g (teste)", price: 38.9, oldPrice: 58.9, image: PROD_IMG + "banana-bites.webp", isTemporaryTestPrice: true },
-  { id: "croca-almond-crunch", slug: "almond-crunch", option: "Almond Crunch", title: "Almond Crunch", packs: 1, dose: "250 g (teste)", price: 44.9, oldPrice: 67.9, image: PROD_IMG + "almond-crunch.webp", isTemporaryTestPrice: true },
-  { id: "croca-pistachio-dark", slug: "pistachio-dark", option: "Pistachio Dark", title: "Pistachio Dark", packs: 1, dose: "250 g (teste)", price: 49.9, oldPrice: 74.9, image: PROD_IMG + "pistachio-dark.webp", isTemporaryTestPrice: true },
-  { id: "croca-fruit-mix", slug: "fruit-mix", option: "Fruit Mix", title: "Fruit Mix", packs: 1, dose: "250 g (teste)", price: 39.9, oldPrice: 59.9, image: PROD_IMG + "fruit-mix.webp", isTemporaryTestPrice: true },
-  { id: "croca-mango-crisps", slug: "mango-crisps", option: "Mango Crisps", title: "Mango Crisps", packs: 1, dose: "250 g (teste)", price: 39.9, oldPrice: 59.9, image: PROD_IMG + "mango-crisps.webp", isTemporaryTestPrice: true },
-  { id: "croca-date-pistachio", slug: "date-pistachio", option: "Date Pistachio", title: "Date Pistachio", packs: 1, dose: "250 g (teste)", price: 48.9, oldPrice: 72.9, image: PROD_IMG + "date-pistachio.webp", isTemporaryTestPrice: true },
-  { id: "croca-fruit-selection", slug: "fruit-selection", option: "Fruit Selection", title: "Fruit Selection", packs: 1, dose: "250 g (teste)", price: 46.9, oldPrice: 69.9, image: PROD_IMG + "fruit-selection.webp", isTemporaryTestPrice: true },
-  { id: "croca-yogurt-cubes", slug: "yogurt-cubes", option: "Yogurt Cubes", title: "Yogurt Cubes", packs: 1, dose: "250 g (teste)", price: 41.9, oldPrice: 62.9, image: PROD_IMG + "yogurt-cubes.webp", isTemporaryTestPrice: true },
+  { id: "croca-raspberry-white", slug: "raspberry-white", option: "Raspberry White", title: "Raspberry White", packs: 1, dose: "A confirmar", price: 42.9, oldPrice: 64.9, image: PROD_IMG + "raspberry-white.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-grape-noir", slug: "grape-noir", option: "Grape Noir", title: "Grape Noir", packs: 1, dose: "A confirmar", price: 42.9, oldPrice: 64.9, image: PROD_IMG + "grape-noir.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-banana-bites", slug: "banana-bites", option: "Banana Bites", title: "Banana Bites", packs: 1, dose: "A confirmar", price: 38.9, oldPrice: 58.9, image: PROD_IMG + "banana-bites.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-almond-crunch", slug: "almond-crunch", option: "Almond Crunch", title: "Almond Crunch", packs: 1, dose: "A confirmar", price: 44.9, oldPrice: 67.9, image: PROD_IMG + "almond-crunch.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-pistachio-dark", slug: "pistachio-dark", option: "Pistachio Dark", title: "Pistachio Dark", packs: 1, dose: "A confirmar", price: 49.9, oldPrice: 74.9, image: PROD_IMG + "pistachio-dark.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-fruit-mix", slug: "fruit-mix", option: "Fruit Mix", title: "Fruit Mix", packs: 1, dose: "A confirmar", price: 39.9, oldPrice: 59.9, image: PROD_IMG + "fruit-mix.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-mango-crisps", slug: "mango-crisps", option: "Mango Crisps", title: "Mango Crisps", packs: 1, dose: "A confirmar", price: 39.9, oldPrice: 59.9, image: PROD_IMG + "mango-crisps.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-date-pistachio", slug: "date-pistachio", option: "Date Pistachio", title: "Date Pistachio", packs: 1, dose: "A confirmar", price: 48.9, oldPrice: 72.9, image: PROD_IMG + "date-pistachio.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-fruit-selection", slug: "fruit-selection", option: "Fruit Selection", title: "Fruit Selection", packs: 1, dose: "A confirmar", price: 46.9, oldPrice: 69.9, image: PROD_IMG + "fruit-selection.webp", isTemporaryTestPrice: true, availableForSale: false },
+  { id: "croca-yogurt-cubes", slug: "yogurt-cubes", option: "Yogurt Cubes", title: "Yogurt Cubes", packs: 1, dose: "A confirmar", price: 41.9, oldPrice: 62.9, image: PROD_IMG + "yogurt-cubes.webp", isTemporaryTestPrice: true, availableForSale: false },
 ];
 
 export function findKit(idOrOption) {
@@ -41,14 +92,21 @@ export function findKit(idOrOption) {
   const key = String(idOrOption || "").toLowerCase();
   return (
     KITS.find((k) => k.id === idOrOption || k.option.toLowerCase() === key) ||
+    BUNDLES.find((b) => b.id === idOrOption || b.option.toLowerCase() === key) ||
     CATALOG_PRODUCTS.find((p) => p.id === idOrOption || p.slug === key || p.option.toLowerCase() === key) ||
+    parseFreeChoice(idOrOption) ||
     null
   );
 }
 
+export function isSellableKit(idOrKit) {
+  const kit = typeof idOrKit === "string" ? findKit(idOrKit) : idOrKit;
+  return Boolean(kit) && kit.availableForSale !== false;
+}
+
 export function addItem(items, kitId, qty = 1) {
   const kit = findKit(kitId);
-  if (!kit) return items;
+  if (!kit || kit.availableForSale === false) return items;
   const existing = items.find((i) => i.id === kit.id);
   if (existing) return items.map((i) => (i.id === kit.id ? { ...i, qty: i.qty + qty } : i));
   return [...items, { id: kit.id, qty }];
@@ -67,8 +125,6 @@ export function normalizeCoupon(code) {
 export function isValidCep(cep) {
   return /^\d{8}$/.test(String(cep || "").replace(/\D/g, ""));
 }
-
-const round2 = (n) => Math.round(n * 100) / 100;
 
 export const DISPATCH_ORIGIN = "São Paulo - SP";
 
@@ -121,7 +177,7 @@ export function summarize(items, { coupon = null, cep = null, method = "pix", sh
   const subtotal = isCard ? oldSubtotal : promoSubtotal;
   const rate = !isCard && coupon && COUPONS[coupon] ? COUPONS[coupon] : 0;
   const discount = round2(subtotal * rate);
-  const hasFreeKit = false; // Crocá: frete grátis só pelo valor (R$97)
+  const hasFreeKit = lines.some((l) => l.kit.bundle && l.kit.packs >= 3); // kits de 3+ pacotes: frete grátis
   const freeShipping = count > 0 && (hasFreeKit || promoSubtotal >= FREE_SHIPPING_MIN);
   const remainingForFree = freeShipping ? 0 : round2(Math.max(0, FREE_SHIPPING_MIN - promoSubtotal));
   const progress = freeShipping ? 1 : Math.min(1, promoSubtotal / FREE_SHIPPING_MIN);

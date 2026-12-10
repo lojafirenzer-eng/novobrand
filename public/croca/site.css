@@ -239,13 +239,18 @@ p { margin: 0 0 var(--sp-4); }
 
 /* Footer */
 .footer { background: var(--color-primary); color: #e9d6cf; padding: var(--sp-7) 0 var(--sp-5); font-size: var(--fs-sm); }
-.footer__grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 32px; }
+.footer__grid { display: grid; grid-template-columns: 1.2fr 1.1fr 1.15fr .95fr; gap: 28px; }
 .footer img { height: 34px; width: auto; margin-bottom: 12px; }
-.footer h4 { color: #fff; font: 700 .8rem/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; margin: 0 0 14px; }
+.footer h4 { color: #fff; font: 700 .78rem/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; margin: 0 0 14px; }
 .footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .footer a { text-decoration: none; }
 .footer a:hover { color: #fff; text-decoration: underline; }
-.footer__bottom { border-top: 1px solid rgba(255, 255, 255, .12); margin-top: var(--sp-6); padding-top: var(--sp-4); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: #b99d94; font-size: var(--fs-xs); }
+.footer__meta { margin: 0; display: grid; gap: 6px; line-height: 1.5; color: #e9d6cf; }
+.footer__note { font-size: var(--fs-xs); color: #cbb2a8; margin-top: 4px; }
+.footer__paybar { border-top: 1px solid rgba(255, 255, 255, .12); margin-top: var(--sp-6); padding-top: var(--sp-4); display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+.footer__badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.footer__badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .07); color: #fff; font-size: var(--fs-xs); font-weight: 600; }
+.footer__bottom { border-top: 1px solid rgba(255, 255, 255, .12); margin-top: var(--sp-4); padding-top: var(--sp-4); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: #b99d94; font-size: var(--fs-xs); }
 
 /* Sticky mobile buy bar (always visible on mobile, compact within 15% sticky cap) */
 .buybar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: none; align-items: center; gap: 12px; padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); background: rgba(255, 250, 246, .96); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); border-top: 1px solid var(--color-line); box-shadow: 0 -4px 18px rgba(58, 29, 24, .08); transform: translateY(110%); transition: transform .2s ease; }
@@ -332,8 +337,8 @@ p { margin: 0 0 var(--sp-4); }
   .crec .burst { width: 28px; height: 24px; right: -26px; top: -12px; }
   .final .btn { width: 100%; max-width: 320px; }
   .footer { padding: 40px 0 28px; }
-  .footer__grid { grid-template-columns: 1fr 1fr; gap: 24px 16px; }
-  .footer__grid > :first-child { grid-column: 1 / -1; }
+  .footer__grid { grid-template-columns: 1fr; gap: 24px; }
+  .footer__grid > :first-child { grid-column: auto; }
   .buybar { display: flex; transform: translateY(0); }
   body.has-buybar { padding-bottom: 76px; }
   .section { padding: 44px 0; }
@@ -506,3 +511,17 @@ p { margin: 0 0 var(--sp-4); }
 .flavor img { background: #fff; }
 .gallery__main img[src*="/embalagens/"] { animation-name: kenburns-soft; }
 @keyframes kenburns-soft { from { transform: scale(1); } to { transform: scale(1.035); } }
+
+/* Kits e combinações */
+.section--cream { background: #fbf4ec; }
+.kits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: var(--sp-6); }
+.kitcard__media { position: relative; background: #fff; }
+.kitcard__media img { aspect-ratio: 1; width: 100%; object-fit: cover; }
+.kitcard__off { position: absolute; top: 12px; left: 12px; background: var(--color-primary); color: #fff; font-weight: 800; font-size: .82rem; padding: 6px 10px; border-radius: var(--radius-pill); }
+.kitcard .card__price small { display: block; font-weight: 500; font-size: .74rem; color: var(--color-muted); }
+.kitpick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 2px; }
+.kitpick label { display: flex; flex-direction: column; gap: 3px; font-size: .72rem; color: var(--color-muted); }
+.kitpick select { min-height: 38px; border: 1px solid #e6d7cb; border-radius: var(--radius-sm); background: #fff; font: inherit; font-size: .84rem; color: var(--color-text, #2b1712); padding: 0 8px; }
+@media (max-width: 1080px) { .kits { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .kits { grid-template-columns: 1fr; } }
+

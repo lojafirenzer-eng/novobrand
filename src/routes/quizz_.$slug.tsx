@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
-import { StoreChrome, ensureStoreCartAssets, openStoreCart } from "@/components/store/StoreChrome";
+import { useMemo, useRef, useState, type FormEvent } from "react";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { StoreChrome } from "@/components/store/StoreChrome";
 import { ProductImage } from "@/components/store/ProductImage";
 import { getRelatedProducts, type CatalogProductRecord } from "@/lib/catalog";
 import { getProdutoQuizMedia, processSteps, type ProdutoQuizMedia } from "@/lib/produto-quizz-media";
@@ -14,22 +14,23 @@ import {
   type ParaQuem,
   type ProdutoQuizAnswers,
 } from "@/lib/produto-quizz";
-import {
-  DISPATCH_ORIGIN,
-  FREE_SHIPPING_MIN,
-  MAX_INSTALLMENTS,
-  SHIPPING_METHODS,
-  addItem,
-  findKit,
-  formatBRL,
-  isValidCep,
-  loadCart,
-  saveCart,
-  setQty,
-  summarize,
-  type CartItem,
-  type ShippingMethodId,
-} from "@/lib/cart";
+import { findKit } from "@/lib/cart";
+
+const WAITLIST_KEY = "croca-waitlist-v1";
+
+function saveQuizWaitlist(slug: string, email: string, items: { id: string; qty: number }[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem(WAITLIST_KEY);
+    const list: { slug: string; email: string; items: { id: string; qty: number }[]; savedAt: string }[] = raw
+      ? JSON.parse(raw)
+      : [];
+    list.push({ slug, email: email.trim().toLowerCase(), items, savedAt: new Date().toISOString() });
+    window.localStorage.setItem(WAITLIST_KEY, JSON.stringify(list));
+  } catch {
+    /* ignore storage errors */
+  }
+}
 
 export const Route = createFileRoute("/quizz_/$slug")({
   loader: ({ params }) => {
@@ -43,8 +44,11 @@ export const Route = createFileRoute("/quizz_/$slug")({
     const short = product.name.replace(/^Crocá\s+/, "");
     return {
       meta: [
-        { title: `Descubra seu ${short} | Diagnóstico Crocá` },
-        { name: "description", content: `${product.shortDescription} Responda 3 perguntas e monte o seu pedido ideal de ${product.name}.` },
+        { title: `Descubra seu ${short} (Pré-lançamento) | Diagnóstico Crocá` },
+        {
+          name: "description",
+          content: `${product.shortDescription} Prévia interativa de pré-lançamento — cadastre seu interesse para o lançamento oficial.`,
+        },
         { property: "og:title", content: `Descubra seu ${short} | Crocá` },
         { property: "og:image", content: product.mainImage },
         { property: "og:type", content: "website" },
@@ -57,10 +61,19 @@ export const Route = createFileRoute("/quizz_/$slug")({
 
 type FunnelStage = "entrada" | "diagnostico" | "recomendacao" | "finalizacao";
 
-function formatCepMask(raw: string): string {
-  const digits = raw.replace(/\D/g, "").slice(0, 8);
-  if (digits.length <= 5) return digits;
-  return `${digits.slice(0, 5)}-${digits.slice(5)}`;
+type SelectionLine = { id: string; qty: number };
+
+function addSelection(items: SelectionLine[], id: string, qty = 1): SelectionLine[] {
+  const idx = items.findIndex((i) => i.id === id);
+  if (idx >= 0) {
+    return items.map((item, i) => (i === idx ? { ...item, qty: Math.min(20, item.qty + qty) } : item));
+  }
+  return [...items, { id, qty: Math.max(1, qty) }];
+}
+
+function setSelectionQty(items: SelectionLine[], id: string, qty: number): SelectionLine[] {
+  if (qty <= 0) return items.filter((i) => i.id !== id);
+  return items.map((i) => (i.id === id ? { ...i, qty: Math.min(20, qty) } : i));
 }
 
 const ARROW = (
@@ -77,7 +90,6 @@ function ProdutoQuizPage() {
 }
 
 function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; media: ProdutoQuizMedia }) {
-  const navigate = useNavigate();
   const funnelTopRef = useRef<HTMLDivElement | null>(null);
   const short = product.name.replace(/^Crocá\s+/, "");
   const choices = useMemo(() => kitChoices(product), [product]);
@@ -96,40 +108,9 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
 
   const [kitIds, setKitIds] = useState<[string, string, string]>(recommendation.kitIds);
   const [editingSlot, setEditingSlot] = useState<number | null>(null);
-  const [selectedItems, setSelectedItems] = useState<CartItem[]>([{ id: product.id, qty: 1 }]);
-  const [cep, setCep] = useState("");
-  const [cepLookup, setCepLookup] = useState<{ status: "idle" | "loading" | "ok" | "error"; city?: string; uf?: string }>({ status: "idle" });
-  const [selectedShip, setSelectedShip] = useState<ShippingMethodId>("correios-gratis");
-  const [bagAddedToast, setBagAddedToast] = useState(false);
-
-  useEffect(() => {
-    ensureStoreCartAssets();
-    const saved = loadCart();
-    if (saved.cep && isValidCep(saved.cep)) setCep(formatCepMask(saved.cep));
-  }, []);
-
-  useEffect(() => {
-    const clean = cep.replace(/\D/g, "");
-    if (!isValidCep(clean)) {
-      setCepLookup({ status: "idle" });
-      return;
-    }
-    let cancelled = false;
-    setCepLookup({ status: "loading" });
-    void fetch(`https://viacep.com.br/ws/${clean}/json/`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (cancelled) return;
-        if (!data || data.erro) return setCepLookup({ status: "error" });
-        setCepLookup({ status: "ok", city: data.localidade || "", uf: data.uf || "" });
-      })
-      .catch(() => {
-        if (!cancelled) setCepLookup({ status: "ok" });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [cep]);
+  const [selectedItems, setSelectedItems] = useState<SelectionLine[]>([{ id: product.id, qty: 1 }]);
+  const [waitlistEmail, setWaitlistEmail] = useState("");
+  const [waitlistSaved, setWaitlistSaved] = useState(false);
 
   const goStage = (next: FunnelStage) => {
     setStage(next);
@@ -145,68 +126,28 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
 
   const chooseSingle = (qty: number) => {
     setSelectedItems([{ id: product.id, qty }]);
+    setWaitlistSaved(false);
     goStage("finalizacao");
   };
 
   const chooseKit = () => {
-    let next: CartItem[] = [];
-    for (const id of kitIds) next = addItem(next, id, 1);
+    let next: SelectionLine[] = [];
+    for (const id of kitIds) next = addSelection(next, id, 1);
     setSelectedItems(next);
+    setWaitlistSaved(false);
     goStage("finalizacao");
   };
 
-  const upgradeTo3 = () => {
-    const count = summarize(selectedItems).count;
-    let next = [...selectedItems];
-    for (let i = count; i < 3; i++) next = addItem(next, kitIds[i] ?? product.id, 1);
-    setSelectedItems(next);
+  const handleWaitlistSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = waitlistEmail.trim();
+    if (!trimmed || !trimmed.includes("@")) return;
+    saveQuizWaitlist(product.slug, trimmed, selectedItems);
+    setWaitlistSaved(true);
+    setWaitlistEmail("");
   };
 
-  const commit = (mode: "checkout" | "drawer") => {
-    if (selectedItems.length === 0) return;
-    const existing = loadCart();
-    const cleanCep = cep.replace(/\D/g, "");
-    const nextCart = {
-      ...existing,
-      items: selectedItems,
-      coupon: existing.recovery ? null : "PRIMEIRA15",
-      cep: isValidCep(cleanCep) ? cleanCep : existing.cep,
-      pix: null,
-    };
-    saveCart(nextCart);
-    try {
-      sessionStorage.setItem("ps-checkout-shipping-v1", selectedShip);
-    } catch {
-      /* ignore */
-    }
-    window.dispatchEvent(new CustomEvent("croca:cart-updated", { detail: { count: summarize(nextCart.items).count } }));
-    window.__crocaCart?.sync?.();
-    if (mode === "checkout") void navigate({ to: "/checkout" });
-    else {
-      setBagAddedToast(true);
-      setTimeout(() => setBagAddedToast(false), 1800);
-      openStoreCart();
-    }
-  };
-
-  const recItems = useMemo(() => [{ id: product.id, qty: recommendation.qty }], [product.id, recommendation.qty]);
-  const recPix = useMemo(() => summarize(recItems, { coupon: "PRIMEIRA15" }), [recItems]);
-  const recCard = useMemo(() => summarize(recItems, { coupon: null, method: "card" }), [recItems]);
-  const kitItems = useMemo(() => {
-    let items: CartItem[] = [];
-    for (const id of kitIds) items = addItem(items, id, 1);
-    return items;
-  }, [kitIds]);
-  const kitPix = useMemo(() => summarize(kitItems, { coupon: "PRIMEIRA15" }), [kitItems]);
-  const kitCard = useMemo(() => summarize(kitItems, { coupon: null, method: "card" }), [kitItems]);
-  const finalPix = useMemo(
-    () => summarize(selectedItems, { coupon: "PRIMEIRA15", cep: isValidCep(cep) ? cep : null, shippingMethod: isValidCep(cep) ? selectedShip : null }),
-    [selectedItems, cep, selectedShip],
-  );
-  const finalCard = useMemo(
-    () => summarize(selectedItems, { coupon: null, method: "card", cep: isValidCep(cep) ? cep : null, shippingMethod: isValidCep(cep) ? selectedShip : null }),
-    [selectedItems, cep, selectedShip],
-  );
+  const totalCount = selectedItems.reduce((sum, item) => sum + item.qty, 0);
 
   const heroSlide = media.heroSlides[heroIdx] ?? media.heroSlides[0]!;
   const steps = processSteps(product, media);
@@ -245,7 +186,7 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
                 <span className="tabular-nums text-[#3A1D18]">Etapa {stageNum} de 4</span>
                 <span aria-hidden="true" className="hidden text-[#D8C1B6] sm:inline">·</span>
                 <span className="hidden text-[#7D6660] sm:inline">
-                  {stage === "diagnostico" ? "Diagnóstico" : stage === "recomendacao" ? "Seu pedido ideal" : "Finalização do pedido"}
+                  {stage === "diagnostico" ? "Diagnóstico" : stage === "recomendacao" ? "Seu perfil ideal" : "Lista de aviso do lançamento"}
                 </span>
               </div>
               <div className="h-1.5 w-28 overflow-hidden rounded-full bg-[#F3E6DE] sm:w-40" aria-hidden="true">
@@ -261,11 +202,11 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
             <div className="grid items-stretch gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
               <div className="flex flex-col justify-center">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#7D6660] sm:text-[13px]">
-                  <span className="font-bold text-[#C21A35]">Lançamento Crocá</span>
+                  <span className="font-bold text-[#C21A35]">Pré-lançamento Crocá</span>
                   <span aria-hidden="true">·</span>
                   <span>{product.category}</span>
                   <span aria-hidden="true">·</span>
-                  <span>Pacote 250 g</span>
+                  <span>Vendas suspensas até aprovação do rótulo</span>
                 </div>
                 <h1
                   id="pq-hero-title"
@@ -278,7 +219,7 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
                 </h1>
                 <p className="mt-4 max-w-xl text-base leading-relaxed text-[#523E39] sm:text-lg">{media.heroLead}</p>
                 <p className="mt-3 text-sm font-semibold text-[#3A1D18] sm:text-[15px]">
-                  Em 20 segundos, nosso consultor monta o pedido de {short} ideal para você.
+                  Em 20 segundos, descubra a combinação ideal de {short} e entre na lista de aviso para quando a ficha técnica oficial for liberada.
                 </p>
                 <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
                   <button
@@ -289,20 +230,19 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
                     Descobrir meu {short}
                     {ARROW}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => chooseSingle(1)}
+                  <a
+                    href="/#comprar"
                     className="inline-flex h-13 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-[#DFC9BE] bg-white px-6 text-sm font-bold text-[#3A1D18] transition-colors hover:border-[#C21A35] hover:text-[#C21A35]"
                   >
-                    Já sei o que quero · comprar
-                  </button>
+                    Comprar Morango disponível hoje
+                  </a>
                 </div>
                 <div className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[#EFDFD6] pt-5 text-xs text-[#6E5650] sm:text-[13px]">
-                  <span>15% OFF no Pix (PRIMEIRA15)</span>
+                  <span>Rotulagem oficial em validação</span>
                   <span aria-hidden="true">·</span>
-                  <span>Frete grátis acima de {formatBRL(FREE_SHIPPING_MIN)}</span>
+                  <span>Correios Grátis para todo o Brasil</span>
                   <span aria-hidden="true">·</span>
-                  <span>Despacho em 24 h úteis</span>
+                  <span>Sem cobrança nesta prévia</span>
                 </div>
               </div>
 
@@ -365,21 +305,21 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
                   </div>
                   <div>
                     <h1 id="pq-diag-title" className="text-base font-extrabold text-[#3A1D18]">Consultor Crocá</h1>
-                    <p className="text-xs text-[#6E5650]">{product.name} · 3 perguntas rápidas</p>
+                    <p className="text-xs text-[#6E5650]">{product.name} · Prévia de pré-lançamento</p>
                   </div>
                 </div>
-                <span className="text-xs font-semibold text-[#7D6660]">Atendimento guiado · Sem compromisso</span>
+                <span className="text-xs font-semibold text-[#7D6660]">3 perguntas rápidas · Sem cobrança</span>
               </div>
 
               <div className="space-y-8 p-5 sm:p-8">
                 <div className="space-y-4">
                   <div className="max-w-xl rounded-2xl rounded-tl-sm bg-[#FFF8F1] px-5 py-4 text-[15px] leading-relaxed text-[#3A1D18]">
-                    <p className="font-bold">Vamos montar o seu pedido de {short}?</p>
+                    <p className="font-bold">Vamos montar seu perfil de pré-lançamento para o {short}?</p>
                     <p className="mt-1 text-[#523E39]">
-                      Primeiro: <strong className="font-bold text-[#3A1D18]">em que momento você vai aproveitar?</strong>
+                      Primeiro: <strong className="font-bold text-[#3A1D18]">em que momento você pretende aproveitar?</strong>
                     </p>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Em que momento você vai aproveitar?">
+                  <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Em que momento você pretende aproveitar?">
                     {product.consumptionMoments.map((m, idx) => {
                       const active = answers.momento === idx;
                       return (
@@ -475,13 +415,13 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
                     </div>
                     {answers.frequencia && (
                       <div className="flex flex-col items-stretch justify-between gap-3 pt-4 sm:flex-row sm:items-center">
-                        <p className="text-xs text-[#6E5650]">Você poderá ajustar a quantidade na próxima tela.</p>
+                        <p className="text-xs text-[#6E5650]">Sem cobrança: apenas para salvar sua preferência no lançamento.</p>
                         <button
                           type="button"
                           onClick={reveal}
                           className="inline-flex h-13 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#C21A35] px-8 text-[15px] font-extrabold text-white shadow-[0_8px_22px_rgb(194_26_53_/_0.26)] transition-all hover:bg-[#A1152B]"
                         >
-                          Ver meu pedido ideal
+                          Ver meu perfil ideal
                           {ARROW}
                         </button>
                       </div>
@@ -493,11 +433,11 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
           </section>
         )}
 
-        {/* TELA 3 — RECOMENDAÇÃO */}
+        {/* TELA 3 — RECOMENDAÇÃO DE PRÉ-LANÇAMENTO */}
         {stage === "recomendacao" && (
           <section className="mx-auto max-w-[1160px] px-4 py-10 sm:px-6 md:py-14" aria-labelledby="pq-rec-title">
             <div className="mx-auto max-w-2xl text-center">
-              <p className="text-xs font-bold tracking-[0.08em] text-[#C21A35]">Seu pedido ideal</p>
+              <p className="text-xs font-bold tracking-[0.08em] text-[#C21A35]">Perfil sugerido · Pré-lançamento</p>
               <h1 id="pq-rec-title" className="mt-2 text-2xl font-extrabold leading-tight tracking-[-0.025em] text-[#3A1D18] sm:text-4xl" style={{ textWrap: "balance" }}>
                 {recommendation.headline}
               </h1>
@@ -509,9 +449,9 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#7D6660]">
                     <span className="font-bold text-[#C21A35]">
-                      Recomendado para você · {recommendation.qty} {recommendation.qty === 1 ? "pacote" : "pacotes"}
+                      Sugestão para você · {recommendation.qty} {recommendation.qty === 1 ? "pacote" : "pacotes"}
                     </span>
-                    <span>{recommendation.qty * 250} g</span>
+                    <span>Pré-lançamento</span>
                   </div>
                   <div className="mt-4 grid items-center gap-5 sm:grid-cols-[0.95fr_1.15fr]">
                     <div className="aspect-square w-full overflow-hidden rounded-2xl border border-[#EFDFD6] bg-[#FFF8F1]">
@@ -525,21 +465,16 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
                   </div>
                 </div>
                 <div className="mt-6 border-t border-[#F3E6DE] pt-5">
-                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 tabular-nums">
-                    <span className="text-3xl font-extrabold text-[#C21A35]">{formatBRL(recPix.total)}</span>
-                    <span className="text-xs font-bold text-[#3A1D18]">no Pix com PRIMEIRA15</span>
-                    <span className="text-xs text-[#7D6660] line-through">{formatBRL(recCard.subtotal)}</span>
-                  </div>
-                  <p className="mt-1 text-xs text-[#6E5650] tabular-nums">
-                    ou {MAX_INSTALLMENTS}x de {formatBRL(recCard.installment)} no cartão
-                    {recPix.freeShipping ? " · Frete grátis liberado" : ""}
+                  <p className="text-xs font-bold text-[#3A1D18]">Vendas suspensas até conclusão da ficha técnica oficial</p>
+                  <p className="mt-1 text-xs text-[#6E5650]">
+                    Preço, peso líquido definitivo, ingredientes e alergênicos serão divulgados na abertura das vendas.
                   </p>
                   <button
                     type="button"
                     onClick={() => chooseSingle(recommendation.qty)}
                     className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full border-2 border-[#3A1D18] bg-white px-6 text-sm font-extrabold text-[#3A1D18] transition-colors hover:bg-[#3A1D18] hover:text-white"
                   >
-                    Minha escolha · {recommendation.qty} {recommendation.qty === 1 ? "pacote" : "pacotes"} de {short}
+                    Salvar interesse · {recommendation.qty} {recommendation.qty === 1 ? "pacote" : "pacotes"} de {short}
                   </button>
                 </div>
               </article>
@@ -547,12 +482,12 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
               <article className="flex flex-col justify-between rounded-3xl border-2 border-[#C21A35] bg-[#FFF8F1] p-6 shadow-[0_12px_30px_rgb(194_26_53_/_0.1)] sm:p-7">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-extrabold text-[#C21A35]">Kit 3 pacotes</span>
-                    <span className="font-bold text-[#1E7A4C]">750 g{kitPix.freeShipping ? " · Frete Grátis liberado" : ""}</span>
+                    <span className="font-extrabold text-[#C21A35]">Combinação de 3 pacotes</span>
+                    <span className="font-bold text-[#7D6660]">Pré-lançamento · Personalizável</span>
                   </div>
                   <h2 className="mt-2.5 text-xl font-extrabold text-[#3A1D18] sm:text-2xl">{short} + uma combinação para conhecer</h2>
                   <p className="mt-1.5 text-sm leading-relaxed text-[#523E39]">
-                    Dois pacotes de {short} e um item que combina com ele. Toque em qualquer pacote para trocar.
+                    Dois pacotes de {short} e um item relacionado. Toque em qualquer pacote para personalizar sua lista de aviso.
                   </p>
                   <div className="mt-4 grid grid-cols-3 gap-2.5">
                     {kitIds.map((id, slotIdx) => {
@@ -605,21 +540,16 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
                   )}
                 </div>
                 <div className="mt-6 border-t border-[#E8D4C9] pt-5">
-                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 tabular-nums">
-                    <span className="text-3xl font-extrabold text-[#C21A35]">{formatBRL(kitPix.total)}</span>
-                    <span className="text-xs font-bold text-[#3A1D18]">no Pix (3 pacotes · 750 g)</span>
-                    <span className="text-xs text-[#7D6660] line-through">{formatBRL(kitCard.subtotal)}</span>
-                  </div>
-                  <p className="mt-1 text-xs text-[#523E39] tabular-nums">
-                    <strong className="font-bold text-[#1E7A4C]">Economize {formatBRL(Math.max(0, kitCard.subtotal - kitPix.total))}</strong> · Frete grátis acima de{" "}
-                    {formatBRL(FREE_SHIPPING_MIN)} · ou {MAX_INSTALLMENTS}x de {formatBRL(kitCard.installment)} no cartão
+                  <p className="text-xs font-bold text-[#3A1D18]">Receba o aviso com ficha técnica completa no lançamento</p>
+                  <p className="mt-1 text-xs text-[#523E39]">
+                    Correios Grátis para todo o Brasil em qualquer pedido quando as vendas forem liberadas.
                   </p>
                   <button
                     type="button"
                     onClick={chooseKit}
                     className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full bg-[#C21A35] px-6 text-sm font-extrabold text-white shadow-[0_8px_20px_rgb(194_26_53_/_0.26)] transition-colors hover:bg-[#A1152B]"
                   >
-                    Quero o kit de 3 pacotes
+                    Salvar interesse nesta combinação
                   </button>
                 </div>
               </article>
@@ -633,13 +563,13 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
           </section>
         )}
 
-        {/* TELA 4 — FINALIZAÇÃO */}
+        {/* TELA 4 — LISTA DE AVISO DO LANÇAMENTO */}
         {stage === "finalizacao" && (
           <section className="mx-auto max-w-[1160px] px-4 py-10 sm:px-6 md:py-14" aria-labelledby="pq-close-title">
             <div className="mx-auto max-w-2xl text-center">
-              <p className="text-xs font-bold tracking-[0.08em] text-[#C21A35]">Última etapa · Finalização</p>
+              <p className="text-xs font-bold tracking-[0.08em] text-[#C21A35]">Última etapa · Lista de aviso</p>
               <h1 id="pq-close-title" className="mt-2 text-2xl font-extrabold leading-tight tracking-[-0.025em] text-[#3A1D18] sm:text-4xl" style={{ textWrap: "balance" }}>
-                Seu {short} está <em className="font-['Lora',Georgia,serif] font-semibold italic text-[#C21A35]">chegando</em>!
+                Avise-me quando o <em className="font-['Lora',Georgia,serif] font-semibold italic text-[#C21A35]">{short}</em> abrir vendas
               </h1>
             </div>
 
@@ -647,50 +577,55 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
               <div className="space-y-6">
                 <div className="rounded-3xl border border-[#EFDFD6] bg-white p-5 shadow-[0_8px_24px_rgb(58_29_24_/_0.05)] sm:p-7">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F3E6DE] pb-4">
-                    <h2 className="text-lg font-extrabold text-[#3A1D18]">Seu pedido</h2>
+                    <h2 className="text-lg font-extrabold text-[#3A1D18]">Sua seleção de interesse</h2>
                     <span className="text-xs font-bold tabular-nums text-[#7D6660]">
-                      {finalPix.count} {finalPix.count === 1 ? "pacote" : "pacotes"} · {finalPix.count * 250} g
+                      {totalCount} {totalCount === 1 ? "pacote" : "pacotes"} · Pré-lançamento
                     </span>
                   </div>
-                  {finalPix.lines.length === 0 ? (
+                  {selectedItems.length === 0 ? (
                     <div className="py-8 text-center">
-                      <p className="text-sm text-[#6E5650]">Nenhum pacote selecionado ainda.</p>
+                      <p className="text-sm text-[#6E5650]">Nenhum item selecionado ainda.</p>
                       <button type="button" onClick={() => chooseSingle(1)} className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-[#C21A35] px-5 text-xs font-bold text-white">
-                        Adicionar {short}
+                        Selecionar {short}
                       </button>
                     </div>
                   ) : (
                     <ul className="divide-y divide-[#F3E6DE]">
-                      {finalPix.lines.map((line) => (
-                        <li key={line.id} className="flex items-center gap-4 py-4">
-                          <div className="size-16 shrink-0 overflow-hidden rounded-xl border border-[#EFDFD6] bg-[#FFF8F1]">
-                            <ProductImage src={line.kit.image} alt={line.kit.title} fallbackTitle={line.kit.title} width={120} height={120} className="size-full object-cover" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-extrabold text-[#3A1D18]">Crocá {line.kit.title}</p>
-                            <p className="text-xs tabular-nums text-[#7D6660]">Pacote 250 g · {formatBRL(line.kit.price)} un.</p>
-                          </div>
-                          <div className="inline-flex items-center rounded-full border border-[#E3CFC5] bg-[#FFF8F1] p-0.5">
-                            <button type="button" onClick={() => setSelectedItems((p) => setQty(p, line.id, line.qty - 1))} aria-label={`Diminuir quantidade de ${line.kit.title}`} className="inline-flex size-8 items-center justify-center rounded-full text-sm font-bold text-[#3A1D18] hover:bg-white">
-                              −
-                            </button>
-                            <span className="min-w-7 text-center text-xs font-extrabold tabular-nums text-[#3A1D18]">{line.qty}</span>
-                            <button type="button" onClick={() => setSelectedItems((p) => setQty(p, line.id, Math.min(20, line.qty + 1)))} aria-label={`Aumentar quantidade de ${line.kit.title}`} className="inline-flex size-8 items-center justify-center rounded-full text-sm font-bold text-[#3A1D18] hover:bg-white">
-                              +
-                            </button>
-                          </div>
-                        </li>
-                      ))}
+                      {selectedItems.map((line) => {
+                        const kit = findKit(line.id);
+                        const title = kit?.title ?? short;
+                        const image = kit?.image ?? product.mainImage;
+                        return (
+                          <li key={line.id} className="flex items-center gap-4 py-4">
+                            <div className="size-16 shrink-0 overflow-hidden rounded-xl border border-[#EFDFD6] bg-[#FFF8F1]">
+                              <ProductImage src={image} alt={title} fallbackTitle={title} width={120} height={120} className="size-full object-cover" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-extrabold text-[#3A1D18]">Crocá {title}</p>
+                              <p className="text-xs text-[#7D6660]">Pré-lançamento · Preço e rótulo a confirmar</p>
+                            </div>
+                            <div className="inline-flex items-center rounded-full border border-[#E3CFC5] bg-[#FFF8F1] p-0.5">
+                              <button type="button" onClick={() => setSelectedItems((p) => setSelectionQty(p, line.id, line.qty - 1))} aria-label={`Diminuir quantidade de ${title}`} className="inline-flex size-8 items-center justify-center rounded-full text-sm font-bold text-[#3A1D18] hover:bg-white">
+                                −
+                              </button>
+                              <span className="min-w-7 text-center text-xs font-extrabold tabular-nums text-[#3A1D18]">{line.qty}</span>
+                              <button type="button" onClick={() => setSelectedItems((p) => setSelectionQty(p, line.id, Math.min(20, line.qty + 1)))} aria-label={`Aumentar quantidade de ${title}`} className="inline-flex size-8 items-center justify-center rounded-full text-sm font-bold text-[#3A1D18] hover:bg-white">
+                                +
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                   <div className="mt-4 border-t border-[#F3E6DE] pt-4">
-                    <p className="text-xs font-bold text-[#6E5650]">Combina com {short}:</p>
+                    <p className="text-xs font-bold text-[#6E5650]">Adicionar outro pré-lançamento à lista:</p>
                     <div className="mt-2.5 flex flex-wrap gap-1.5">
                       {choices.map((c) => (
                         <button
                           key={c.id}
                           type="button"
-                          onClick={() => setSelectedItems((p) => addItem(p, c.id, 1))}
+                          onClick={() => setSelectedItems((p) => addSelection(p, c.id, 1))}
                           className="rounded-lg border border-[#EFDFD6] bg-[#FFF8F1] px-2.5 py-1.5 text-xs font-semibold text-[#3A1D18] transition-colors hover:border-[#C21A35] hover:text-[#C21A35]"
                         >
                           + {c.name.replace(/^Crocá\s+/, "")}
@@ -699,116 +634,75 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
                     </div>
                   </div>
                 </div>
-
-                {finalPix.count > 0 && finalPix.count < 3 && (
-                  <div className="rounded-3xl border border-[#EFDFD6] bg-[#FDEEF0] p-5 sm:p-6">
-                    <p className="text-xs font-bold text-[#C21A35]">Sugestão do consultor</p>
-                    <h3 className="mt-1 text-base font-extrabold text-[#3A1D18]">Complete 3 pacotes e aproveite o frete grátis</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-[#523E39] sm:text-sm">
-                      Com 3 pacotes (750 g) seu pedido passa de {formatBRL(FREE_SHIPPING_MIN)} e o frete fica grátis.
-                    </p>
-                    <button type="button" onClick={upgradeTo3} className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-[#3A1D18] px-5 text-xs font-extrabold text-white transition-colors hover:bg-[#C21A35]">
-                      Completar 3 pacotes
-                    </button>
-                  </div>
-                )}
               </div>
 
               <div className="rounded-3xl border border-[#EFDFD6] bg-white p-5 shadow-[0_10px_28px_rgb(58_29_24_/_0.06)] sm:p-7">
-                <label htmlFor="pq-cep" className="block text-sm font-extrabold text-[#3A1D18]">Previsão de entrega calculada pelo CEP</label>
-                <p className="mt-0.5 text-xs text-[#6E5650]">Despacho de {DISPATCH_ORIGIN} em até 24 h úteis após a confirmação.</p>
-                <input
-                  id="pq-cep"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="00000-000"
-                  value={cep}
-                  onChange={(e) => setCep(formatCepMask(e.target.value))}
-                  className="mt-3 h-11 w-full rounded-xl border border-[#DFC9BE] bg-[#FFF8F1] px-4 text-sm font-semibold tabular-nums text-[#3A1D18] outline-none transition-colors focus:border-[#C21A35] focus:bg-white"
-                />
-                {cepLookup.status === "loading" && <p className="mt-2 text-xs text-[#6E5650]">Consultando CEP…</p>}
-                {cepLookup.status === "error" && <p className="mt-2 text-xs font-semibold text-[#C21A35]">CEP não localizado. Você ainda pode confirmar o endereço no checkout.</p>}
-                {cepLookup.status === "ok" && (
-                  <div className="mt-3 space-y-2">
-                    {cepLookup.city && <p className="text-xs font-bold text-[#1E7A4C]">Entrega disponível para {cepLookup.city} - {cepLookup.uf}</p>}
-                    <div className="space-y-1.5" role="radiogroup" aria-label="Opções de envio">
-                      {SHIPPING_METHODS.map((m) => {
-                        const chosen = selectedShip === m.id;
-                        return (
-                          <button
-                            key={m.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={chosen}
-                            onClick={() => setSelectedShip(m.id as ShippingMethodId)}
-                            className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-xs transition-colors ${
-                              chosen ? "border-[#C21A35] bg-[#FDEEF0]/50" : "border-[#EFDFD6] bg-[#FFF8F1]/60 hover:border-[#C21A35]/40"
-                            }`}
-                          >
-                            <span>
-                              <strong className="block font-bold text-[#3A1D18]">{m.name}</strong>
-                              <span className="text-[#6E5650]">{m.eta}</span>
-                            </span>
-                            <strong className={`tabular-nums ${m.price === 0 ? "text-[#1E7A4C]" : "text-[#3A1D18]"}`}>{m.price === 0 ? "Grátis" : formatBRL(m.price)}</strong>
-                          </button>
-                        );
-                      })}
-                    </div>
+                <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-[#C21A35]">
+                  Vendas suspensas até confirmação do rótulo oficial
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-[#523E39]">
+                  Não abrimos cobrança para alimentos sem ingredientes, tabela nutricional, alergênicos e validade definitivos. Deixe seu e-mail para ser avisado em primeira mão quando o {product.name} for lançado.
+                </p>
+
+                {waitlistSaved ? (
+                  <div className="mt-5 rounded-2xl border border-[#CBE4D6] bg-[#F2FAF5] p-5 text-sm text-[#1E7A4C]" role="status">
+                    <strong className="block font-extrabold">Preferência salva na lista de aviso!</strong>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#2A5A3E]">
+                      Assim que a ficha técnica oficial do {product.name} for aprovada e as vendas abrirem, enviaremos um aviso para você.
+                    </p>
                   </div>
+                ) : (
+                  <form onSubmit={handleWaitlistSubmit} className="mt-5 space-y-3">
+                    <label htmlFor="pq-waitlist-email" className="block text-sm font-extrabold text-[#3A1D18]">
+                      Seu melhor e-mail
+                    </label>
+                    <input
+                      id="pq-waitlist-email"
+                      type="email"
+                      required
+                      placeholder="seu@email.com.br"
+                      value={waitlistEmail}
+                      onChange={(e) => setWaitlistEmail(e.target.value)}
+                      className="h-12 w-full rounded-xl border border-[#DFC9BE] bg-[#FFF8F1] px-4 text-sm font-medium text-[#3A1D18] outline-none transition-colors focus:border-[#C21A35] focus:bg-white"
+                    />
+                    <button
+                      type="submit"
+                      disabled={selectedItems.length === 0}
+                      className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-[#C21A35] px-7 text-[15px] font-extrabold text-white shadow-[0_10px_22px_rgb(194_26_53_/_0.28)] transition-all hover:bg-[#A1152B] disabled:opacity-45"
+                    >
+                      Salvar interesse e avisar no lançamento
+                      {ARROW}
+                    </button>
+                  </form>
                 )}
 
-                <div className="mt-6 space-y-2.5 border-t border-[#F3E6DE] pt-5 text-sm tabular-nums">
-                  <div className="flex items-center justify-between text-[#523E39]">
-                    <span>Subtotal ({finalPix.count} {finalPix.count === 1 ? "pacote" : "pacotes"})</span>
-                    <span>{formatBRL(finalPix.subtotal)}</span>
+                <div className="mt-6 border-t border-[#F3E6DE] pt-5">
+                  <p className="text-xs font-bold text-[#3A1D18]">Quer pedir Crocá hoje mesmo?</p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#6E5650]">
+                    Nossa linha oficial de Morango Crocante com Chocolate (7 sabores · 250 g) já está disponível com Correios Grátis para todo o Brasil.
+                  </p>
+                  <div className="mt-3 flex flex-col gap-2">
+                    <Link
+                      to="/quizz"
+                      className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[#3A1D18] px-6 text-xs font-extrabold text-white transition-colors hover:bg-[#C21A35]"
+                    >
+                      Fazer quizz da linha de Morango (disponível hoje)
+                    </Link>
+                    <a
+                      href="/#comprar"
+                      className="inline-flex h-10 w-full items-center justify-center rounded-full border border-[#DFC9BE] bg-[#FFF8F1] px-6 text-xs font-bold text-[#3A1D18] transition-colors hover:border-[#C21A35] hover:text-[#C21A35]"
+                    >
+                      Ver os 7 sabores de Morango na página inicial
+                    </a>
                   </div>
-                  <div className="flex items-center justify-between text-[#1E7A4C]">
-                    <span>Desconto Pix (PRIMEIRA15 · 15% OFF)</span>
-                    <span className="font-bold">− {formatBRL(finalPix.discount)}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[#523E39]">
-                    <span>Frete estimado</span>
-                    <span className="font-semibold text-[#1E7A4C]">
-                      {finalPix.shipping === null ? "Calculado no checkout" : finalPix.shipping === 0 ? "Grátis" : formatBRL(finalPix.shipping)}
-                    </span>
-                  </div>
-                  <div className="flex items-baseline justify-between border-t border-[#EFDFD6] pt-3">
-                    <span className="text-base font-extrabold text-[#3A1D18]">Total no Pix</span>
-                    <span className="text-2xl font-extrabold text-[#C21A35]">{formatBRL(finalPix.total)}</span>
-                  </div>
-                  <p className="text-right text-xs text-[#6E5650]">ou {MAX_INSTALLMENTS}x de {formatBRL(finalCard.installment)} no cartão de crédito</p>
                 </div>
-
-                <div className="mt-6 space-y-2.5">
-                  <button
-                    type="button"
-                    disabled={selectedItems.length === 0}
-                    onClick={() => commit("checkout")}
-                    className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-[#C21A35] px-7 text-[15px] font-extrabold text-white shadow-[0_10px_22px_rgb(194_26_53_/_0.28)] transition-all hover:bg-[#A1152B] disabled:opacity-45"
-                  >
-                    Finalizar meu pedido
-                    {ARROW}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={selectedItems.length === 0}
-                    onClick={() => commit("drawer")}
-                    className="inline-flex h-11 w-full items-center justify-center rounded-full border border-[#DFC9BE] bg-[#FFF8F1] px-6 text-xs font-bold text-[#3A1D18] transition-colors hover:border-[#C21A35] hover:text-[#C21A35] disabled:opacity-45"
-                  >
-                    {bagAddedToast ? "Adicionado à sacola!" : "Abrir na sacola para revisar"}
-                  </button>
-                </div>
-                <p className="mt-4 text-center text-xs leading-relaxed text-[#6E5650]">
-                  Pagamento seguro via Pix ou Cartão em até 5x · Código de rastreio enviado após o despacho ·{" "}
-                  <a href="/garantia" className="font-semibold text-[#3A1D18] underline underline-offset-2 hover:text-[#C21A35]">Trocas e devoluções</a>
-                </p>
               </div>
             </div>
           </section>
         )}
       </div>
 
-      {/* A experiência — mídia central + 3 sensações (layout do /quizz) */}
+      {/* A experiência — mídia central + 3 sensações */}
       <section className="border-t border-[#EFDFD6] bg-[#FDEEF0] py-14 md:py-20" aria-labelledby="pq-sensacao-title">
         <div className="mx-auto max-w-[1160px] px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
@@ -854,7 +748,7 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
         </div>
       </section>
 
-      {/* Como é feito — mídia à esquerda + etapas numeradas (layout do /quizz) */}
+      {/* Como é feito */}
       <section className="bg-[#3A1D18] py-14 text-[#FFF8F1] md:py-20" aria-labelledby="pq-como-title">
         <div className="mx-auto max-w-[1160px] px-4 sm:px-6">
           <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
@@ -910,15 +804,17 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
         </div>
       </section>
 
-      {/* Lançamento — sem avaliações inventadas */}
+      {/* Pré-lançamento — sem avaliações inventadas */}
       <section className="bg-white py-14 md:py-16" aria-labelledby="pq-lancamento-title">
         <div className="mx-auto max-w-[1160px] px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-bold tracking-[0.08em] text-[#C21A35]">Lançamento</p>
+            <p className="text-xs font-bold tracking-[0.08em] text-[#C21A35]">Pré-lançamento transparente</p>
             <h2 id="pq-lancamento-title" className="mt-2 text-2xl font-extrabold leading-tight tracking-[-0.02em] text-[#3A1D18] sm:text-4xl">
-              Seja um dos <em className="font-['Lora',Georgia,serif] font-semibold italic text-[#C21A35]">primeiros</em> a provar.
+              Seja um dos <em className="font-['Lora',Georgia,serif] font-semibold italic text-[#C21A35]">primeiros</em> a saber.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#6E5650] sm:text-base">O {short} acabou de chegar à linha Crocá. As avaliações aparecem aqui assim que os primeiros pedidos forem entregues.</p>
+            <p className="mt-3 text-sm leading-relaxed text-[#6E5650] sm:text-base">
+              O {short} está em validação de ficha técnica. As avaliações reais deste produto serão publicadas aqui somente após a entrega dos primeiros pedidos.
+            </p>
           </div>
           <div className="mt-9 grid gap-5 md:grid-cols-3">
             {product.highlights.slice(0, 3).map((h, idx) => (
@@ -931,11 +827,11 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
         </div>
       </section>
 
-      {/* Por que Crocá — tabela comparativa + momentos (layout do /quizz) */}
+      {/* Comparativo de proposta + momentos */}
       <section className="border-t border-[#EFDFD6] bg-[#FFF8F1] py-14 md:py-16" aria-labelledby="pq-compare-title">
         <div className="mx-auto max-w-[1000px] px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-bold tracking-[0.08em] text-[#C21A35]">Por que Crocá</p>
+            <p className="text-xs font-bold tracking-[0.08em] text-[#C21A35]">Diferenças de proposta</p>
             <h2 id="pq-compare-title" className="mt-2 text-2xl font-extrabold leading-tight tracking-[-0.02em] text-[#3A1D18] sm:text-3xl">
               {media.compareTitle.before}
               <em className="font-['Lora',Georgia,serif] font-semibold italic text-[#C21A35]">{media.compareTitle.italic}</em>
@@ -975,7 +871,7 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
         </div>
       </section>
 
-      {/* Perguntas frequentes + chamada final (layout do /quizz) */}
+      {/* Perguntas frequentes + chamada final */}
       <section className="border-t border-[#EFDFD6] bg-white py-14 md:py-16" aria-labelledby="pq-faq-title">
         <div className="mx-auto max-w-[820px] px-4 sm:px-6">
           <div className="text-center">
@@ -1000,7 +896,9 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
               <em className="font-['Lora',Georgia,serif] italic text-[#FDEEF0]">{media.finalTitle.italic}</em>
               {media.finalTitle.after}
             </h2>
-            <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#FFF8F1]/80 sm:text-base">Responda ao diagnóstico em segundos ou conheça os outros produtos da linha.</p>
+            <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#FFF8F1]/80 sm:text-base">
+              Responda ao diagnóstico de pré-lançamento ou conheça os 7 sabores de Morango disponíveis para compra hoje.
+            </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button type="button" onClick={() => goStage("diagnostico")} className="inline-flex h-12 items-center justify-center rounded-full bg-[#C21A35] px-7 text-sm font-extrabold text-white transition-colors hover:bg-[#D92341]">
                 Começar diagnóstico

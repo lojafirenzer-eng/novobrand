@@ -279,13 +279,13 @@ export function computeQuizRecommendation(answers: QuizAnswers): QuizRecommendat
   }
 
   let occasionTip =
-    "Como é para o seu próprio momento, o pacote selado de 250 g fica no armário por até 24 meses e vai na bolsa sem derreter ou amassar.";
+    "Como é para o seu próprio momento, o pacote selado de 250 g pode ficar guardado em local fresco e seco (conforme a validade impressa no rótulo) e vai na bolsa sem precisar de geladeira.";
   if (occasion === "presentear") {
     occasionTip =
-      "Para presentear, o visual das embalagens Crocá chama atenção na hora — e o mix com 3 sabores cria uma experiência de degustação inesquecível.";
+      "Para presentear, o visual das embalagens Crocá chama atenção na hora — e o mix com 3 sabores cria uma experiência de degustação completa.";
   } else if (occasion === "compartilhar") {
     occasionTip =
-      "Para compartilhar, levar 3 sabores (750 g) evita disputa pelo último morango e ainda libera a condição de frete grátis acima de R$ 97.";
+      "Para compartilhar, levar 3 sabores (750 g) evita disputa pelo último morango — e todos os pedidos contam com Correios Grátis para todo o Brasil.";
   }
 
   const primary = getFlavorProfile(primaryId);
@@ -341,7 +341,7 @@ export const HERO_MEDIA_SLIDES = [
     src: "/croca/embalagens/mix-3-sabores.webp?v=3",
     thumb: "/croca/embalagens/mix-3-sabores.webp?v=3",
     label: "Mix 3 sabores (750 g)",
-    caption: "Mix Crocá com 3 pacotes de 250 g: ideal para provar sabores e aproveitar frete grátis.",
+    caption: "Mix Crocá com 3 pacotes de 250 g: ideal para provar diferentes sabores com Correios Grátis para todo o Brasil.",
   },
 ];
 
@@ -398,7 +398,7 @@ export const HOME_PROCESS_STEPS = [
   {
     step: 4,
     title: "Pacote selado",
-    description: "Embalado em pacote de 250 g, para durar até 24 meses no armário.",
+    description: "Embalado em pacote stand-up selado de 250 g, com lote, ingredientes, tabela nutricional e validade impressos no rótulo.",
     videoSrc: "/croca/video/processo-pacote.mp4",
     poster: "/croca/video/processo-pacote-poster.webp",
     badge: "4 · Pacote selado",
@@ -406,11 +406,12 @@ export const HOME_PROCESS_STEPS = [
 ];
 
 export const HOME_COMPARISON_ROWS = [
-  { label: "Textura", croca: "Crocante por dentro, cremoso por fora", fresh: "Suculento e macio" },
-  { label: "Onde guardar", croca: "No armário", fresh: "Na geladeira" },
-  { label: "Validade", croca: "24 meses (pacote fechado)", fresh: "Poucos dias" },
-  { label: "Levar na bolsa", croca: "Sim, em pacote selado", fresh: "Difícil, amassa e suja" },
-  { label: "Sabores", croca: "7, incluindo 2 zero açúcar", fresh: "Depende da doceria" },
+  { label: "Processo", croca: "Fruta inteira liofilizada a frio + banho de chocolate", fresh: "Fruta in natura banhada na hora" },
+  { label: "Textura", croca: "Crocante e aerada por dentro, cremosa por fora", fresh: "Suculenta e macia" },
+  { label: "Conservação", croca: "Local fresco e seco, sem precisar de geladeira", fresh: "Sob refrigeração" },
+  { label: "Validade", croca: "Conforme validade impressa no rótulo (pacote fechado)", fresh: "Consumo em poucos dias" },
+  { label: "Transporte", croca: "Embalagem stand-up selada, prática para levar", fresh: "Sensível a impacto e umidade" },
+  { label: "Sabores", croca: "7 sabores oficiais, incluindo 2 zero açúcar & veganos", fresh: "Varia conforme a doceria" },
 ];
 
 export const HOME_OCCASIONS = [
@@ -439,14 +440,14 @@ export const HOME_FAQS = [
   },
   {
     q: "Qual é a validade e como guardar?",
-    a: "A validade é de 24 meses a partir da fabricação. Guarde em local fresco e seco, longe do sol, e feche bem o pacote depois de aberto para manter a crocância.",
+    a: "A data de validade e o lote vêm impressos no rótulo de cada pacote fechado. Guarde em local fresco e seco, longe do calor e do sol, e feche bem o pacote após abrir para manter a crocância.",
   },
   {
     q: "Em quanto tempo meu pedido chega e quanto custa o frete?",
-    a: "Despachamos de São Paulo em até 24 horas úteis após a confirmação do pagamento. No checkout você conta com Correios Grátis para todo o Brasil, além das opções pagas Correios SEDEX e Correios Expresso para receber ainda mais rápido.",
+    a: "Despachamos de São Paulo – SP em até 24 horas úteis após a aprovação do pagamento. Oferecemos Correios Grátis (Envio Econômico, 11 a 14 dias úteis) para todo o Brasil em qualquer pedido, além das opções pagas Correios SEDEX (3 a 6 dias úteis) e Correios Expresso (2 a 4 dias úteis).",
   },
   {
-    q: "Quais são as formas de pagamento?",
-    a: "Aceitamos Pix (com aprovação na hora e 15% OFF automático no cupom PRIMEIRA15) e Cartão de Crédito em até 5x.",
+    q: "Quais são as formas de pagamento e como funciona o cupom PRIMEIRA15?",
+    a: "O preço normal do pacote de 250 g é R$ 35,89. Na primeira compra via Pix, o cupom PRIMEIRA15 concede 15% OFF (R$ 30,51 no pacote avulso, economia de R$ 5,38). Também aceitamos cartão de crédito em até 5x.",
   },
 ];

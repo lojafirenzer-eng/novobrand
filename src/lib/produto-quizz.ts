@@ -87,10 +87,10 @@ export function computeProdutoRecommendation(
         : "Para o seu momento";
   const reason =
     qty === 1
-      ? `${quem}, 1 pacote é o ponto de partida certo para conhecer o ${shortName}.`
+      ? `${quem}, 1 pacote é o ponto de partida certo para conhecer o ${shortName} no lançamento.`
       : qty === 2
         ? `${quem}, 2 pacotes garantem que ninguém fique sem — e você ainda tem um de reserva.`
-        : `${quem} e no seu ritmo, 3 pacotes fazem mais sentido — e liberam o frete grátis da loja.`;
+        : `${quem} e no seu ritmo, 3 pacotes garantem reserva para a semana toda assim que as vendas abrirem.`;
 
   return {
     qty,

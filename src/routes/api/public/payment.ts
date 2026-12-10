@@ -8,7 +8,7 @@ import { readEnv } from "@/lib/recovery/edge-crypto";
 import { recordAttributedOrder, redeemRecoveryToken, validateRecoveryToken } from "@/lib/recovery/store";
 import type { RecoveryCycleId } from "@/lib/recovery/types";
 // @ts-expect-error plain browser module without type declarations
-import { buildOrder, isValidCpf, isValidPhone, isValidCep, normalizeCoupon, MAX_INSTALLMENTS } from "../../../../public/cart/cart-core.js";
+import { buildOrder, isSellableKit, isValidCpf, isValidPhone, isValidCep, normalizeCoupon, MAX_INSTALLMENTS } from "../../../../public/cart/cart-core.js";
 
 // Creates the payment for a checkout order (Pix or card). Prices are always
 // recomputed here from the kit list, never taken from the browser.
@@ -25,29 +25,7 @@ const Body = z.object({
   items: z
     .array(
       z.object({
-        id: z.enum([
-          "croca-leite",
-          "croca-branco",
-          "croca-rubi",
-          "croca-limao",
-          "croca-70",
-          "croca-zero-preto",
-          "croca-zero-branco",
-          "croca-raspberry-white",
-          "croca-grape-noir",
-          "croca-banana-bites",
-          "croca-almond-crunch",
-          "croca-pistachio-dark",
-          "croca-fruit-mix",
-          "croca-mango-crisps",
-          "croca-date-pistachio",
-          "croca-fruit-selection",
-          "croca-yogurt-cubes",
-          "kit-1",
-          "kit-2",
-          "kit-3",
-          "bump-1",
-        ]),
+        id: z.string().max(120).refine((id) => Boolean(isSellableKit(id)), "Produto indisponível para venda"),
         qty: z.number().int().min(1).max(20),
       }),
     )

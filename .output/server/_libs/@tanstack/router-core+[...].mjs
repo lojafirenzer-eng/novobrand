@@ -1,5 +1,4 @@
-import { $ as SerovalUnknownTypedArrayError, A as REFERENCES_KEY, At as getStylesheetHref, B as SYM_ASYNC_ITERATOR, C as CONSTANT_STRING, D as INV_SYMBOL_REF, Dt as createInlineCssPlaceholderAsset, E as ERROR_CONSTRUCTOR_STRING, F as SERIALIZED_PROMISE_FAILURE, G as SerovalDepthLimitError, H as SYM_ITERATOR, I as SERIALIZED_PROMISE_SUCCESS, It as invariant, L as SERIALIZED_STREAM_CONSTRUCTOR, Lt as createSieveCache, M as SERIALIZED_ASYNC_ITERATOR_CONSTRUCTOR, N as SERIALIZED_ITERATOR_CONSTRUCTOR, Nt as waitForReason, O as OpaqueReference, Ot as createInlineCssStyleAsset, P as SERIALIZED_PROMISE_CONSTRUCTOR, Pt as _getRenderedMatches, Q as SerovalSerializationError, Rt as decodePath, S as ARRAY_BUFFER_CONSTRUCTOR, T as ERROR_CONSTRUCTOR, U as SYM_TO_STRING_TAG, Ut as rootRouteId, V as SYM_IS_CONCAT_SPREADABLE, Vt as dehydrateSsrMatchId, X as SerovalParserError, Y as SerovalMissingPluginError, _t as serializeString, ct as deserializeString, dt as getReferenceID, et as SerovalUnsupportedNodeError, ft as isLiveStream, ht as resolvePlugins, it as createPlugin, j as SERIALIZED_ARRAY_BUFFER_CONSTRUCTOR, l as createHydrationScripts, lt as getPlainObjectPlugins, mt as isStream, nt as Stream, ot as createSequenceFromIterable, pt as isSequence, rt as TEMPORAL_TYPE_NAME, st as createStream, tt as SerovalUnsupportedTypeError, u as GLOBAL_TSR, z as SYMBOL_STRING } from "./react-router+[...].mjs";
-import { Buffer } from "node:buffer";
+import { $ as SerovalMissingPluginError, A as OpaqueReference, At as createInlineCssStyleAsset, Bt as decodePath, Ct as isStream, D as ERROR_CONSTRUCTOR, Dt as serializeString, F as SERIALIZED_ITERATOR_CONSTRUCTOR, Ft as waitForReason, G as SYM_TO_STRING_TAG, Gt as rootRouteId, H as SYM_ASYNC_ITERATOR, I as SERIALIZED_PROMISE_CONSTRUCTOR, It as _getRenderedMatches, J as SerovalDepthLimitError, L as SERIALIZED_PROMISE_FAILURE, M as REFERENCES_KEY, Mt as getStylesheetHref, N as SERIALIZED_ARRAY_BUFFER_CONSTRUCTOR, O as ERROR_CONSTRUCTOR_STRING, P as SERIALIZED_ASYNC_ITERATOR_CONSTRUCTOR, R as SERIALIZED_PROMISE_SUCCESS, Rt as invariant, S as ARRAY_BUFFER_CONSTRUCTOR, St as isSequence, T as CONSTANT_STRING, Tt as resolvePlugins, U as SYM_IS_CONCAT_SPREADABLE, Ut as dehydrateSsrMatchId, V as SYMBOL_STRING, W as SYM_ITERATOR, X as SerovalError, at as SerovalUnsupportedTypeError, bt as getTypedArrayTag, et as SerovalParserError, ft as createSequenceFromIterable, gt as getPlainObjectPlugins, ht as getBigIntTypedArrayTag, it as SerovalUnsupportedNodeError, k as INV_SYMBOL_REF, kt as createInlineCssPlaceholderAsset, l as createHydrationScripts, lt as TYPED_ARRAY_CONSTRUCTOR_STRING, mt as deserializeString, nt as SerovalSerializationError, ot as Stream, pt as createStream, rt as SerovalStreamOutputError, st as TEMPORAL_TYPE_NAME, tt as SerovalPluginValidationError, u as GLOBAL_TSR, ut as createPlugin, w as BIG_INT_TYPED_ARRAY_CONSTRUCTOR_STRING, wt as isWellKnownSymbol, xt as isLiveStream, yt as getReferenceID, z as SERIALIZED_STREAM_CONSTRUCTOR, zt as createSieveCache } from "./react-router+[...].mjs";
 //#region node_modules/@tanstack/router-core/dist/esm/ssr/serializer/transformer.js
 /**
 * Create a strongly-typed serialization adapter for SSR hydration.
@@ -9,7 +8,7 @@ function createSerializationAdapter(opts) {
 	return opts;
 }
 //#endregion
-//#region node_modules/seroval/dist/typed-array-BWH0IKxT.js
+//#region node_modules/seroval/dist/error-DAKFK6QT.js
 function encodeArrayBuffer$1(current) {
 	const bytes = new Uint8Array(current);
 	if (typeof bytes.toBase64 === "function") return bytes.toBase64();
@@ -29,53 +28,30 @@ function decodeArrayBuffer(source) {
 	Buffer.from(buffer).write(decoded, "latin1");
 	return buffer;
 }
-function getTypedArrayConstructor(name) {
-	switch (name) {
-		case "Int8Array": return Int8Array;
-		case "Int16Array": return Int16Array;
-		case "Int32Array": return Int32Array;
-		case "Uint8Array": return Uint8Array;
-		case "Uint16Array": return Uint16Array;
-		case "Uint32Array": return Uint32Array;
-		case "Uint8ClampedArray": return Uint8ClampedArray;
-		case "Float32Array": return Float32Array;
-		case "Float64Array": return Float64Array;
-		case "BigInt64Array": return BigInt64Array;
-		case "BigUint64Array": return BigUint64Array;
-		default: throw new SerovalUnknownTypedArrayError(name);
+function getErrorConstructor(error) {
+	for (let i = 1; i <= 6; i++) if (error instanceof ERROR_CONSTRUCTOR[i]) return i;
+	return 0;
+}
+function getErrorOptions(error, features) {
+	const options = Object.create(null);
+	const construct = ERROR_CONSTRUCTOR_STRING[getErrorConstructor(error)];
+	if (error.name !== construct) options.name = error.name;
+	else if (error.constructor.name !== construct) options.name = error.constructor.name;
+	for (const name of Object.getOwnPropertyNames(error)) if (name !== "name" && name !== "message" && (name !== "stack" || features & 4)) options[name] = error[name];
+	return options;
+}
+function constructError(create) {
+	const limit = Error.stackTraceLimit;
+	if (typeof limit !== "number") return create();
+	Reflect.set(Error, "stackTraceLimit", 0);
+	try {
+		return create();
+	} finally {
+		Reflect.set(Error, "stackTraceLimit", limit);
 	}
 }
-var typedArrayNameGetter;
-function getTypedArrayName(value) {
-	if (!typedArrayNameGetter) typedArrayNameGetter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Int8Array.prototype), Symbol.toStringTag).get;
-	return typedArrayNameGetter.call(value);
-}
-var typedArrayGetters;
-var dataViewGetters;
-function getAccessor(proto, key) {
-	return Object.getOwnPropertyDescriptor(proto, key).get;
-}
-function getViewGetters(proto, lengthKey) {
-	return {
-		buffer: getAccessor(proto, "buffer"),
-		byteOffset: getAccessor(proto, "byteOffset"),
-		byteLength: getAccessor(proto, "byteLength"),
-		length: getAccessor(proto, lengthKey)
-	};
-}
-function readArrayBufferView(value, isDataView) {
-	let getters;
-	if (isDataView) getters = dataViewGetters ?? (dataViewGetters = getViewGetters(DataView.prototype, "byteLength"));
-	else getters = typedArrayGetters ?? (typedArrayGetters = getViewGetters(Object.getPrototypeOf(Int8Array.prototype), "length"));
-	return {
-		buffer: getters.buffer.call(value),
-		byteOffset: getters.byteOffset.call(value),
-		byteLength: getters.byteLength.call(value),
-		length: getters.length.call(value)
-	};
-}
 //#endregion
-//#region node_modules/seroval/dist/write-CoFCvNK-.js
+//#region node_modules/seroval/dist/parser-DB01Fd9V.js
 function createSerovalNode(t, i, s, c, m, p, e, a, f, b, o, l) {
 	if (c === void 0 && m === void 0 && p === void 0 && e === void 0 && a === void 0 && f === void 0 && b === void 0 && o === void 0 && l === void 0) return {
 		t,
@@ -108,18 +84,6 @@ var NEG_ZERO_NODE = /* @__PURE__ */ createConstantNode(4);
 var INFINITY_NODE = /* @__PURE__ */ createConstantNode(5);
 var NEG_INFINITY_NODE = /* @__PURE__ */ createConstantNode(6);
 var NAN_NODE = /* @__PURE__ */ createConstantNode(7);
-function getErrorConstructor(error) {
-	for (let i = 1; i <= 6; i++) if (error instanceof ERROR_CONSTRUCTOR[i]) return i;
-	return 0;
-}
-function getErrorOptions(error, features) {
-	const options = Object.create(null);
-	const construct = ERROR_CONSTRUCTOR_STRING[getErrorConstructor(error)];
-	if (error.name !== construct) options.name = error.name;
-	else if (error.constructor.name !== construct) options.name = error.constructor.name;
-	for (const name of Object.getOwnPropertyNames(error)) if (name !== "name" && name !== "message" && (name !== "stack" || features & 4)) options[name] = error[name];
-	return options;
-}
 function getObjectFlag(obj) {
 	if (Object.isExtensible(obj)) return 0;
 	if (Object.isFrozen(obj)) return 3;
@@ -186,7 +150,7 @@ function createViewNode(type, id, current, view, buffer) {
 	const isDataView = type === 20;
 	const size = view.length;
 	if (size > MAX_TYPED_ARRAY_LENGTH) throw new SerovalUnsupportedTypeError(current);
-	return createSerovalNode(type, id, void 0, isDataView ? void 0 : getTypedArrayName(current), void 0, void 0, void 0, void 0, buffer, view.byteOffset, void 0, size);
+	return createSerovalNode(type, id, isDataView ? void 0 : type === 16 ? getBigIntTypedArrayTag(current) : getTypedArrayTag(current), void 0, void 0, void 0, void 0, void 0, buffer, view.byteOffset, void 0, size);
 }
 function createErrorNode(type, id, current, options) {
 	return createSerovalNode(type, id, getErrorConstructor(current), void 0, serializeString(current.message), options);
@@ -227,13 +191,6 @@ var SPECIAL_REF_STRING = {
 	[4]: SERIALIZED_STREAM_CONSTRUCTOR,
 	[5]: SERIALIZED_ARRAY_BUFFER_CONSTRUCTOR
 };
-async function promiseToResult(current) {
-	try {
-		return [1, await current];
-	} catch (e) {
-		return [0, e];
-	}
-}
 function createBaseParserContext(options) {
 	return {
 		plugins: options.plugins,
@@ -241,7 +198,7 @@ function createBaseParserContext(options) {
 		marked: /* @__PURE__ */ new Set(),
 		features: 127 ^ (options.disabledFeatures ?? 0),
 		refs: options.refs ?? /* @__PURE__ */ new Map(),
-		depthLimit: options.depthLimit || 1e3,
+		depthLimit: options.depthLimit || 64,
 		compactArrayBufferViews: options.compactArrayBufferViews ?? false
 	};
 }
@@ -281,6 +238,36 @@ function rollbackRefs(refs, size) {
 		for (const [value, id] of refs) if (id >= size) refs.delete(value);
 	}
 }
+var PATH_WRAPPERS = /* @__PURE__ */ new WeakSet();
+/** The error a wrapper made by `addErrorPath` was made around, else the error. */
+function unwrapPathError(error) {
+	return error instanceof SerovalError && PATH_WRAPPERS.has(error) ? error.cause : error;
+}
+function canAddPath(error) {
+	if (!Object.isExtensible(error)) return false;
+	const path = error.path;
+	return path === void 0 || Array.isArray(path) && Object.isExtensible(path);
+}
+/**
+* Prepends the segments of one container to the path of an error that passes
+* up through a parser, and returns the error to throw. It runs only on throw.
+* Only a `SerovalError` gets a path. Any other value, and a seroval error that
+* cannot take one, is wrapped in a `SerovalParserError` first and stays
+* reachable as its `cause`, so nothing the user threw is written to.
+*/
+function addErrorPath(error, first, second) {
+	let target;
+	if (error instanceof SerovalError && canAddPath(error)) target = error;
+	else {
+		target = new SerovalParserError(error);
+		if (!(error instanceof SerovalError)) PATH_WRAPPERS.add(target);
+	}
+	if (second === void 0) if (target.path) target.path.unshift(first);
+	else target.path = [first];
+	else if (target.path) target.path.unshift(first, second);
+	else target.path = [first, second];
+	return target;
+}
 function getNodeForIndexedValue(ctx, current) {
 	const registeredId = ctx.refs.get(current);
 	if (registeredId != null) {
@@ -301,7 +288,7 @@ function getReferenceNode(ctx, current) {
 function parseWellKnownSymbol(ctx, current) {
 	const ref = getReferenceNode(ctx, current);
 	if (typeof ref !== "number") return ref;
-	if (current in INV_SYMBOL_REF) return createWKSymbolNode(ref, current);
+	if (isWellKnownSymbol(current)) return createWKSymbolNode(ref, current);
 	throw new SerovalUnsupportedTypeError(current);
 }
 function parseSpecialReference(ctx, ref) {
@@ -380,9 +367,8 @@ function getObjectKind(current, currentClass, features) {
 	if (features & 1 && typeof AggregateError !== "undefined" && (currentClass === AggregateError || current instanceof AggregateError)) return 5;
 	if (features & 64 && typeof Temporal !== "undefined" && getTemporalType(currentClass) != null) return 15;
 	if (ArrayBuffer.isView(current)) {
-		const name = getTypedArrayName(current);
-		if (name === void 0) return 10;
-		if (name !== "BigInt64Array" && name !== "BigUint64Array") return 8;
+		if (current instanceof DataView) return 10;
+		if (!(current instanceof BigInt64Array || current instanceof BigUint64Array)) return 8;
 		if (features & 16) return 9;
 	}
 	if (current instanceof Error) return 4;
@@ -420,6 +406,39 @@ function getArrayBufferView(ctx, view) {
 function createArrayBufferNode(ctx, id, current) {
 	return createSerovalNode(19, id, encodeArrayBuffer(current), void 0, void 0, void 0, void 0, void 0, parseSpecialReference(ctx, 5));
 }
+//#endregion
+//#region node_modules/seroval/dist/write-BaffKOq4.js
+async function promiseToResult(current) {
+	try {
+		return [1, await current];
+	} catch (e) {
+		return [0, e];
+	}
+}
+var typedArrayGetters;
+var dataViewGetters;
+function getAccessor(proto, key) {
+	return Object.getOwnPropertyDescriptor(proto, key).get;
+}
+function getViewGetters(proto, lengthKey) {
+	return {
+		buffer: getAccessor(proto, "buffer"),
+		byteOffset: getAccessor(proto, "byteOffset"),
+		byteLength: getAccessor(proto, "byteLength"),
+		length: getAccessor(proto, lengthKey)
+	};
+}
+function readArrayBufferView(value, isDataView) {
+	let getters;
+	if (isDataView) getters = dataViewGetters ?? (dataViewGetters = getViewGetters(DataView.prototype, "byteLength"));
+	else getters = typedArrayGetters ?? (typedArrayGetters = getViewGetters(Object.getPrototypeOf(Int8Array.prototype), "length"));
+	return {
+		buffer: getters.buffer.call(value),
+		byteOffset: getters.byteOffset.call(value),
+		byteLength: getters.byteLength.call(value),
+		length: getters.length.call(value)
+	};
+}
 function createAsyncParserContext(options) {
 	return { base: createBaseParserContext(options) };
 }
@@ -433,25 +452,51 @@ function ignoreRejection() {}
 function handleChildPromises(values) {
 	for (const value of values) if (value instanceof Promise) Promise.prototype.then.call(value, void 0, ignoreRejection);
 }
-async function parseItems$1(ctx, depth, current) {
+async function parseItems(ctx, depth, current) {
 	assertArrayHoles(current);
 	const len = current.length;
 	const nodes = new Array(len);
 	const values = new Array(len);
 	const present = new Array(len);
-	for (let i = 0; i < len; i++) {
-		present[i] = i in current;
-		if (present[i]) values[i] = current[i];
+	let i = 0;
+	try {
+		for (; i < len; i++) {
+			present[i] = i in current;
+			if (present[i]) values[i] = current[i];
+		}
+		handleChildPromises(values);
+		for (i = 0; i < len; i++) {
+			let node;
+			if (present[i]) {
+				node = parseValueAsync(ctx, depth, values[i]);
+				nodes[i] = node instanceof Promise ? await node : node;
+			} else nodes[i] = 0;
+		}
+	} catch (error) {
+		throw addErrorPath(error, i);
 	}
-	handleChildPromises(values);
-	for (let i = 0, node; i < len; i++) if (present[i]) {
-		node = parseValueAsync(ctx, depth, values[i]);
-		nodes[i] = node instanceof Promise ? await node : node;
-	} else nodes[i] = 0;
 	return nodes;
 }
 async function parseArray$1(ctx, depth, id, current) {
-	return createArrayNode(id, current, await parseItems$1(ctx, depth, current));
+	return createArrayNode(id, current, await parseItems(ctx, depth, current));
+}
+/**
+* The values behind the iterator symbols get the symbol as their path
+* segment, as in `$.items["Symbol.iterator"][2]`.
+*/
+async function parseIteratorEntry$1(ctx, depth, properties) {
+	try {
+		return await parseAsync(ctx, depth, createSequenceFromIterable(properties));
+	} catch (error) {
+		throw addErrorPath(error, "Symbol.iterator");
+	}
+}
+async function parseAsyncIteratorEntry$1(ctx, depth, properties) {
+	try {
+		return await parseAsyncIterable$1(ctx, depth, properties);
+	} catch (error) {
+		throw addErrorPath(error, "Symbol.asyncIterator");
+	}
 }
 async function parseProperties$1(ctx, depth, properties) {
 	const keys = Object.keys(properties);
@@ -459,20 +504,25 @@ async function parseProperties$1(ctx, depth, properties) {
 	const keyNodes = new Array(len);
 	const valueNodes = new Array(len);
 	const values = new Array(len);
-	for (let i = 0; i < len; i++) values[i] = properties[keys[i]];
-	handleChildPromises(values);
-	for (let i = 0, node; i < len; i++) {
-		keyNodes[i] = serializeString(keys[i]);
-		node = parseValueAsync(ctx, depth, values[i]);
-		valueNodes[i] = node instanceof Promise ? await node : node;
+	let i = 0;
+	try {
+		for (; i < len; i++) values[i] = properties[keys[i]];
+		handleChildPromises(values);
+		for (i = 0; i < len; i++) {
+			keyNodes[i] = serializeString(keys[i]);
+			const node = parseValueAsync(ctx, depth, values[i]);
+			valueNodes[i] = node instanceof Promise ? await node : node;
+		}
+	} catch (error) {
+		throw addErrorPath(error, keys[i]);
 	}
 	if (SYM_ITERATOR in properties) {
 		keyNodes.push(parseWellKnownSymbol(ctx.base, SYM_ITERATOR));
-		valueNodes.push(createIteratorFactoryInstanceNode(28, parseIteratorFactory(ctx.base), await parseAsync(ctx, depth, createSequenceFromIterable(properties))));
+		valueNodes.push(createIteratorFactoryInstanceNode(28, parseIteratorFactory(ctx.base), await parseIteratorEntry$1(ctx, depth, properties)));
 	}
 	if (SYM_ASYNC_ITERATOR in properties) {
 		keyNodes.push(parseWellKnownSymbol(ctx.base, SYM_ASYNC_ITERATOR));
-		valueNodes.push(createIteratorFactoryInstanceNode(30, parseAsyncIteratorFactory(ctx.base), await parseAsyncIterable$1(ctx, depth, properties)));
+		valueNodes.push(createIteratorFactoryInstanceNode(30, parseAsyncIteratorFactory(ctx.base), await parseAsyncIteratorEntry$1(ctx, depth, properties)));
 	}
 	if (SYM_TO_STRING_TAG in properties) {
 		keyNodes.push(parseWellKnownSymbol(ctx.base, SYM_TO_STRING_TAG));
@@ -491,12 +541,20 @@ async function parsePlainObject$1(ctx, depth, id, current, empty) {
 	return createObjectNode(id, current, empty, await parseProperties$1(ctx, depth, current));
 }
 async function parseBoxed$1(ctx, depth, id, current) {
-	const node = parseValueAsync(ctx, depth, current.valueOf());
-	return createBoxedNode(id, node instanceof Promise ? await node : node);
+	try {
+		const node = parseValueAsync(ctx, depth, current.valueOf());
+		return createBoxedNode(id, node instanceof Promise ? await node : node);
+	} catch (error) {
+		throw addErrorPath(error, "valueOf");
+	}
 }
 async function parseView$1(ctx, depth, type, id, current) {
 	const view = getArrayBufferView(ctx.base, readArrayBufferView(current, type === 20));
-	return createViewNode(type, id, current, view, await parseAsync(ctx, depth, view.buffer));
+	try {
+		return createViewNode(type, id, current, view, await parseAsync(ctx, depth, view.buffer));
+	} catch (error) {
+		throw addErrorPath(error, "buffer");
+	}
 }
 async function parseError$1(ctx, depth, type, id, current) {
 	const options = getErrorOptions(current, ctx.base.features);
@@ -515,11 +573,16 @@ async function parseMap$1(ctx, depth, id, current) {
 	}
 	handleChildPromises(keys);
 	handleChildPromises(values);
-	for (let i = 0, node; i < entries.length; i++) {
-		node = parseValueAsync(ctx, depth, keys[i]);
-		keyNodes[i] = node instanceof Promise ? await node : node;
-		node = parseValueAsync(ctx, depth, values[i]);
-		valueNodes[i] = node instanceof Promise ? await node : node;
+	let i = 0;
+	try {
+		for (let node; i < entries.length; i++) {
+			node = parseValueAsync(ctx, depth, keys[i]);
+			keyNodes[i] = node instanceof Promise ? await node : node;
+			node = parseValueAsync(ctx, depth, values[i]);
+			valueNodes[i] = node instanceof Promise ? await node : node;
+		}
+	} catch (error) {
+		throw addErrorPath(error, i, i in keyNodes ? "value" : "key");
 	}
 	return createMapNode(id, sentinel, keyNodes, valueNodes);
 }
@@ -527,9 +590,14 @@ async function parseSet$1(ctx, depth, id, current) {
 	const values = [...current.keys()];
 	const items = new Array(values.length);
 	handleChildPromises(values);
-	for (let i = 0, node; i < values.length; i++) {
-		node = parseValueAsync(ctx, depth, values[i]);
-		items[i] = node instanceof Promise ? await node : node;
+	let i = 0;
+	try {
+		for (let node; i < values.length; i++) {
+			node = parseValueAsync(ctx, depth, values[i]);
+			items[i] = node instanceof Promise ? await node : node;
+		}
+	} catch (error) {
+		throw addErrorPath(error, i);
 	}
 	return createSetNode(id, items);
 }
@@ -629,9 +697,14 @@ async function parseAsyncIterable$1(ctx, depth, current) {
 async function parseSequence$1(ctx, depth, id, current) {
 	const len = current.v.length;
 	const nodes = new Array(len);
-	for (let i = 0, node; i < len; i++) {
-		node = parseValueAsync(ctx, depth, current.v[i]);
-		nodes[i] = node instanceof Promise ? await node : node;
+	let i = 0;
+	try {
+		for (let node; i < len; i++) {
+			node = parseValueAsync(ctx, depth, current.v[i]);
+			nodes[i] = node instanceof Promise ? await node : node;
+		}
+	} catch (error) {
+		throw addErrorPath(error, i);
 	}
 	return createSequenceNode(id, nodes, current.t, current.d);
 }
@@ -1110,14 +1183,14 @@ function serializeDate(node) {
 }
 function serializeTemporal(ctx, node) {
 	if (ctx.base.features & 64) return "Temporal." + TEMPORAL_TYPE_NAME[node.c] + ".from(\"" + serializeString(node.s) + "\")";
-	throw new SerovalUnsupportedNodeError(node);
+	throw new SerovalUnsupportedNodeError(node, "Temporal is not enabled");
 }
 function serializeRegExp(ctx, node) {
 	if (ctx.base.features & 32) {
 		if (node.c.includes("\\x3C")) return "new RegExp(\"" + node.c + "\",\"" + node.m + "\")";
 		return "/" + deserializeString(node.c) + "/" + node.m;
 	}
-	throw new SerovalUnsupportedNodeError(node);
+	throw new SerovalUnsupportedNodeError(node, "RegExp is not enabled");
 }
 function serializeSetItem(ctx, id, item) {
 	const base = ctx.base;
@@ -1223,7 +1296,11 @@ function serializeArrayBuffer(ctx, node) {
 	return getConstructor(ctx, node.f) + "(\"" + node.s + "\")";
 }
 function serializeView(ctx, node) {
-	return "new " + (node.t === 20 ? "DataView" : node.c) + "(" + serialize$1(ctx, node.f) + "," + +node.b + "," + +node.l + ")";
+	let construct;
+	if (node.t === 20) construct = "DataView";
+	else if (node.t === 16) construct = BIG_INT_TYPED_ARRAY_CONSTRUCTOR_STRING[node.s];
+	else construct = TYPED_ARRAY_CONSTRUCTOR_STRING[node.s];
+	return "new " + construct + "(" + serialize$1(ctx, node.f) + "," + +node.b + "," + +node.l + ")";
 }
 function serializeAggregateError(ctx, node) {
 	const id = node.i;
@@ -1260,11 +1337,11 @@ function getConstructor(ctx, node) {
 	return node.t === 4 ? current : "(" + current + ")";
 }
 function serializePromiseConstructor(ctx, node) {
-	if (ctx.mode === 1) throw new SerovalUnsupportedNodeError(node);
+	if (ctx.mode === 1) throw new SerovalUnsupportedNodeError(node, "promise constructors need a cross mode");
 	return "(" + assignIndexedValue(ctx, node.s, getConstructor(ctx, node.f) + "()") + ").p";
 }
 function serializePromiseResult(ctx, node) {
-	if (ctx.mode === 1) throw new SerovalUnsupportedNodeError(node);
+	if (ctx.mode === 1) throw new SerovalUnsupportedNodeError(node, "promise results need a cross mode");
 	return getConstructor(ctx, node.a[0]) + "(" + getRefParam(ctx, node.i) + "," + serialize$1(ctx, node.a[1]) + ")";
 }
 function serializePlugin(ctx, node) {
@@ -1373,7 +1450,7 @@ function serializeAssignable(ctx, node) {
 		case 26: return SPECIAL_REF_STRING[node.s];
 		case 35: return serializeSequence(ctx, node);
 		case 36: return serializeTemporal(ctx, node);
-		default: throw new SerovalUnsupportedNodeError(node);
+		default: throw new SerovalUnsupportedNodeError(node, "unknown node type");
 	}
 }
 function serialize$1(ctx, node) {
@@ -1424,34 +1501,59 @@ function serializeTopCross(ctx, tree) {
 		throw wrapSerializationError(error);
 	}
 }
-function parseItems(ctx, depth, current) {
+function parseArray(ctx, depth, id, current) {
 	assertArrayHoles(current);
 	const len = current.length;
 	const nodes = new Array(len);
-	for (let i = 0; i < len; i++) if (i in current) nodes[i] = parseSOS(ctx, depth, current[i]);
-	else nodes[i] = 0;
-	return nodes;
+	let i = 0;
+	try {
+		for (; i < len; i++) if (i in current) nodes[i] = parseSOS(ctx, depth, current[i]);
+		else nodes[i] = 0;
+	} catch (error) {
+		throw addErrorPath(error, i);
+	}
+	return createArrayNode(id, current, nodes);
 }
-function parseArray(ctx, depth, id, current) {
-	return createArrayNode(id, current, parseItems(ctx, depth, current));
+/**
+* The values behind the iterator symbols get the symbol as their path
+* segment, as in `$.items["Symbol.iterator"][2]`.
+*/
+function parseIteratorEntry(ctx, depth, properties) {
+	try {
+		return parseSOS(ctx, depth, createSequenceFromIterable(properties));
+	} catch (error) {
+		throw addErrorPath(error, "Symbol.iterator");
+	}
+}
+function parseAsyncIteratorEntry(ctx, depth, properties) {
+	try {
+		return parseAsyncIterable(ctx, depth, properties);
+	} catch (error) {
+		throw addErrorPath(error, "Symbol.asyncIterator");
+	}
 }
 function parseProperties(ctx, depth, properties) {
 	const keys = Object.keys(properties);
 	const len = keys.length;
 	const keyNodes = new Array(len);
 	const valueNodes = new Array(len);
-	for (let i = 0, key; i < len; i++) {
-		key = keys[i];
-		keyNodes[i] = serializeString(key);
-		valueNodes[i] = parseSOS(ctx, depth, properties[key]);
+	let i = 0;
+	try {
+		for (let key; i < len; i++) {
+			key = keys[i];
+			keyNodes[i] = serializeString(key);
+			valueNodes[i] = parseSOS(ctx, depth, properties[key]);
+		}
+	} catch (error) {
+		throw addErrorPath(error, keys[i]);
 	}
 	if (SYM_ITERATOR in properties) {
 		keyNodes.push(parseWellKnownSymbol(ctx.base, SYM_ITERATOR));
-		valueNodes.push(createIteratorFactoryInstanceNode(28, parseIteratorFactory(ctx.base), parseSOS(ctx, depth, createSequenceFromIterable(properties))));
+		valueNodes.push(createIteratorFactoryInstanceNode(28, parseIteratorFactory(ctx.base), parseIteratorEntry(ctx, depth, properties)));
 	}
 	if (SYM_ASYNC_ITERATOR in properties) {
 		keyNodes.push(parseWellKnownSymbol(ctx.base, SYM_ASYNC_ITERATOR));
-		valueNodes.push(createIteratorFactoryInstanceNode(30, parseAsyncIteratorFactory(ctx.base), parseAsyncIterable(ctx, depth, properties)));
+		valueNodes.push(createIteratorFactoryInstanceNode(30, parseAsyncIteratorFactory(ctx.base), parseAsyncIteratorEntry(ctx, depth, properties)));
 	}
 	if (SYM_TO_STRING_TAG in properties) {
 		keyNodes.push(parseWellKnownSymbol(ctx.base, SYM_TO_STRING_TAG));
@@ -1477,11 +1579,19 @@ function parsePlainObject(ctx, depth, id, current, empty) {
 	return createObjectNode(id, current, empty, parseProperties(ctx, depth, current));
 }
 function parseBoxed(ctx, depth, id, current) {
-	return createBoxedNode(id, parseSOS(ctx, depth, current.valueOf()));
+	try {
+		return createBoxedNode(id, parseSOS(ctx, depth, current.valueOf()));
+	} catch (error) {
+		throw addErrorPath(error, "valueOf");
+	}
 }
 function parseView(ctx, depth, type, id, current) {
 	const view = getArrayBufferView(ctx.base, readArrayBufferView(current, type === 20));
-	return createViewNode(type, id, current, view, parseSOS(ctx, depth, view.buffer));
+	try {
+		return createViewNode(type, id, current, view, parseSOS(ctx, depth, view.buffer));
+	} catch (error) {
+		throw addErrorPath(error, "buffer");
+	}
 }
 function parseError(ctx, depth, type, id, current) {
 	const options = getErrorOptions(current, ctx.base.features);
@@ -1492,17 +1602,28 @@ function parseMap(ctx, depth, id, current) {
 	const keyNodes = new Array(current.size);
 	const valueNodes = new Array(current.size);
 	let i = 0;
-	for (const [key, value] of current.entries()) {
-		keyNodes[i] = parseSOS(ctx, depth, key);
-		valueNodes[i] = parseSOS(ctx, depth, value);
-		i++;
+	try {
+		for (const [key, value] of current.entries()) {
+			keyNodes[i] = parseSOS(ctx, depth, key);
+			valueNodes[i] = parseSOS(ctx, depth, value);
+			i++;
+		}
+	} catch (error) {
+		throw addErrorPath(error, i, i in keyNodes ? "value" : "key");
 	}
 	return createMapNode(id, sentinel, keyNodes, valueNodes);
 }
 function parseSet(ctx, depth, id, current) {
 	const items = new Array(current.size);
 	let i = 0;
-	for (const item of current.keys()) items[i++] = parseSOS(ctx, depth, item);
+	try {
+		for (const item of current.keys()) {
+			items[i] = parseSOS(ctx, depth, item);
+			i++;
+		}
+	} catch (error) {
+		throw addErrorPath(error, i);
+	}
 	return createSetNode(id, items);
 }
 /**
@@ -1517,7 +1638,12 @@ function parseEndedStream(ctx, depth, id, current) {
 	const last = values.length - 1;
 	const sequence = new Array(values.length);
 	if (last >= 0) markParserRef(ctx.base, id);
-	for (let i = 0; i <= last; i++) sequence[i] = createStreamEventNode(i < last ? 32 : events.success ? 34 : 33, id, parseSOS(ctx, depth, values[i]));
+	let i = 0;
+	try {
+		for (; i <= last; i++) sequence[i] = createStreamEventNode(i < last ? 32 : events.success ? 34 : 33, id, parseSOS(ctx, depth, values[i]));
+	} catch (error) {
+		throw addErrorPath(error, i);
+	}
 	return sequence;
 }
 function parseStream(ctx, depth, id, current) {
@@ -1553,7 +1679,12 @@ function parsePlugin(ctx, depth, id, current, currentPlugins) {
 function parseSequence(ctx, depth, id, current) {
 	const len = current.v.length;
 	const nodes = new Array(len);
-	for (let i = 0; i < len; i++) nodes[i] = parseSOS(ctx, depth, current.v[i]);
+	let i = 0;
+	try {
+		for (; i < len; i++) nodes[i] = parseSOS(ctx, depth, current.v[i]);
+	} catch (error) {
+		throw addErrorPath(error, i);
+	}
 	return createSequenceNode(id, nodes, current.t, current.d);
 }
 function parseObjectPhase2(ctx, depth, id, current, currentClass) {
@@ -1912,7 +2043,7 @@ function drainOutput(ctx) {
 		state.inFlight = record;
 		state.parsing++;
 		try {
-			if (!state.onParse) throw new Error("Stream output callback is unavailable");
+			if (!state.onParse) throw new SerovalStreamOutputError();
 			const result = state.onParse(record.node, record.initial);
 			if (result !== null && (typeof result === "object" || typeof result === "function")) {
 				const then = Reflect.get(result, "then");
@@ -1984,7 +2115,7 @@ function startStreamParse(ctx, current) {
 		if (failure) {
 			rollbackRefs(refs, size);
 			if (state.alive) stopStreamParse(ctx, 1, failure.value);
-			else throw failure.value;
+			else throw unwrapPathError(failure.value);
 		} else if (parsed && state.alive) {
 			state.queue.unshift({
 				node: parsed,
@@ -2038,6 +2169,7 @@ function stopStreamParse(ctx, mode, reason) {
 		if (mode !== 0 && unsent) rollbackRefs(ctx.base.refs, unsent.refs);
 		const onError = state.onError;
 		const onDone = state.onDone;
+		if (mode === 1 && onError) reason = unwrapPathError(reason);
 		if (mode === 1 && !onError && !(reason instanceof SerovalParserError)) reason = new SerovalParserError(reason);
 		state.reason = reason;
 		state.onParse = void 0;
@@ -2069,6 +2201,10 @@ function stopStreamParse(ctx, mode, reason) {
 function destroyStreamParse(ctx, reason) {
 	stopStreamParse(ctx, 2, reason);
 }
+/**
+* Asynchronous variant of {@link toCrossJSON}: awaits every reachable `Promise`
+* before producing the node tree.
+*/
 async function toCrossJSONAsync(source, options = {}) {
 	const plugins = resolvePlugins(options.plugins);
 	return await parseTopAsync(createAsyncParserContext({
@@ -2079,6 +2215,14 @@ async function toCrossJSONAsync(source, options = {}) {
 		refs: options.refs
 	}), source);
 }
+/**
+* Streaming variant of {@link crossSerialize}. Emits the synchronous portion of
+* the value immediately through `onSerialize`, then one further chunk each time
+* a reachable `Promise` or `ReadableStream` produces a value, calling `onDone`
+* when everything has settled.
+*
+* @returns A function that aborts the stream and releases its resources.
+*/
 function crossSerializeStream(source, options) {
 	const plugins = resolvePlugins(options.plugins);
 	const onSerialize = options.onSerialize;
@@ -2104,6 +2248,14 @@ function crossSerializeStream(source, options) {
 	startStreamParse(ctx, source);
 	return destroyStreamParse.bind(null, ctx);
 }
+/**
+* Streaming variant of {@link toCrossJSON}. Delivers {@link SerovalNode} chunks
+* through `onParse` - the synchronous part first, then one per resolving
+* `Promise` / `ReadableStream` - and calls `onDone` when the value has fully
+* settled.
+*
+* @returns A function that aborts the stream and releases its resources.
+*/
 function toCrossJSONStream(source, options) {
 	const plugins = resolvePlugins(options.plugins);
 	const ctx = createStreamParserContext({
@@ -2361,9 +2513,9 @@ var RawStreamJSONDeserializePlugin = /* @__PURE__ */ createPlugin({
 //#endregion
 //#region node_modules/seroval-plugins/dist/web.js
 var CLAIMED = /* @__PURE__ */ new WeakSet();
-function claim(value) {
+function claim(value, tag, field) {
 	if (typeof value === "object" && value !== null) {
-		if (CLAIMED.has(value)) throw new Error("Expected a value used by one plugin value only.");
+		if (CLAIMED.has(value)) throw new SerovalPluginValidationError(tag, field);
 		CLAIMED.add(value);
 	}
 	return value;
@@ -2407,6 +2559,14 @@ var ReadableStreamFactoryPlugin = /* @__PURE__ */ createPlugin({
 	},
 	deserialize() {
 		return READABLE_STREAM_FACTORY;
+	},
+	binary: {
+		serialize() {
+			return READABLE_STREAM_FACTORY;
+		},
+		deserialize() {
+			return READABLE_STREAM_FACTORY;
+		}
 	}
 });
 function toAsyncIterable(value) {
@@ -2493,7 +2653,16 @@ var ReadableStreamPlugin = /* @__PURE__ */ createPlugin({
 	},
 	validate: { stream: isStream },
 	deserialize(node, ctx) {
-		return READABLE_STREAM_FACTORY_CONSTRUCTOR(claim(ctx.deserialize(node.stream)));
+		return READABLE_STREAM_FACTORY_CONSTRUCTOR(claim(ctx.deserialize(node.stream), "seroval/plugins/web/ReadableStream", "stream"));
+	},
+	binary: {
+		serialize(value, ctx) {
+			return { stream: ctx.streamSource(toAsyncIterable(value)) };
+		},
+		validate: { stream: isStream },
+		deserialize(data) {
+			return READABLE_STREAM_FACTORY_CONSTRUCTOR(claim(claim(data).stream));
+		}
 	}
 });
 //#endregion
@@ -3011,4 +3180,4 @@ function mergeHeaders(...headers) {
 	}, new Headers());
 }
 //#endregion
-export { defaultSerovalDeserializerPlugins as a, toCrossJSONStream as c, createSerializationAdapter as d, createRawStreamRPCPlugin as i, decodeArrayBuffer as l, attachRouterServerSsrUtils as n, makeSerovalPlugin as o, getNormalizedURL as r, toCrossJSONAsync as s, mergeHeaders as t, getTypedArrayConstructor as u };
+export { defaultSerovalDeserializerPlugins as a, toCrossJSONStream as c, createSerializationAdapter as d, createRawStreamRPCPlugin as i, constructError as l, attachRouterServerSsrUtils as n, makeSerovalPlugin as o, getNormalizedURL as r, toCrossJSONAsync as s, mergeHeaders as t, decodeArrayBuffer as u };

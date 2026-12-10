@@ -143,17 +143,28 @@ describe("isolated HTML injector", () => {
 });
 
 describe("mobile CRO storefront & lean cart drawer", () => {
-  it("renders 4.9 social proof, aligned Pix/Card/Correios copy, always-visible mobile buybar, no pack selector, and no intrusive cookie banner", async () => {
+  it("renders transparent pricing, honest comparison heading, company channels, aligned Pix/Card/Correios copy, always-visible mobile buybar, and no unverified ratings", async () => {
     const mod = await import("@/site/index.html?raw");
     const html = mod.default;
 
     expect(html).not.toContain("data-pack-picker");
     expect(html).not.toContain("Quantos pacotes");
-    expect(html).toContain("4,9");
-    expect(html).toContain('id="avaliacoes"');
+    expect(html).not.toContain("1.280");
+    expect(html).not.toContain("aggregateRating");
+    expect(html).not.toContain("Economize R$ 26,57");
+    expect(html).not.toContain("46%");
+    expect(html).toContain('id="transparencia"');
+    expect(html).toContain("Por que o Crocá é <em>diferente</em> do morango fresco com chocolate?");
     expect(html).toContain("Correios Grátis");
     expect(html).toContain("5x");
     expect(html).toContain("PRIMEIRA15");
+    expect(html).toContain("ANDALUZ COMÉRCIO DE ALIMENTOS LTDA");
+    expect(html).toContain("48.277.183/0001-13");
+    expect(html).toContain("vendas@ibericacomercio.com");
+    expect(html).toContain("admin@ibericacomercio.com");
+    expect(html).toContain("(11) 91578-7024");
+    expect(html).toContain("(11) 3271-5444");
+    expect(html).toContain("R. Visconde de Parnaíba, 79");
     expect(html).toContain('class="buybar is-visible"');
     expect(html).not.toContain("data-cookie");
     expect(html).not.toContain("No momento, aceitamos Pix");

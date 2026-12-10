@@ -128,3 +128,31 @@ describe("checkout card full-price and official shipping options", () => {
     expect(summarize(threePacks, { cep: "01310100", shippingMethod: "correios-expresso" }).shipping).toBe(27.36);
   });
 });
+
+describe("kits (desconto progressivo)", () => {
+  it("prices fixed kits from the 250 g flavor prices", async () => {
+    // @ts-expect-error plain browser module without type declarations
+    const { BUNDLES, findKit } = await import("../../public/cart/cart-core.js");
+    expect(BUNDLES).toHaveLength(6);
+    expect(findKit("kit-dupla-classica").price).toBe(68.19); // 2 × 35,89 − 5%
+    expect(findKit("kit-dupla-classica").dose).toBe("2 × 250 g");
+    expect(findKit("kit-trio-favoritos").price).toBe(96.9); // 3 × 35,89 − 10%
+    expect(findKit("kit-degustacao").price).toBe(200.98); // 7 × 35,89 − 20%
+  });
+
+  it("builds Leve 3 / Leve 5 only from valid flavors", async () => {
+    // @ts-expect-error plain browser module without type declarations
+    const { findKit } = await import("../../public/cart/cart-core.js");
+    expect(findKit("leve5:leite.leite.70.zero-preto.limao").price).toBe(152.53);
+    expect(findKit("leve3:leite.branco.rubi").dose).toBe("3 × 250 g");
+    expect(findKit("leve3:leite.branco")).toBeNull();
+    expect(findKit("leve3:leite.xx.rubi")).toBeNull();
+    expect(findKit("leve4:leite.branco.rubi.70")).toBeNull();
+  });
+
+  it("gives free shipping to kits with 3+ packs", () => {
+    expect(summarize([{ id: "kit-trio-favoritos", qty: 1 }]).shipping).toBe(0);
+    expect(summarize([{ id: "kit-dupla-classica", qty: 1 }], { cep: "01001000" }).shipping).toBe(9.9);
+  });
+});
+

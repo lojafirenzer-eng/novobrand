@@ -50,7 +50,7 @@ describe("Crocá /quizz consultative funnel", () => {
       expect(fs.existsSync(path.join(publicDir, stripQuery(step.poster)))).toBe(true);
     }
 
-    expect(HOME_COMPARISON_ROWS).toHaveLength(5);
+    expect(HOME_COMPARISON_ROWS).toHaveLength(6);
     expect(HOME_OCCASIONS).toHaveLength(4);
     expect(HOME_FAQS.length).toBeGreaterThanOrEqual(7);
   });

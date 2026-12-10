@@ -3,7 +3,7 @@ import { z } from "zod";
 import { readEnv } from "@/lib/recovery/edge-crypto";
 import { buildTikTokPayload, sendTikTokEvent, tikTokRequestUser } from "@/lib/tiktok-events";
 // @ts-expect-error plain browser module without type declarations
-import { buildOrder, normalizeCoupon } from "../../../../public/cart/cart-core.js";
+import { buildOrder, findKit, normalizeCoupon } from "../../../../public/cart/cart-core.js";
 
 const Body = z.object({
   event: z.enum(["InitiateCheckout", "AddPaymentInfo"]).optional().default("InitiateCheckout"),
@@ -13,29 +13,7 @@ const Body = z.object({
   items: z
     .array(
       z.object({
-        id: z.enum([
-          "croca-leite",
-          "croca-branco",
-          "croca-rubi",
-          "croca-limao",
-          "croca-70",
-          "croca-zero-preto",
-          "croca-zero-branco",
-          "croca-raspberry-white",
-          "croca-grape-noir",
-          "croca-banana-bites",
-          "croca-almond-crunch",
-          "croca-pistachio-dark",
-          "croca-fruit-mix",
-          "croca-mango-crisps",
-          "croca-date-pistachio",
-          "croca-fruit-selection",
-          "croca-yogurt-cubes",
-          "kit-1",
-          "kit-2",
-          "kit-3",
-          "bump-1",
-        ]),
+        id: z.string().max(120).refine((id) => Boolean(findKit(id)), "Produto inválido"),
         qty: z.number().int().min(1).max(20),
       }),
     )

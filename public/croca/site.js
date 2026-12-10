@@ -44,9 +44,8 @@
     const pixDiscount = round2(promoSubtotal * PIX_COUPON_RATE);
     const pixTotal = round2(Math.max(0, promoSubtotal - pixDiscount));
     const oldTotal = round2(unitOldPrice * qty);
-    const savings = round2(Math.max(0, oldTotal - pixTotal));
     const cardInstallment = round2(oldTotal / CARD_INSTALLMENTS);
-    return { promoSubtotal, pixDiscount, pixTotal, oldTotal, savings, cardInstallment };
+    return { promoSubtotal, pixDiscount, pixTotal, oldTotal, cardInstallment };
   }
 
   function syncOfferPricing(animate) {
@@ -57,7 +56,6 @@
     const current = computeOffer(unitPrice, unitOldPrice, activePacks);
     const grams = activePacks * 250;
     const packWord = activePacks === 1 ? "pacote" : "pacotes";
-    const pctWord = activePacks === 1 ? "pct" : "pcts";
 
     if (qv) qv.textContent = String(activePacks);
     $$("[data-flavor-name]").forEach((el) => (el.textContent = name));
@@ -68,21 +66,21 @@
       if (animate) retrigger(el, "is-ticking");
     });
     $$("[data-price-old]").forEach((el) => {
-      el.textContent = brl(current.oldTotal);
+      el.textContent = brl(current.promoSubtotal);
       if (animate) retrigger(el, "is-ticking");
     });
     $$("[data-price-save]").forEach((el) => {
-      el.textContent = `Economize ${brl(current.savings)}`;
+      el.textContent = `Preço normal ${brl(current.promoSubtotal)} · 15% OFF no Pix (economia de ${brl(current.pixDiscount)})`;
     });
     $$("[data-price-card]").forEach((el) => {
-      el.textContent = `ou ${CARD_INSTALLMENTS}x de ${brl(current.cardInstallment)} no cartão`;
+      el.textContent = `Cartão sem desconto: até ${CARD_INSTALLMENTS}x de ${brl(current.cardInstallment)} (total ${brl(current.oldTotal)})`;
     });
 
-    // Keep all 3 pack cards accurate for the active flavor's full price
+    // Keep all 3 pack cards accurate if present
     [1, 2, 3].forEach((n) => {
       const offer = computeOffer(unitPrice, unitOldPrice, n);
       $$(`[data-pack-price="${n}"]`).forEach((el) => (el.textContent = brl(offer.pixTotal)));
-      $$(`[data-pack-save="${n}"]`).forEach((el) => (el.textContent = `Econ. ${brl(offer.savings)}`));
+      $$(`[data-pack-save="${n}"]`).forEach((el) => (el.textContent = `Econ. ${brl(offer.pixDiscount)} no Pix`));
     });
 
     const mainCta = $("[data-main-buy-label]");
@@ -214,6 +212,18 @@
     if (io) new IntersectionObserver(([e]) => (e.isIntersecting ? play() : crackVideo.pause()), { threshold: 0.25 }).observe(crackVideo);
     else play();
   }
+  // Kits "Leve 3 / Leve 5": the chosen flavors define the cart item (the cart recomputes the price)
+  $$("[data-choice-card]").forEach((card) => {
+    const size = Number(card.dataset.choiceCard);
+    const btn = $("[data-kit]", card), oldEl = $(".card__price s", card);
+    const update = () => {
+      const sel = $$("[data-choice-slot]", card);
+      if (btn) btn.dataset.kit = "leve" + size + ":" + sel.map((x) => x.value).join(".");
+      const normalSum = sel.reduce((t, x) => t + Number(x.selectedOptions[0]?.dataset.price || 35.89), 0);
+      if (oldEl) oldEl.textContent = brl(Math.round(normalSum * 100) / 100);
+    };
+    card.addEventListener("change", (e) => { if (e.target instanceof Element && e.target.matches("[data-choice-slot]")) update(); });
+  });
   // Sound: browsers only allow audio after a tap, so the customer turns it on
   $$("[data-sound-toggle]").forEach((btn) => {
     const vid = btn.parentElement.querySelector("video");

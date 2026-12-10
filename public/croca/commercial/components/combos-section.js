@@ -100,12 +100,12 @@ export function mountCombosSection(afterSectionEl) {
               <div class="cm-combo-card__thumbs">${chips}</div>
               <div class="cm-combo-card__pricing">
                 <div>
-                  <span class="cm-combo-card__old">${formatBRL(pricing.oldSubtotal)}</span>
+                  <span class="cm-combo-card__old" style="text-decoration:none">Normal</span>
                   <span class="cm-combo-card__now">${formatBRL(pricing.subtotal)}</span>
                 </div>
                 <div class="cm-combo-card__pix">
-                  Com ${DEFAULT_COUPON}: ${formatBRL(pricing.totalWithCoupon)}<br>
-                  ${pricing.freeShipping ? `Frete grátis · econ. ${formatBRL(pricing.totalSavingsWithCoupon)}` : `${formatBRL(pricing.unitWithCoupon)}/pct`}
+                  No Pix (${DEFAULT_COUPON}, 15%): ${formatBRL(pricing.totalWithCoupon)}<br>
+                  Correios Grátis · ${formatBRL(pricing.unitWithCoupon)}/pct no Pix
                 </div>
               </div>
               <button type="button" class="btn btn--primary cm-combo-card__btn" data-cm-combo="${esc(combo.id)}">

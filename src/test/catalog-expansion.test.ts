@@ -2,15 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  BRAND_TRANSPARENCY_PILLARS,
   NEW_PRODUCTS,
-  STORE_REVIEWS,
-  STORE_REVIEWS_SUMMARY,
-  computeTestPixPrice,
   findCatalogProductBySlug,
   getRelatedProducts,
 } from "@/lib/catalog";
 // @ts-expect-error plain browser module without type declarations
-import { KITS, CATALOG_PRODUCTS, findKit, addItem, setQty, summarize, buildOrder } from "../../public/cart/cart-core.js";
+import { KITS, CATALOG_PRODUCTS, findKit, isSellableKit, addItem, setQty, summarize, buildOrder } from "../../public/cart/cart-core.js";
 
 const EXPECTED_SLUGS = [
   "raspberry-white",
@@ -25,27 +23,20 @@ const EXPECTED_SLUGS = [
   "yogurt-cubes",
 ];
 
-describe("Crocá 10-product catalog expansion", () => {
-  it("registers exactly 10 individual products with 6 real gallery photos, 3 experience cards, 4 craft steps, and all assets on disk", () => {
+describe("Crocá 10-product catalog expansion (pré-lançamento suspenso até ficha técnica)", () => {
+  it("registers exactly 10 individual products in pre-launch status with verified media assets on disk and transparent brand pillars", () => {
     expect(NEW_PRODUCTS).toHaveLength(10);
     expect(CATALOG_PRODUCTS).toHaveLength(10);
     expect(NEW_PRODUCTS.map((p) => p.slug)).toEqual(EXPECTED_SLUGS);
 
-    // Verified store reviews (Quem provou recomenda)
-    expect(STORE_REVIEWS_SUMMARY.rating).toBe("4,9");
-    expect(STORE_REVIEWS_SUMMARY.ratingLabel).toBe("4,9 / 5");
-    expect(STORE_REVIEWS_SUMMARY.repeatRate).toBe("98% dizem que comprariam de novo");
-    expect(STORE_REVIEWS).toHaveLength(3);
-    expect(STORE_REVIEWS.map((r) => r.author)).toEqual([
-      "Camila Ferreira",
-      "Rafael Nogueira",
-      "Juliana Prado",
-    ]);
+    expect(BRAND_TRANSPARENCY_PILLARS.length).toBeGreaterThanOrEqual(3);
 
     const publicDir = path.resolve(process.cwd(), "public");
     for (const product of NEW_PRODUCTS) {
       expect(findCatalogProductBySlug(product.slug)?.id).toBe(product.id);
       expect(product.name).toMatch(/^Crocá /);
+      expect(product.publishStatus).toBe("em_breve");
+      expect(product.availableForSale).toBe(false);
       expect(product.seoTitle.length).toBeGreaterThanOrEqual(25);
       expect(product.seoDescription.length).toBeGreaterThanOrEqual(80);
       expect(product.highlights.length).toBeGreaterThanOrEqual(3);
@@ -106,47 +97,71 @@ describe("Crocá 10-product catalog expansion", () => {
     expect(stepTwoText).toMatch(/pendente|fornecedor/i);
   });
 
-  it("preserves the 7 original strawberry flavors untouched in KITS while integrating all 10 new SKUs into cart & checkout", () => {
+  it("keeps the 7 strawberry flavors sellable while blocking all 10 pre-launch SKUs from cart addition", () => {
     expect(KITS).toHaveLength(7);
+
+    for (const kit of KITS) {
+      expect(isSellableKit(kit.id)).toBe(true);
+    }
 
     for (const product of NEW_PRODUCTS) {
       const kit = findKit(product.id);
       expect(kit).not.toBeNull();
       expect(kit.image).toBe(product.mainImage);
-      expect(kit.price).toBe(product.promoPrice);
-      expect(kit.oldPrice).toBe(product.price);
+      expect(kit.availableForSale).toBe(false);
+      expect(isSellableKit(product.id)).toBe(false);
 
+      // Attempting to add a pre-launch product to the cart must be blocked
       const items = addItem([], product.id, 2);
-      expect(items).toEqual([{ id: product.id, qty: 2 }]);
-
-      const summary = summarize(items, { coupon: "PRIMEIRA15", cep: "01310000" });
-      expect(summary.count).toBe(2);
-      expect(summary.subtotal).toBe(Math.round(product.promoPrice * 2 * 100) / 100);
-      expect(summary.discount).toBe(Math.round(summary.subtotal * 0.15 * 100) / 100);
-
-      const singlePix = summarize([{ id: product.id, qty: 1 }], { coupon: "PRIMEIRA15" });
-      expect(computeTestPixPrice(product.promoPrice)).toBe(singlePix.total);
-
-      const order = buildOrder(items, { coupon: "PRIMEIRA15", cep: "01310000", shippingMethod: "correios-gratis" }, "https://croca.test");
-      expect(order.products).toHaveLength(1);
-      expect(order.products[0].code).toBe(product.id);
-      expect(order.totals.total).toBe(order.totals.products + order.totals.shipping - order.totals.discount);
+      expect(items).toEqual([]);
     }
 
-    // Mixing an original strawberry flavor and a new catalog product in the same cart
-    let mixed = addItem([], "croca-leite", 1);
-    mixed = addItem(mixed, "croca-pistachio-dark", 2);
-    const mixedSummary = summarize(mixed, { coupon: "PRIMEIRA15", cep: "01310000" });
-    expect(mixedSummary.count).toBe(3);
-    expect(mixedSummary.subtotal).toBe(Math.round((35.89 + 49.9 * 2) * 100) / 100);
-    expect(mixedSummary.freeShipping).toBe(true);
-    expect(mixedSummary.shipping).toBe(0);
+    // Active strawberry line continues working cleanly end-to-end
+    let cart = addItem([], "croca-leite", 1);
+    cart = addItem(cart, "croca-rubi", 2);
+    const summary = summarize(cart, { coupon: "PRIMEIRA15", cep: "01310000" });
+    expect(summary.count).toBe(3);
+    expect(summary.subtotal).toBe(107.67);
+    expect(summary.freeShipping).toBe(true);
+    expect(summary.shipping).toBe(0);
 
-    // Quantity update and removal work identically
-    mixed = setQty(mixed, "croca-pistachio-dark", 1);
-    expect(summarize(mixed).count).toBe(2);
-    mixed = setQty(mixed, "croca-pistachio-dark", 0);
-    expect(mixed).toEqual([{ id: "croca-leite", qty: 1 }]);
+    const order = buildOrder(cart, { coupon: "PRIMEIRA15", cep: "01310000", shippingMethod: "correios-gratis" }, "https://croca.test");
+    expect(order.products).toHaveLength(2);
+    expect(order.totals.total).toBe(order.totals.products + order.totals.shipping - order.totals.discount);
+
+    cart = setQty(cart, "croca-rubi", 0);
+    expect(cart).toEqual([{ id: "croca-leite", qty: 1 }]);
+  });
+
+  it("enforces storewide consumer-protection compliance (CDC Art. 49, unified shipping, no fake reviews, preserved Rubi video)", async () => {
+    const siteDir = path.resolve(process.cwd(), "src/site");
+    const htmlFiles = fs.readdirSync(siteDir).filter((f) => f.endsWith(".html"));
+
+    for (const file of htmlFiles) {
+      const content = fs.readFileSync(path.join(siteDir, file), "utf8");
+      expect(content).not.toMatch(/acima de R\$\s*97|R\$\s*97,00/i);
+      expect(content).not.toContain("1.280");
+      expect(content).not.toContain("aggregateRating");
+    }
+
+    const garantiaHtml = fs.readFileSync(path.join(siteDir, "garantia.html"), "utf8");
+    expect(garantiaHtml.toLowerCase()).not.toContain("lacrado");
+    expect(garantiaHtml.toLowerCase()).toContain("art. 49");
+    expect(garantiaHtml).toContain("vendas@ibericacomercio.com");
+    expect(garantiaHtml).toContain("48.277.183/0001-13");
+
+    const privacidadeHtml = fs.readFileSync(path.join(siteDir, "politica-de-privacidade.html"), "utf8");
+    expect(privacidadeHtml).toContain("admin@ibericacomercio.com");
+    expect(privacidadeHtml).toContain("ANDALUZ COMÉRCIO DE ALIMENTOS LTDA");
+    expect(privacidadeHtml).toContain("48.277.183/0001-13");
+    expect(privacidadeHtml).toContain("R. Visconde de Parnaíba, 79");
+
+    const produtoRoute = fs.readFileSync(path.resolve(process.cwd(), "src/routes/produto.$slug.tsx"), "utf8");
+    expect(produtoRoute).not.toContain("STORE_REVIEWS");
+    expect(produtoRoute).not.toContain("addToStoreCart");
+
+    const quizzRoute = fs.readFileSync(path.resolve(process.cwd(), "src/routes/quizz.tsx"), "utf8");
+    expect(quizzRoute).toContain("/assets/aistudio/Substituir_produto_e_traduzir_le__b14a78ec_t0-4.4_deb80231.mp4");
   });
 
   it("keeps home page intact while adding the subtle /produtos link", async () => {

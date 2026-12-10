@@ -13,6 +13,9 @@ export type Kit = {
   oldPrice: number;
   image: string;
   isTemporaryTestPrice?: boolean;
+  availableForSale?: boolean;
+  bundle?: boolean;
+  flavors?: string[];
 };
 export type CartItem = { id: string; qty: number };
 export type CartLine = CartItem & { kit: Kit };
@@ -74,6 +77,11 @@ export type CartState = {
 
 type Core = {
   KITS: Kit[];
+  BUNDLES: Kit[];
+  PACK_DISCOUNT: Record<number, number>;
+  FLAVOR_SLUGS: string[];
+  FREE_CHOICE_SIZES: number[];
+  freeChoiceId: (size: number, slugs: string[]) => string;
   CATALOG_PRODUCTS: Kit[];
   BUMP: Kit;
   MAX_INSTALLMENTS: number;
@@ -83,6 +91,7 @@ type Core = {
   DISPATCH_ORIGIN: string;
   SHIPPING_METHODS: ShippingOption[];
   findKit: (id: string) => Kit | null;
+  isSellableKit: (idOrKit: string | Kit | null) => boolean;
   findShippingMethod: (id: string) => ShippingOption | null;
   addItem: (items: CartItem[], id: string, qty?: number) => CartItem[];
   setQty: (items: CartItem[], id: string, qty: number) => CartItem[];
@@ -98,8 +107,8 @@ type Core = {
 };
 
 const c = core as Core;
-export const { KITS, CATALOG_PRODUCTS, BUMP, MAX_INSTALLMENTS, COUPONS, PRODUCT_NAME, FREE_SHIPPING_MIN, DISPATCH_ORIGIN, SHIPPING_METHODS } = c;
-export const { findKit, findShippingMethod, addItem, setQty, normalizeCoupon, isValidCep, isValidCpf, isValidPhone, summarize, formatBRL } = c;
+export const { KITS, BUNDLES, PACK_DISCOUNT, FLAVOR_SLUGS, FREE_CHOICE_SIZES, freeChoiceId, CATALOG_PRODUCTS, BUMP, MAX_INSTALLMENTS, COUPONS, PRODUCT_NAME, FREE_SHIPPING_MIN, DISPATCH_ORIGIN, SHIPPING_METHODS } = c;
+export const { findKit, isSellableKit, findShippingMethod, addItem, setQty, normalizeCoupon, isValidCep, isValidCpf, isValidPhone, summarize, formatBRL } = c;
 
 // Small (160px) copies of the old kit photos live in public/images/thumbs/; Crocá flavor images are light SVGs and are used as they are.
 export const thumb = (src: string) => (src.startsWith("/images/") ? src.replace("/images/", "/images/thumbs/") : src);
@@ -125,8 +134,10 @@ export function loadCart(): CartState {
       s.recovery.expiresAt > Date.now()
         ? (s.recovery as RecoveryOfferState)
         : null;
+    const rawItems: CartItem[] = Array.isArray(s.items) ? s.items : [];
+    const safeItems = rawItems.filter((item) => item && typeof item.id === "string" && isSellableKit(item.id));
     return {
-      items: Array.isArray(s.items) ? s.items : [],
+      items: safeItems,
       coupon: recovery ? null : s.coupon === "" ? "" : normalizeCoupon(s.coupon) || "PRIMEIRA15",
       cep: s.cep || "",
       pix,

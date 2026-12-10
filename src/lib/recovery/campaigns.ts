@@ -1,6 +1,6 @@
 import { sha256Bytes } from "./edge-crypto";
 // @ts-expect-error plain browser module without type declarations
-import { KITS, BUMP } from "../../../public/cart/cart-core.js";
+import { KITS, BUMP, findKit } from "../../../public/cart/cart-core.js";
 import type { AovKitOption, RecoveryCampaign, RecoveryGroup, RecoverySettings } from "./types";
 
 export interface CatalogItem {
@@ -231,7 +231,7 @@ export function round2(value: number): number {
 
 export function findCatalogItem(id: string): CatalogItem | null {
   if (id === BUMP_ITEM.id) return BUMP_ITEM;
-  return CATALOG.find((item) => item.id === id) ?? null;
+  return (findKit(id) as CatalogItem | null) ?? CATALOG.find((item) => item.id === id) ?? null;
 }
 
 /**
