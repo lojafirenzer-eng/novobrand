@@ -9,7 +9,12 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-const nitroPreset = process.env["NITRO_PRESET"]?.trim();
+// No Vercel (env VERCEL=1) usamos o preset "vercel" do Nitro, que gera .vercel/output
+// (Build Output API) — o Vercel serve isso direto, sem precisar de pasta "dist".
+// Fora do Vercel continua valendo NITRO_PRESET (ex.: node-server para o `npm start`).
+const nitroPreset = process.env["VERCEL"]
+  ? "vercel"
+  : process.env["NITRO_PRESET"]?.trim();
 
 export default defineConfig({
   tanstackStart: {
