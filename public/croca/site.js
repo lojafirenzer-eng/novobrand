@@ -316,4 +316,16 @@
     new MutationObserver(() => { if (badge.textContent !== last) { last = badge.textContent; retrigger(badge, "is-bump"); } })
       .observe(badge, { childList: true, characterData: true, subtree: true });
   }
+  // Takes curtos: tocam só quando aparecem na tela (sem som); com "reduzir movimento" fica só a imagem.
+  const inviewVideos = document.querySelectorAll("[data-inview-video]");
+  if (inviewVideos.length && !reduce && "IntersectionObserver" in window) {
+    const vo = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        const v = e.target;
+        if (e.isIntersecting) { v.muted = true; const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+        else v.pause();
+      });
+    }, { threshold: 0.35 });
+    inviewVideos.forEach((v) => vo.observe(v));
+  }
 })();
