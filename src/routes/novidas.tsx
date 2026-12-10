@@ -935,7 +935,7 @@ function NovidasFunnelPage() {
                         </span>
                       </div>
                       <p className="mt-1.5 text-xs text-[#523E39] tabular-nums sm:text-[13px]">
-                        Preço normal {formatBRL(primaryKit.price)} · economia de {formatBRL(singlePix.discount)} na 1ª compra no Pix · ou{" "}
+                        Preço no Pix {formatBRL(primaryKit.price)} · economia de {formatBRL(singlePix.discount)} na 1ª compra no Pix · ou{" "}
                         {MAX_INSTALLMENTS}x de {formatBRL(singleCard.installment)} no cartão
                       </p>
                     </div>
@@ -1100,7 +1100,7 @@ function NovidasFunnelPage() {
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-[#6E5650] tabular-nums sm:text-sm">
-                      Preço normal dos 3 pacotes: {formatBRL(mixSummary.subtotal)} · economia de {formatBRL(mixSummary.discount)} na 1ª compra no Pix · ou{" "}
+                      Preço no Pix dos 3 pacotes: {formatBRL(mixSummary.subtotal)} · economia de {formatBRL(mixSummary.discount)} na 1ª compra no Pix · ou{" "}
                       {MAX_INSTALLMENTS}x de {formatBRL(mixCardSummary.installment)} no cartão
                     </p>
 

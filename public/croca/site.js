@@ -70,10 +70,10 @@
       if (animate) retrigger(el, "is-ticking");
     });
     $$("[data-price-save]").forEach((el) => {
-      el.textContent = `Preço normal ${brl(current.promoSubtotal)} · 15% OFF no Pix (economia de ${brl(current.pixDiscount)})`;
+      el.textContent = `Preço no Pix ${brl(current.promoSubtotal)} · 15% OFF na 1ª compra com PRIMEIRA15 (−${brl(current.pixDiscount)})`;
     });
     $$("[data-price-card]").forEach((el) => {
-      el.textContent = `Cartão sem desconto: até ${CARD_INSTALLMENTS}x de ${brl(current.cardInstallment)} (total ${brl(current.oldTotal)})`;
+      el.textContent = `No cartão: ${brl(current.oldTotal)} (até ${CARD_INSTALLMENTS}x de ${brl(current.cardInstallment)})`;
     });
 
     // Keep all 3 pack cards accurate if present

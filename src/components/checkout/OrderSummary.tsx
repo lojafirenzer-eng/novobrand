@@ -76,10 +76,7 @@ function SummaryBody({
               {isCard ? (
                 <p className="text-sm font-bold sm:text-base">{formatBRL(kit.oldPrice * qty)}</p>
               ) : (
-                <>
-                  <p className="text-xs text-muted-foreground line-through">{formatBRL(kit.oldPrice * qty)}</p>
-                  <p className="text-sm font-bold sm:text-base">{formatBRL(kit.price * qty)}</p>
-                </>
+                <p className="text-sm font-bold sm:text-base">{formatBRL(kit.price * qty)}</p>
               )}
             </div>
           </li>
@@ -89,7 +86,7 @@ function SummaryBody({
       <div className="mt-4 border-t border-border pt-4">
         {isCard ? (
           <div className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-            <strong className="text-foreground">Cartão de crédito (preço cheio):</strong> descontos promocionais e cupons{recoveryOffer ? ` (${recoveryOffer.code})` : coupon ? ` (${coupon})` : ""} são válidos apenas no Pix.
+            <strong className="text-foreground">Cartão de crédito (preço do cartão):</strong> descontos promocionais e cupons{recoveryOffer ? ` (${recoveryOffer.code})` : coupon ? ` (${coupon})` : ""} são válidos apenas no Pix.
           </div>
         ) : recoveryOffer ? (
           <div className="rounded-lg border border-success/30 bg-success-soft px-3 py-2.5 text-sm">
@@ -134,7 +131,7 @@ function SummaryBody({
 
       <dl className="mt-4 space-y-2 border-t border-border pt-4 text-sm tabular-nums">
         <div className="flex justify-between gap-2">
-          <dt className="text-muted-foreground">{isCard ? "Subtotal (preço cheio)" : "Subtotal"}</dt>
+          <dt className="text-muted-foreground">{isCard ? "Subtotal (preço do cartão)" : "Subtotal"}</dt>
           <dd className="font-semibold">{formatBRL(s.subtotal)}</dd>
         </div>
         {!isCard && s.discount > 0 && (

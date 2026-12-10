@@ -448,6 +448,6 @@ export const HOME_FAQS = [
   },
   {
     q: "Quais são as formas de pagamento e como funciona o cupom PRIMEIRA15?",
-    a: "O preço normal do pacote de 250 g é R$ 35,89. Na primeira compra via Pix, o cupom PRIMEIRA15 concede 15% OFF (R$ 30,51 no pacote avulso, economia de R$ 5,38). Também aceitamos cartão de crédito em até 5x.",
+    a: "No Pix, o pacote de 250 g custa R$ 35,89. Na primeira compra via Pix, o cupom PRIMEIRA15 dá 15% OFF (R$ 30,51 no pacote avulso). No cartão de crédito o preço é diferente (de R$ 57,08 a R$ 66,60 por pacote, conforme o sabor), em até 5x.",
   },
 ];

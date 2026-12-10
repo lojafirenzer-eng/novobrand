@@ -740,7 +740,7 @@ function CheckoutPage() {
             </form>
           </StepCard>
 
-          <StepCard number={3} title="Pagamento" hint={stateOf(3) === "open" ? "Escolha Pix (com desconto e aprovação imediata) ou cartão de crédito (preço cheio sem descontos)." : "Preencha os passos anteriores para escolher o pagamento."} state={stateOf(3)}>
+          <StepCard number={3} title="Pagamento" hint={stateOf(3) === "open" ? "Escolha Pix (menor preço e aprovação imediata) ou cartão de crédito (preço do cartão, em até 5x)." : "Preencha os passos anteriores para escolher o pagamento."} state={stateOf(3)}>
             <div className="space-y-4">
               <div role="radiogroup" aria-label="Forma de pagamento" className="space-y-4 pt-3">
                 <MethodOption
@@ -748,7 +748,7 @@ function CheckoutPage() {
                   onSelect={() => { setMethod("pix"); setPayError(""); }}
                   icon={<PixIcon className="size-5 text-primary" />}
                   title="Pix"
-                  subtitle={pixSavings > 0 ? `QR Code e Copia e Cola · Economize ${formatBRL(pixSavings)} no Pix` : "QR Code e Copia e Cola"}
+                  subtitle={pixSavings > 0 ? `QR Code e Copia e Cola · ${formatBRL(pixSavings)} a menos que no cartão` : "QR Code e Copia e Cola"}
                   price={formatBRL(pixSummary.total)}
                   badge={
                     <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-success px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-success-foreground shadow-sm">
@@ -770,16 +770,16 @@ function CheckoutPage() {
                 <input type="checkbox" checked={hasBump} onChange={toggleBump} className="mt-1 size-5 shrink-0 accent-[var(--color-success)]" />
                 <img src={thumb(BUMP.image)} alt="" width="64" height="64" className="size-14 shrink-0 rounded-lg bg-surface object-contain sm:size-16" />
                 <span className="min-w-0 flex-1 text-xs leading-snug sm:text-sm">
-                  <span className="block text-[11px] font-extrabold uppercase tracking-wide text-primary sm:text-xs">Oferta única · só nesta compra</span>
+                  <span className="block text-[11px] font-extrabold uppercase tracking-wide text-primary sm:text-xs">Adicione ao seu pedido</span>
                   <span className="mt-0.5 block font-bold">Sim! Quero +1 pacote Crocá Rubi (250 g)</span>
                   <span className="mt-0.5 block text-muted-foreground tabular-nums">
                     {method === "card" ? (
                       <>
-                        No cartão: <strong className="text-foreground">{formatBRL(BUMP.oldPrice)}</strong> (preço cheio sem desconto · {formatBRL(BUMP.price)} no Pix).
+                        No cartão: <strong className="text-foreground">{formatBRL(BUMP.oldPrice)}</strong> (preço no cartão · {formatBRL(BUMP.price)} no Pix).
                       </>
                     ) : (
                       <>
-                        De <s>{formatBRL(BUMP.oldPrice)}</s> por <strong className="text-success">{formatBRL(BUMP.price)}</strong>. Experimente o sabor de cacau rubi.
+                        <strong className="text-success">{formatBRL(BUMP.price)}</strong> no Pix ({formatBRL(BUMP.oldPrice)} no cartão). Experimente o sabor de cacau rubi.
                       </>
                     )}
                   </span>
@@ -794,7 +794,7 @@ function CheckoutPage() {
               ) : (
                 <div className="grid grid-cols-6 gap-3 rounded-xl border border-border bg-surface p-3.5 sm:gap-4 sm:p-4">
                   <div className="col-span-6 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-                    <strong className="text-foreground">Cartão de crédito sem desconto:</strong> o valor cobrado é o preço cheio de tabela ({formatBRL(cardSummary.subtotal)} + frete), sem descontos promocionais ou cupons.
+                    <strong className="text-foreground">Cartão de crédito:</strong> o valor cobrado é o preço do cartão ({formatBRL(cardSummary.subtotal)} + frete), sem cupons — os cupons valem só no Pix.
                   </div>
                   <div className="relative col-span-6">
                     {cardField("number", "Número do cartão", { inputMode: "numeric", autoComplete: "cc-number", placeholder: "0000 0000 0000 0000" })}

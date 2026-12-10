@@ -829,7 +829,7 @@ function QuizzFunnelPage() {
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-[#6E5650] tabular-nums">
-                    Preço normal {formatBRL(getFlavorKit(recommendation.primary.kitId).price)} · economia de{" "}
+                    Preço no Pix {formatBRL(getFlavorKit(recommendation.primary.kitId).price)} · economia de{" "}
                     {formatBRL(singlePrimaryPix.discount)} na 1ª compra no Pix · ou {MAX_INSTALLMENTS}x de{" "}
                     {formatBRL(singlePrimaryCard.installment)} no cartão
                   </p>
