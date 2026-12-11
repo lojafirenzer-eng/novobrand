@@ -1,3 +1,4 @@
+import { trackFunil } from "@/lib/vercel-analytics";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { StoreChrome, ensureStoreCartAssets, openStoreCart } from "@/components/store/StoreChrome";
@@ -240,6 +241,7 @@ function QuizzFunnelPage() {
       pix: null,
     };
     saveCart(nextCart);
+    trackFunil("adicionou-ao-carrinho");
     try {
       sessionStorage.setItem("ps-checkout-shipping-v1", selectedShip);
     } catch {

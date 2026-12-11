@@ -1,6 +1,7 @@
 import { injectGoogleTag } from "@/lib/google-tag";
 import { injectXPixel } from "@/lib/x-pixel";
 import { injectTikTokPixel } from "@/lib/tiktok-pixel";
+import { injectVercelAnalytics } from "@/lib/vercel-analytics";
 import { injectCommercialModules } from "@/lib/commercial-modules";
 import { SITE_URL, absUrl } from "@/lib/site-url";
 
@@ -60,7 +61,7 @@ export function injectSeo(html: string, name: PageName): string {
 export async function servePage(name: PageName): Promise<Response> {
   const mod = await pages[name]();
   return new Response(
-    injectTikTokPixel(injectXPixel(injectGoogleTag(injectCommercialModules(injectCart(injectSeo(mod.default, name)))))),
+    injectVercelAnalytics(injectTikTokPixel(injectXPixel(injectGoogleTag(injectCommercialModules(injectCart(injectSeo(mod.default, name))))))),
     {
       headers: { "content-type": "text/html; charset=utf-8" },
     },

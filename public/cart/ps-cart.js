@@ -30,6 +30,7 @@ function ttqEventId(prefix) {
 }
 
 function trackTikTokStore(event, entries) {
+  if (event === "AddToCart") { try { window.crocaFunil?.("adicionou-ao-carrinho"); } catch { /* ignore */ } }
   const ttq = window.ttq;
   if (!ttq || typeof ttq.track !== "function") return;
   const contents = [];

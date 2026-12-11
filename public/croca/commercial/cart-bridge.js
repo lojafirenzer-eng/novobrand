@@ -54,6 +54,8 @@ export function addBundleToCart(entries) {
     proxy.remove();
   }
 
+  try { window.crocaFunil?.("adicionou-ao-carrinho"); } catch { /* ignore */ }
+
   // Emit one consolidated TikTok AddToCart event for the entire bundle/kit
   try {
     const ttq = window.ttq;

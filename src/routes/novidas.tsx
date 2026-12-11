@@ -1,3 +1,4 @@
+import { trackFunil } from "@/lib/vercel-analytics";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ProductImage } from "@/components/store/ProductImage";
@@ -351,6 +352,7 @@ function NovidasFunnelPage() {
       pix: null,
     };
     saveCart(nextCart);
+    trackFunil("adicionou-ao-carrinho");
     try {
       sessionStorage.setItem("ps-checkout-shipping-v1", shippingMethod);
     } catch {

@@ -7,6 +7,7 @@ import { CheckoutFooter, CheckoutHeader, Field, PixIcon, StepCard, type StepStat
 import { PaidScreen, ThreeDSScreen, type ThreeDS } from "@/components/checkout/CardScreens";
 import { PixScreen } from "@/components/checkout/PixScreen";
 import { threeDsParams } from "@/lib/vizzionpay";
+import { trackFunil } from "@/lib/vercel-analytics";
 import { identifyTikTokBrowser, tikTokClickId, trackCardPaid, trackPixGenerated, trackTikTokBrowser } from "@/lib/tiktok-tracking";
 import { Button } from "@/components/ui/button";
 import { BUMP, DISPATCH_ORIGIN, MAX_INSTALLMENTS, SHIPPING_METHODS, findShippingMethod, formatBRL, getRecoveryVisitorId, isValidCep, loadCart, markPurchaseCompletedLocally, readTracking, saveCart, setQty, summarize, thumb, type CartState, type PaymentMethod, type ShippingMethodId } from "@/lib/cart";
@@ -252,6 +253,7 @@ function CheckoutPage() {
     (code: string, amount: number, transaction: string | null) => {
       const cardLines = summarize(cart?.items ?? [], { coupon: null, cep: form.zipcode, method: "card", shippingMethod }).lines;
       void identifyTikTokBrowser({ email: form.email, phone: form.phone, externalId: form.document });
+      trackFunil("cartao-aprovado", { valor: amount });
       trackCardPaid(
         { transaction, code, amount },
         {
@@ -414,6 +416,7 @@ function CheckoutPage() {
       })),
     };
     void identifyTikTokBrowser({ email: form.email, phone: form.phone, externalId: form.document });
+    trackFunil("preencheu-dados");
     trackTikTokBrowser("AddPaymentInfo", eventId, properties);
     void fetch("/api/public/tiktok-checkout", {
       method: "POST",
@@ -546,6 +549,7 @@ function CheckoutPage() {
         quantity: l.qty,
       }));
       void identifyTikTokBrowser({ email: form.email, phone: form.phone, externalId: form.document });
+      trackFunil("pix-gerado", { valor: data.amount });
       trackPixGenerated(data, { currency: "BRL", value: data.amount, contents: pixContents });
       markPurchaseCompletedLocally(data.code);
       setValidatedRecovery(null);

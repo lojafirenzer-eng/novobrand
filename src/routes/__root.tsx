@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { X_PIXEL_SCRIPT } from "../lib/x-pixel";
 import { TIKTOK_PIXEL_SCRIPT } from "../lib/tiktok-pixel";
 import { GA_INLINE_SCRIPT, GA_SCRIPT_SRC } from "../lib/google-tag";
+import { VERCEL_ANALYTICS_INLINE, VERCEL_ANALYTICS_SRC } from "../lib/vercel-analytics";
 
 function NotFoundComponent() {
   return (
@@ -118,6 +119,8 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: X_PIXEL_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: TIKTOK_PIXEL_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: VERCEL_ANALYTICS_INLINE }} />
+        <script defer src={VERCEL_ANALYTICS_SRC} />
       </head>
       <body>
         {children}
