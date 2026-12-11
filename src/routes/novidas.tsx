@@ -40,13 +40,13 @@ import { absUrl } from "@/lib/site-url";
 export const Route = createFileRoute("/novidas")({
   head: () => ({
     meta: [
-      { title: "Descubra seu Crocá Ideal | Consultoria de Sabor — Crocá" },
+      { title: "Descubra seu Crocá Ideal | Quiz de Sabor — Crocá" },
       {
         name: "description",
         content:
           "Responda 4 perguntas rápidas e descubra qual dos 7 sabores de morango liofilizado com chocolate Crocá combina com você. R$ 35,89 o pacote e Correios Grátis para todo o Brasil.",
       },
-      { property: "og:title", content: "Descubra seu Crocá Ideal | Consultoria de Sabor" },
+      { property: "og:title", content: "Descubra seu Crocá Ideal | Quiz de Sabor" },
       {
         property: "og:description",
         content:
@@ -103,8 +103,8 @@ function ConsultantHeader({ prompt }: { prompt: string }) {
           <img src="/croca/symbol.svg" alt="" width="28" height="28" className="size-full object-contain" />
         </div>
         <div className="text-left">
-          <p className="text-sm font-extrabold text-[#3A1D18]">Consultor Crocá</p>
-          <p className="text-xs font-medium text-[#1E7A4C]">Online · Consultoria de sabor</p>
+          <p className="text-sm font-extrabold text-[#3A1D18]">Quiz de sabor Crocá</p>
+          <p className="text-xs font-medium text-[#1E7A4C]">Quiz automático · 3 perguntas</p>
         </div>
       </div>
 
@@ -427,7 +427,7 @@ function NovidasFunnelPage() {
     <div className="flex min-h-screen flex-col bg-[#FFF8F1] text-[#2A1512]">
       {/* Header minimalista sem distrações + barra de progresso contínua no topo */}
       <header className="sticky top-0 z-40 border-b border-[#EFDFD6] bg-[#FFF8F1]/95 backdrop-blur-md">
-        <div className="h-1 w-full bg-[#F3E6DE]" role="progressbar" aria-valuenow={progressPct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso da consultoria de sabor">
+        <div className="h-1 w-full bg-[#F3E6DE]" role="progressbar" aria-valuenow={progressPct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso da quiz de sabor">
           <div
             className="h-full bg-[#C21A35] transition-all duration-300 ease-out"
             style={{ width: `${progressPct}%` }}
@@ -519,7 +519,7 @@ function NovidasFunnelPage() {
             <div className="relative z-10 mx-auto grid w-full max-w-[1160px] items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
               <div className="max-w-2xl text-[#FFF8F1]">
                 <p className="text-xs font-bold tracking-[0.12em] text-[#F4A6B1] sm:text-[13px]">
-                  Consultoria de sabor Crocá · 30 segundos
+                  Quiz de sabor Crocá · 30 segundos
                 </p>
 
                 <h1
@@ -767,7 +767,7 @@ function NovidasFunnelPage() {
             <p className="mx-auto mb-3 max-w-2xl text-xs font-bold tracking-[0.08em] text-[#C21A35] tabular-nums">
               Pergunta 4 de 4 · Como você prefere pedir
             </p>
-            <ConsultantHeader prompt="Para fechar seu diagnóstico: como você prefere pedir hoje?" />
+            <ConsultantHeader prompt="Para terminar: como você prefere pedir hoje?" />
 
             <div className="mx-auto mt-8 grid max-w-2xl gap-4" role="radiogroup" aria-label="Preferência de pedido">
               {NOVIDAS_Q4_OPTIONS.map((opt) => {
@@ -826,7 +826,7 @@ function NovidasFunnelPage() {
               <img src="/croca/symbol.svg" alt="" width="36" height="36" className="size-full object-contain" />
             </div>
 
-            <p className="mt-5 text-xs font-bold tracking-[0.08em] text-[#C21A35]">Diagnóstico sensorial</p>
+            <p className="mt-5 text-xs font-bold tracking-[0.08em] text-[#C21A35]">Seu resultado</p>
             <h1 className="mt-2 text-2xl font-extrabold text-[#3A1D18] sm:text-3xl">
               Montando sua combinação Crocá…
             </h1>
@@ -947,7 +947,7 @@ function NovidasFunnelPage() {
                       onClick={() => advanceStep(1, 480)}
                       className="font-bold text-[#C21A35] underline-offset-4 hover:underline"
                     >
-                      Refazer diagnóstico
+                      Refazer o quiz
                     </button>
                   </div>
                 </div>

@@ -41,13 +41,13 @@ import { absUrl } from "@/lib/site-url";
 export const Route = createFileRoute("/quizz")({
   head: () => ({
     meta: [
-      { title: "Descubra seu Crocá | Diagnóstico de Sabor — Crocá" },
+      { title: "Descubra seu Crocá | Quiz de Sabor — Crocá" },
       {
         name: "description",
         content:
           "Responda 3 perguntas rápidas e descubra qual sabor de morango liofilizado com chocolate Crocá combina com você. 7 sabores, 250 g por R$ 35,89 e Correios Grátis.",
       },
-      { property: "og:title", content: "Descubra seu Crocá | Diagnóstico de Sabor" },
+      { property: "og:title", content: "Descubra seu Crocá | Quiz de Sabor" },
       {
         property: "og:description",
         content:
@@ -368,7 +368,7 @@ function QuizzFunnelPage() {
                 <span aria-hidden="true" className="hidden text-[#D8C1B6] sm:inline">·</span>
                 <span className="hidden text-[#7D6660] sm:inline">
                   {stage === "diagnostico"
-                    ? "Diagnóstico de sabor"
+                    ? "Quiz de sabor"
                     : stage === "recomendacao"
                       ? "Sua combinação"
                       : "Finalização do pedido"}
@@ -430,7 +430,7 @@ function QuizzFunnelPage() {
                 </p>
 
                 <p className="mt-3 text-sm font-semibold text-[#3A1D18] sm:text-[15px]">
-                  Em 20 segundos, nosso consultor indica o sabor (ou o mix de 3 pacotes) feito para o seu paladar.
+                  Em 20 segundos, o quiz indica o sabor (ou o mix de 3 pacotes) feito para o seu paladar.
                 </p>
 
                 <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -595,10 +595,10 @@ function QuizzFunnelPage() {
                   </div>
                   <div>
                     <h1 id="quizz-diag-title" className="text-base font-extrabold text-[#3A1D18]">
-                      Consultor Crocá
+                      Quiz de sabor Crocá
                     </h1>
                     <p className="text-xs text-[#6E5650]">
-                      Diagnóstico de sabor · 3 perguntas rápidas
+                      Quiz de sabor · 3 perguntas rápidas
                     </p>
                   </div>
                 </div>
@@ -976,7 +976,7 @@ function QuizzFunnelPage() {
                     onClick={() => goStage("diagnostico")}
                     className="text-xs font-bold text-[#6E5650] underline-offset-4 hover:text-[#C21A35] hover:underline whitespace-nowrap shrink-0"
                   >
-                    Refazer diagnóstico
+                    Refazer o quiz
                   </button>
                 </div>
               </div>
@@ -1155,7 +1155,7 @@ function QuizzFunnelPage() {
                       />
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-[#C21A35]">Sugestão do consultor</p>
+                      <p className="text-xs font-bold text-[#C21A35]">Sugestão do quiz</p>
                       <h3 className="mt-1 text-base font-extrabold text-[#3A1D18]">
                         Que tal aproveitar e montar seu mix com 3 sabores?
                       </h3>
@@ -1609,7 +1609,7 @@ function QuizzFunnelPage() {
               <em className="font-['Lora',Georgia,serif] italic text-[#FDEEF0]">Crocá ideal</em>?
             </h2>
             <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#FFF8F1]/80 sm:text-base">
-              Responda ao diagnóstico em segundos ou explore também nossa nova coleção completa de produtos.
+              Responda ao quiz em segundos ou explore também nossa nova coleção completa de produtos.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button
@@ -1617,7 +1617,7 @@ function QuizzFunnelPage() {
                 onClick={() => goStage("diagnostico")}
                 className="inline-flex h-12 items-center justify-center rounded-full bg-[#C21A35] px-7 text-sm font-extrabold text-white transition-colors hover:bg-[#D92341]"
               >
-                Começar diagnóstico de sabor
+                Começar o quiz de sabor
               </button>
               <Link
                 to="/produtos"

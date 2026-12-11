@@ -536,3 +536,9 @@ p { margin: 0 0 var(--sp-4); }
   .reel { max-width: none; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 62%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
   .reel__item { scroll-snap-align: start; }
 }
+
+/* Cabeçalho institucional: botão Comprar e endereço no rodapé */
+.header__buy { min-height: 40px; padding: 0 18px; font-size: var(--fs-sm); }
+@media (max-width: 960px) { .header__buy { display: none; } }
+.footer address { font-style: normal; display: flex; flex-direction: column; gap: 4px; }
+.footer__meta a { text-decoration: underline; }

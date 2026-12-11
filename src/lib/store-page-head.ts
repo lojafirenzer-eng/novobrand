@@ -1,13 +1,17 @@
 const CONTENT = {
   index: ["Crocá — Morango crocante com chocolate | 7 sabores", "Conheça os sete sabores Crocá, monte seu kit e compre morango crocante coberto de chocolate."],
-  garantia: ["Trocas e devoluções | Crocá", "Consulte as condições de troca e devolução dos produtos Crocá."],
+  garantia: ["Política de Reembolso e Devolução | Crocá", "Condições de troca, devolução, arrependimento (art. 49 do CDC) e reembolso dos produtos Crocá."],
   "perguntas-frequentes": ["Perguntas frequentes | Crocá", "Tire suas dúvidas sobre sabores, ingredientes, conservação e compras na Crocá."],
   "politica-de-privacidade": ["Política de privacidade | Crocá", "Conheça como a Crocá trata e protege os seus dados pessoais."],
   "politicas-de-privacidade": ["Privacidade e proteção de dados | Crocá", "Consulte as informações sobre o tratamento de dados pessoais pela Crocá."],
   rastreio: ["Rastrear pedido | Crocá", "Acompanhe a entrega do seu pedido Crocá com seu código de rastreamento."],
   "seja-um-revendedor": ["Seja um revendedor | Crocá", "Conheça as informações para revender Crocá na sua loja."],
   "seja-uma-influencer": ["Seja uma influencer | Crocá", "Conheça as oportunidades para criar conteúdo com os produtos Crocá."],
-  "termos-e-condicoes": ["Termos e condições | Crocá", "Consulte os termos e condições de uso e compra na loja Crocá."],
+  "termos-e-condicoes": ["Termos de Uso | Crocá", "Termos de uso do site e condições de compra na loja Crocá."],
+  sobre: ["Sobre Nós | Crocá", "Conheça a Crocá, marca de morango liofilizado com chocolate da ANDALUZ COMÉRCIO DE ALIMENTOS LTDA."],
+  contato: ["Contato | Crocá", "Canais oficiais de atendimento da Crocá: e-mail, WhatsApp, telefone e endereço."],
+  "como-funciona": ["Como Funciona | Crocá", "Como é feito o Crocá e como funcionam pagamento, envio, rastreio e devolução."],
+  "aviso-legal": ["Aviso Legal | Crocá", "Aviso legal do site www.croca.shop: responsável, uso do conteúdo e legislação aplicável."],
   fallback: ["Loja Crocá | Morango crocante com chocolate", "Explore os sabores e kits de morango crocante com chocolate da loja Crocá."],
 } as const;
 

@@ -11,7 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
+import { Route as AvisoLegalRouteImport } from './routes/aviso-legal'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as ComoFuncionaRouteImport } from './routes/como-funciona'
+import { Route as ContatoRouteImport } from './routes/contato'
 import { Route as CriarContaRouteImport } from './routes/criar-conta'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as GarantiaRouteImport } from './routes/garantia'
@@ -24,6 +27,7 @@ import { Route as QuizzRouteImport } from './routes/quizz'
 import { Route as RastreioRouteImport } from './routes/rastreio'
 import { Route as SejaUmRevendedorRouteImport } from './routes/seja-um-revendedor'
 import { Route as SejaUmaInfluencerRouteImport } from './routes/seja-uma-influencer'
+import { Route as SobreRouteImport } from './routes/sobre'
 import { Route as TermosECondicoesRouteImport } from './routes/termos-e-condicoes'
 import { Route as AdminRecuperacaoRouteImport } from './routes/admin/recuperacao'
 import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
@@ -49,9 +53,24 @@ const SplatRoute = SplatRouteImport.update({
   path: '/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AvisoLegalRoute = AvisoLegalRouteImport.update({
+  id: '/aviso-legal',
+  path: '/aviso-legal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComoFuncionaRoute = ComoFuncionaRouteImport.update({
+  id: '/como-funciona',
+  path: '/como-funciona',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContatoRoute = ContatoRouteImport.update({
+  id: '/contato',
+  path: '/contato',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CriarContaRoute = CriarContaRouteImport.update({
@@ -112,6 +131,11 @@ const SejaUmRevendedorRoute = SejaUmRevendedorRouteImport.update({
 const SejaUmaInfluencerRoute = SejaUmaInfluencerRouteImport.update({
   id: '/seja-uma-influencer',
   path: '/seja-uma-influencer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SobreRoute = SobreRouteImport.update({
+  id: '/sobre',
+  path: '/sobre',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermosECondicoesRoute = TermosECondicoesRouteImport.update({
@@ -191,7 +215,10 @@ const ApiPublicRecoveryValidateRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/aviso-legal': typeof AvisoLegalRoute
   '/checkout': typeof CheckoutRoute
+  '/como-funciona': typeof ComoFuncionaRoute
+  '/contato': typeof ContatoRoute
   '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/garantia': typeof GarantiaRoute
@@ -204,6 +231,7 @@ export interface FileRoutesByFullPath {
   '/rastreio': typeof RastreioRoute
   '/seja-um-revendedor': typeof SejaUmRevendedorRoute
   '/seja-uma-influencer': typeof SejaUmaInfluencerRoute
+  '/sobre': typeof SobreRoute
   '/termos-e-condicoes': typeof TermosECondicoesRoute
   '/admin/recuperacao': typeof AdminRecuperacaoRoute
   '/produto/$slug': typeof ProdutoSlugRoute
@@ -222,7 +250,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/aviso-legal': typeof AvisoLegalRoute
   '/checkout': typeof CheckoutRoute
+  '/como-funciona': typeof ComoFuncionaRoute
+  '/contato': typeof ContatoRoute
   '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/garantia': typeof GarantiaRoute
@@ -235,6 +266,7 @@ export interface FileRoutesByTo {
   '/rastreio': typeof RastreioRoute
   '/seja-um-revendedor': typeof SejaUmRevendedorRoute
   '/seja-uma-influencer': typeof SejaUmaInfluencerRoute
+  '/sobre': typeof SobreRoute
   '/termos-e-condicoes': typeof TermosECondicoesRoute
   '/admin/recuperacao': typeof AdminRecuperacaoRoute
   '/produto/$slug': typeof ProdutoSlugRoute
@@ -254,7 +286,10 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/aviso-legal': typeof AvisoLegalRoute
   '/checkout': typeof CheckoutRoute
+  '/como-funciona': typeof ComoFuncionaRoute
+  '/contato': typeof ContatoRoute
   '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/garantia': typeof GarantiaRoute
@@ -267,6 +302,7 @@ export interface FileRoutesById {
   '/rastreio': typeof RastreioRoute
   '/seja-um-revendedor': typeof SejaUmRevendedorRoute
   '/seja-uma-influencer': typeof SejaUmaInfluencerRoute
+  '/sobre': typeof SobreRoute
   '/termos-e-condicoes': typeof TermosECondicoesRoute
   '/admin/recuperacao': typeof AdminRecuperacaoRoute
   '/produto/$slug': typeof ProdutoSlugRoute
@@ -287,7 +323,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$'
+    | '/aviso-legal'
     | '/checkout'
+    | '/como-funciona'
+    | '/contato'
     | '/criar-conta'
     | '/entrar'
     | '/garantia'
@@ -300,6 +339,7 @@ export interface FileRouteTypes {
     | '/rastreio'
     | '/seja-um-revendedor'
     | '/seja-uma-influencer'
+    | '/sobre'
     | '/termos-e-condicoes'
     | '/admin/recuperacao'
     | '/produto/$slug'
@@ -318,7 +358,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$'
+    | '/aviso-legal'
     | '/checkout'
+    | '/como-funciona'
+    | '/contato'
     | '/criar-conta'
     | '/entrar'
     | '/garantia'
@@ -331,6 +374,7 @@ export interface FileRouteTypes {
     | '/rastreio'
     | '/seja-um-revendedor'
     | '/seja-uma-influencer'
+    | '/sobre'
     | '/termos-e-condicoes'
     | '/admin/recuperacao'
     | '/produto/$slug'
@@ -349,7 +393,10 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$'
+    | '/aviso-legal'
     | '/checkout'
+    | '/como-funciona'
+    | '/contato'
     | '/criar-conta'
     | '/entrar'
     | '/garantia'
@@ -362,6 +409,7 @@ export interface FileRouteTypes {
     | '/rastreio'
     | '/seja-um-revendedor'
     | '/seja-uma-influencer'
+    | '/sobre'
     | '/termos-e-condicoes'
     | '/admin/recuperacao'
     | '/produto/$slug'
@@ -381,7 +429,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
+  AvisoLegalRoute: typeof AvisoLegalRoute
   CheckoutRoute: typeof CheckoutRoute
+  ComoFuncionaRoute: typeof ComoFuncionaRoute
+  ContatoRoute: typeof ContatoRoute
   CriarContaRoute: typeof CriarContaRoute
   EntrarRoute: typeof EntrarRoute
   GarantiaRoute: typeof GarantiaRoute
@@ -394,6 +445,7 @@ export interface RootRouteChildren {
   RastreioRoute: typeof RastreioRoute
   SejaUmRevendedorRoute: typeof SejaUmRevendedorRoute
   SejaUmaInfluencerRoute: typeof SejaUmaInfluencerRoute
+  SobreRoute: typeof SobreRoute
   TermosECondicoesRoute: typeof TermosECondicoesRoute
   AdminRecuperacaoRoute: typeof AdminRecuperacaoRoute
   ProdutoSlugRoute: typeof ProdutoSlugRoute
@@ -426,11 +478,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/aviso-legal': {
+      id: '/aviso-legal'
+      path: '/aviso-legal'
+      fullPath: '/aviso-legal'
+      preLoaderRoute: typeof AvisoLegalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/checkout': {
       id: '/checkout'
       path: '/checkout'
       fullPath: '/checkout'
       preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/como-funciona': {
+      id: '/como-funciona'
+      path: '/como-funciona'
+      fullPath: '/como-funciona'
+      preLoaderRoute: typeof ComoFuncionaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contato': {
+      id: '/contato'
+      path: '/contato'
+      fullPath: '/contato'
+      preLoaderRoute: typeof ContatoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/criar-conta': {
@@ -515,6 +588,13 @@ declare module '@tanstack/react-router' {
       path: '/seja-uma-influencer'
       fullPath: '/seja-uma-influencer'
       preLoaderRoute: typeof SejaUmaInfluencerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sobre': {
+      id: '/sobre'
+      path: '/sobre'
+      fullPath: '/sobre'
+      preLoaderRoute: typeof SobreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/termos-e-condicoes': {
@@ -621,7 +701,10 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
+  AvisoLegalRoute: AvisoLegalRoute,
   CheckoutRoute: CheckoutRoute,
+  ComoFuncionaRoute: ComoFuncionaRoute,
+  ContatoRoute: ContatoRoute,
   CriarContaRoute: CriarContaRoute,
   EntrarRoute: EntrarRoute,
   GarantiaRoute: GarantiaRoute,
@@ -634,6 +717,7 @@ const rootRouteChildren: RootRouteChildren = {
   RastreioRoute: RastreioRoute,
   SejaUmRevendedorRoute: SejaUmRevendedorRoute,
   SejaUmaInfluencerRoute: SejaUmaInfluencerRoute,
+  SobreRoute: SobreRoute,
   TermosECondicoesRoute: TermosECondicoesRoute,
   AdminRecuperacaoRoute: AdminRecuperacaoRoute,
   ProdutoSlugRoute: ProdutoSlugRoute,

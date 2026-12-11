@@ -45,7 +45,7 @@ export const Route = createFileRoute("/quizz_/$slug")({
     const short = product.name.replace(/^Crocá\s+/, "");
     return {
       meta: [
-        { title: `Descubra seu ${short} (Pré-lançamento) | Diagnóstico Crocá` },
+        { title: `Descubra seu ${short} (Pré-lançamento) | Quiz Crocá` },
         {
           name: "description",
           content: `${product.shortDescription} Prévia interativa de pré-lançamento — cadastre seu interesse para o lançamento oficial.`,
@@ -188,7 +188,7 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
                 <span className="tabular-nums text-[#3A1D18]">Etapa {stageNum} de 4</span>
                 <span aria-hidden="true" className="hidden text-[#D8C1B6] sm:inline">·</span>
                 <span className="hidden text-[#7D6660] sm:inline">
-                  {stage === "diagnostico" ? "Diagnóstico" : stage === "recomendacao" ? "Seu perfil ideal" : "Lista de aviso do lançamento"}
+                  {stage === "diagnostico" ? "Quiz" : stage === "recomendacao" ? "Seu perfil ideal" : "Lista de aviso do lançamento"}
                 </span>
               </div>
               <div className="h-1.5 w-28 overflow-hidden rounded-full bg-[#F3E6DE] sm:w-40" aria-hidden="true">
@@ -306,7 +306,7 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
                     <img src="/croca/symbol.svg" alt="" width="28" height="28" className="size-full object-contain" />
                   </div>
                   <div>
-                    <h1 id="pq-diag-title" className="text-base font-extrabold text-[#3A1D18]">Consultor Crocá</h1>
+                    <h1 id="pq-diag-title" className="text-base font-extrabold text-[#3A1D18]">Quiz de sabor Crocá</h1>
                     <p className="text-xs text-[#6E5650]">{product.name} · Prévia de pré-lançamento</p>
                   </div>
                 </div>
@@ -559,7 +559,7 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
 
             <div className="mt-6 text-center">
               <button type="button" onClick={() => goStage("diagnostico")} className="text-xs font-bold text-[#6E5650] underline-offset-4 hover:text-[#C21A35] hover:underline">
-                Refazer diagnóstico
+                Refazer o quiz
               </button>
             </div>
           </section>
@@ -899,11 +899,11 @@ function ProdutoQuizFunnel({ product, media }: { product: CatalogProductRecord; 
               {media.finalTitle.after}
             </h2>
             <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#FFF8F1]/80 sm:text-base">
-              Responda ao diagnóstico de pré-lançamento ou conheça os 7 sabores de Morango disponíveis para compra hoje.
+              Responda ao quiz de pré-lançamento ou conheça os 7 sabores de Morango disponíveis para compra hoje.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button type="button" onClick={() => goStage("diagnostico")} className="inline-flex h-12 items-center justify-center rounded-full bg-[#C21A35] px-7 text-sm font-extrabold text-white transition-colors hover:bg-[#D92341]">
-                Começar diagnóstico
+                Começar o quiz
               </button>
               <Link to="/produtos" className="inline-flex h-12 items-center justify-center rounded-full border border-white/25 px-6 text-sm font-bold text-[#FFF8F1] transition-colors hover:bg-white/10">
                 Ver catálogo completo

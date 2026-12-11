@@ -14,6 +14,10 @@ const pages = {
   "seja-uma-influencer": () => import("@/site/seja-uma-influencer.html?raw"),
   "seja-um-revendedor": () => import("@/site/seja-um-revendedor.html?raw"),
   rastreio: () => import("@/site/rastreio.html?raw"),
+  sobre: () => import("@/site/sobre.html?raw"),
+  contato: () => import("@/site/contato.html?raw"),
+  "como-funciona": () => import("@/site/como-funciona.html?raw"),
+  "aviso-legal": () => import("@/site/aviso-legal.html?raw"),
 } as const;
 
 export type PageName = keyof typeof pages;

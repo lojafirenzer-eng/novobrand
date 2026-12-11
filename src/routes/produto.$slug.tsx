@@ -358,7 +358,7 @@ function ProductDetailView({ product }: { product: CatalogProductRecord }) {
                 params={{ slug: product.slug }}
                 className="inline-flex h-11 w-full items-center justify-center rounded-full border border-[#DFC9BE] bg-white px-6 text-sm font-bold text-[#3A1D18] transition-colors hover:border-[#C21A35] hover:text-[#C21A35]"
               >
-                Explorar diagnóstico de pré-lançamento deste sabor
+                Fazer o quiz de pré-lançamento deste sabor
               </Link>
               <a
                 href="/#comprar"
