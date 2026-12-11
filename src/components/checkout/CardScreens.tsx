@@ -18,7 +18,7 @@ export function PaidScreen({ code, amount, email, transaction, onDone }: { code:
     } catch {
       /* still fire once per mount */
     }
-    twq("event", "tw-rj2co-rj8vi", {
+    twq("event", "tw-rmwk8-rn1d6", {
       value: amount,
       currency: "BRL",
       conversion_id: transaction,

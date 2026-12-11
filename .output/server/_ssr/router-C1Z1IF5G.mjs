@@ -11,7 +11,7 @@ import { r as Route$33 } from "./quizz_._slug-Cutls2bx.mjs";
 import { t as QueryClient } from "../_libs/tanstack__query-core.mjs";
 import { t as qrcode } from "../_libs/qrcode-generator.mjs";
 import { a as literalType, c as recordType, i as enumType, l as stringType, n as booleanType, o as numberType, r as discriminatedUnionType, s as objectType, t as arrayType } from "../_libs/zod.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/router-DDMXP31x.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-C1Z1IF5G.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var styles_default = "/assets/styles-DD-lirlC.css";
@@ -46,11 +46,12 @@ function describeThrown(error) {
 		return String(error);
 	}
 }
-var X_PIXEL_ID$1 = "rj2co";
+var X_PIXEL_ID$1 = "rmwk8";
 var X_PIXEL_SCRIPT = `!function(e,t,n,s,u,a){e.twq||(s=e.twq=function(){s.exe?s.exe.apply(s,arguments):s.queue.push(arguments);
 },s.version='1.1',s.queue=[],u=t.createElement(n),u.async=!0,u.src='https://static.ads-twitter.com/uwt.js',
 a=t.getElementsByTagName(n)[0],a.parentNode.insertBefore(u,a))}(window,document,'script');
-twq('config','${X_PIXEL_ID$1}');`;
+twq('config','${X_PIXEL_ID$1}');
+twq('config','rj2co');`;
 var HEAD_TAG$2 = `<!-- X conversion tracking base code --><script>${X_PIXEL_SCRIPT}<\/script><!-- End X conversion tracking base code -->`;
 var CONFIG_CALL = /twq\(\s*['"]config['"]\s*,\s*['"][^'"]*['"]\s*\)/;
 function injectXPixel(html) {
@@ -357,7 +358,7 @@ var Route$28 = createFileRoute("/aviso-legal")({
 	head: () => storePageHead("aviso-legal"),
 	server: pageRoute("aviso-legal")
 });
-var $$splitComponentImporter$6 = () => import("./checkout-B5y27bDV.mjs");
+var $$splitComponentImporter$6 = () => import("./checkout-0YN_g0WA.mjs");
 var Route$27 = createFileRoute("/checkout")({
 	head: () => ({
 		meta: [
@@ -653,11 +654,11 @@ var Route$10 = createFileRoute("/admin/recuperacao")({
 	}] }),
 	component: lazyRouteComponent($$splitComponentImporter, "component")
 });
-var X_PIXEL_ID = "rj2co";
+var X_PIXEL_ID = "rmwk8";
 var X_EVENTS = {
 	siteVisit: "",
 	landingPageView: "",
-	purchase: "tw-rj2co-rj8vi"
+	purchase: "tw-rmwk8-rn1d6"
 };
 var K = new Uint32Array([
 	1116352408,

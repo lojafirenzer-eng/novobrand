@@ -1,4 +1,4 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-CVO6lHyZ.js
+//#region node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-CnkkkxN4.js
 var tsrStartManifest = () => ({ routes: {
 	__root__: {
 		filePath: "/home/claude/novobrand/src/routes/__root.tsx",
@@ -38,7 +38,7 @@ var tsrStartManifest = () => ({ routes: {
 			"/api/public/recovery/validate"
 		],
 		preloads: [
-			"/assets/index-D-ZMuxBz.js",
+			"/assets/index-BeTIwkFu.js",
 			"/assets/jsx-runtime-CXCudH8Z.js",
 			"/assets/quizz_._slug-CRHMEw51.js",
 			"/assets/site-url-DRAzyewJ.js",
@@ -49,14 +49,14 @@ var tsrStartManifest = () => ({ routes: {
 		scripts: [{ attrs: {
 			type: "module",
 			async: !0,
-			src: "/assets/index-D-ZMuxBz.js"
+			src: "/assets/index-BeTIwkFu.js"
 		} }]
 	},
 	"/checkout": {
 		filePath: "/home/claude/novobrand/src/routes/checkout.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/checkout-BjwzMqY6.js",
+			"/assets/checkout-C6LCyZC_.js",
 			"/assets/cart-D33v708g.js",
 			"/assets/checkout-form-FBmjjfzk.js"
 		]
@@ -83,7 +83,7 @@ var tsrStartManifest = () => ({ routes: {
 		filePath: "/home/claude/novobrand/src/routes/novidas.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/novidas-BxSRkjWB.js",
+			"/assets/novidas-CHss8AIi.js",
 			"/assets/useNavigate-DnsEP00n.js",
 			"/assets/cart-D33v708g.js",
 			"/assets/StoreChrome-D6CjJh5H.js",
@@ -99,7 +99,7 @@ var tsrStartManifest = () => ({ routes: {
 		filePath: "/home/claude/novobrand/src/routes/quizz.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/quizz-DlDxYvxU.js",
+			"/assets/quizz-CKLBEYiq.js",
 			"/assets/useNavigate-DnsEP00n.js",
 			"/assets/cart-D33v708g.js",
 			"/assets/StoreChrome-D6CjJh5H.js",
@@ -115,7 +115,7 @@ var tsrStartManifest = () => ({ routes: {
 		filePath: "/home/claude/novobrand/src/routes/produto.$slug.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/produto._slug-D3epDEGD.js",
+			"/assets/produto._slug-C3aRaKqe.js",
 			"/assets/cart-D33v708g.js",
 			"/assets/StoreChrome-D6CjJh5H.js"
 		]

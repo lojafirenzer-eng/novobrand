@@ -24,7 +24,7 @@ export function PixScreen({ pix, onDone }: { pix: PixResult; onDone: () => void 
     } catch {
       /* still fire once per mount */
     }
-    twq("event", "tw-rj2co-rj8vi", {
+    twq("event", "tw-rmwk8-rn1d6", {
       value: pix.amount,
       currency: "BRL",
       conversion_id: id,

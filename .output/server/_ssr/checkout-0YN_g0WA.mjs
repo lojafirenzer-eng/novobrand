@@ -5,7 +5,7 @@ import { s as threeDsParams, t as VIZZIONPAY_3DS_SDK } from "./vizzionpay-CAwTaQ
 import { n as require_react } from "../_libs/@radix-ui/react-compose-refs+[...].mjs";
 import { n as require_jsx_runtime } from "../_libs/react+tanstack__react-query.mjs";
 import { C as Truck, D as cardForGateway, E as cardBrand, M as validateCard, N as validateIdentity, O as emptyCard, S as Trash2, T as Zap, _ as PixIcon, a as CheckoutFooter, b as StepCard, c as Copy, f as Field, g as Minus, h as MASKS, i as CheckCircle2, j as validateAddress, k as emptyForm, l as CreditCard, m as Lock, n as Button, o as CheckoutHeader, p as Loader2, r as CARD_MASKS, s as ChevronDown, t as ArrowLeft, v as Plus, w as X, x as Tag, y as ShoppingBag } from "./checkout-form-CH0r3Qtk.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/checkout-B5y27bDV.js
+//#region node_modules/.nitro/vite/services/ssr/assets/checkout-0YN_g0WA.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function SummaryBody({ summary: s, loading, coupon, recoveryOffer = null, paymentMethod = "pix", shippingOption = null, onQty, onCoupon, onRemoveRecovery }) {
@@ -318,7 +318,7 @@ function PaidScreen({ code, amount, email, transaction, onDone }) {
 			if (sessionStorage.getItem(`ps_x_purchase_${transaction}`)) return;
 			sessionStorage.setItem(`ps_x_purchase_${transaction}`, "1");
 		} catch {}
-		twq("event", "tw-rj2co-rj8vi", {
+		twq("event", "tw-rmwk8-rn1d6", {
 			value: amount,
 			currency: "BRL",
 			conversion_id: transaction,
@@ -531,7 +531,7 @@ function PixScreen({ pix, onDone }) {
 			if (sessionStorage.getItem(`ps_x_purchase_${id}`)) return;
 			sessionStorage.setItem(`ps_x_purchase_${id}`, "1");
 		} catch {}
-		twq("event", "tw-rj2co-rj8vi", {
+		twq("event", "tw-rmwk8-rn1d6", {
 			value: pix.amount,
 			currency: "BRL",
 			conversion_id: id,
