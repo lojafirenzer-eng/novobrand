@@ -31,11 +31,10 @@ export function mountGiftKitsSection(afterSectionEl) {
           <p class="cm-combo-card__desc">${esc(gift.description)}</p>
           <div class="cm-combo-card__pricing">
             <div>
-              <span class="cm-combo-card__old" style="text-decoration:none">Normal</span>
               <span class="cm-combo-card__now">${formatBRL(pricing.subtotal)}</span>
             </div>
             <div class="cm-combo-card__pix">
-              No Pix (${DEFAULT_COUPON}, 15%): ${formatBRL(pricing.totalWithCoupon)}<br>
+              Pix ou cartão em até 5x<br>
               Correios Grátis
             </div>
           </div>

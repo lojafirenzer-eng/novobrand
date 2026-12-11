@@ -29,7 +29,7 @@
   });
 
   // Flavor & Quick Pack (1 / 2 / 3) pricing state (100% parity with cart-core.js)
-  const PIX_COUPON_RATE = 0.15;
+  const PIX_COUPON_RATE = 0; // preço único: sem cupom no Pix
   const CARD_INSTALLMENTS = 5;
   const round2 = (n) => Math.round(n * 100) / 100;
   const picker = $("[data-flavor-picker]");
@@ -52,7 +52,7 @@
     if (!activeFlavor) return;
     const name = activeFlavor.dataset.name || "Ao Leite";
     const unitPrice = Number(activeFlavor.dataset.price) || 35.89;
-    const unitOldPrice = Number(activeFlavor.dataset.old) || 57.08;
+    const unitOldPrice = Number(activeFlavor.dataset.old) || 35.89;
     const current = computeOffer(unitPrice, unitOldPrice, activePacks);
     const grams = activePacks * 250;
     const packWord = activePacks === 1 ? "pacote" : "pacotes";
@@ -65,22 +65,18 @@
       el.textContent = brl(current.pixTotal);
       if (animate) retrigger(el, "is-ticking");
     });
-    $$("[data-price-old]").forEach((el) => {
-      el.textContent = brl(current.promoSubtotal);
-      if (animate) retrigger(el, "is-ticking");
-    });
     $$("[data-price-save]").forEach((el) => {
-      el.textContent = `Preço normal ${brl(current.promoSubtotal)} · 15% OFF no Pix (economia de ${brl(current.pixDiscount)})`;
+      el.textContent = "Mesmo preço no Pix e no cartão";
     });
     $$("[data-price-card]").forEach((el) => {
-      el.textContent = `Cartão sem desconto: até ${CARD_INSTALLMENTS}x de ${brl(current.cardInstallment)} (total ${brl(current.oldTotal)})`;
+      el.textContent = `Cartão em até ${CARD_INSTALLMENTS}x de ${brl(current.cardInstallment)}`;
     });
 
     // Keep all 3 pack cards accurate if present
     [1, 2, 3].forEach((n) => {
       const offer = computeOffer(unitPrice, unitOldPrice, n);
       $$(`[data-pack-price="${n}"]`).forEach((el) => (el.textContent = brl(offer.pixTotal)));
-      $$(`[data-pack-save="${n}"]`).forEach((el) => (el.textContent = `Econ. ${brl(offer.pixDiscount)} no Pix`));
+      $$(`[data-pack-save="${n}"]`).forEach((el) => (el.textContent = ""));
     });
 
     const mainCta = $("[data-main-buy-label]");
@@ -315,5 +311,17 @@
     let last = badge.textContent;
     new MutationObserver(() => { if (badge.textContent !== last) { last = badge.textContent; retrigger(badge, "is-bump"); } })
       .observe(badge, { childList: true, characterData: true, subtree: true });
+  }
+  // Takes curtos: tocam só quando aparecem na tela (sem som); com "reduzir movimento" fica só a imagem.
+  const inviewVideos = document.querySelectorAll("[data-inview-video]");
+  if (inviewVideos.length && !reduce && "IntersectionObserver" in window) {
+    const vo = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        const v = e.target;
+        if (e.isIntersecting) { v.muted = true; const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+        else v.pause();
+      });
+    }, { threshold: 0.35 });
+    inviewVideos.forEach((v) => vo.observe(v));
   }
 })();

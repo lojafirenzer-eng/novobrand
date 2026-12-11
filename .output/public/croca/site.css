@@ -525,3 +525,20 @@ p { margin: 0 0 var(--sp-4); }
 @media (max-width: 1080px) { .kits { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .kits { grid-template-columns: 1fr; } }
 
+
+/* Takes de vídeo curtos (sensações e "Veja de perto") */
+.sense__card video { display: block; aspect-ratio: 4 / 3; width: 100%; height: auto; object-fit: cover; background: #2a1512; }
+.reel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 28px auto 0; max-width: 720px; }
+.reel__item { position: relative; display: block; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); background: #2a1512; }
+.reel__item video { display: block; width: 100%; height: auto; aspect-ratio: 3 / 5; object-fit: cover; }
+.reel__tag { position: absolute; left: 12px; bottom: 12px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .92); color: #3A1D18; font-weight: 700; font-size: .9rem; }
+@media (max-width: 640px) {
+  .reel { max-width: none; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 62%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+  .reel__item { scroll-snap-align: start; }
+}
+
+/* Cabeçalho institucional: botão Comprar e endereço no rodapé */
+.header__buy { min-height: 40px; padding: 0 18px; font-size: var(--fs-sm); }
+@media (max-width: 960px) { .header__buy { display: none; } }
+.footer address { font-style: normal; display: flex; flex-direction: column; gap: 4px; }
+.footer__meta a { text-decoration: underline; }

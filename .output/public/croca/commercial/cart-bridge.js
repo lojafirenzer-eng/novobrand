@@ -15,11 +15,11 @@ export function readCartState() {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     return {
       items: Array.isArray(raw.items) ? raw.items : [],
-      coupon: raw.coupon === "" ? "" : normalizeCoupon(raw.coupon) || "PRIMEIRA15",
+      coupon: raw.coupon === "" ? "" : normalizeCoupon(raw.coupon) || "",
       cep: raw.cep || "",
     };
   } catch {
-    return { items: [], coupon: "PRIMEIRA15", cep: "" };
+    return { items: [], coupon: "", cep: "" };
   }
 }
 
@@ -53,6 +53,8 @@ export function addBundleToCart(entries) {
   } finally {
     proxy.remove();
   }
+
+  try { window.crocaFunil?.("adicionou-ao-carrinho"); } catch { /* ignore */ }
 
   // Emit one consolidated TikTok AddToCart event for the entire bundle/kit
   try {

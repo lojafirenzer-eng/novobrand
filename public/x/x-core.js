@@ -1,7 +1,7 @@
 // X (Twitter) ads settings shared by the browser pixel (x-pixel.js), the checkout and the server
 // (src/lib/x-conversions.ts). Event IDs are public (they also appear in the browser pixel calls).
 // Paste each event's ID from X Events Manager (format tw-rj2co-xxxxx). An empty ID sends nothing.
-export const X_PIXEL_ID = "rj2co";
+export const X_PIXEL_ID = "rmwk8";
 export const X_EVENTS = {
   siteVisit: "", // "Site visits": every page view
   landingPageView: "", // "Landing page views": first page of each visit
