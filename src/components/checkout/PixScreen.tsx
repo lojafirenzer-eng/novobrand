@@ -7,30 +7,22 @@ import { identifyTikTokBrowser, trackTikTokBrowser } from "@/lib/tiktok-tracking
 import { PaidScreen } from "./CardScreens";
 import { PixIcon } from "./parts";
 
+function pixTwclid(): string {
+  try {
+    const saved = JSON.parse(localStorage.getItem("ps_x_twclid") || "null");
+    return saved && typeof saved.v === "string" ? `&tw=${encodeURIComponent(saved.v)}` : "";
+  } catch {
+    return "";
+  }
+}
+
 export function PixScreen({ pix, onDone }: { pix: PixResult; onDone: () => void }) {
   const [copied, setCopied] = useState(false);
   const [status, setStatus] = useState(pix.status || "PENDING");
   const paid = status === "PAID";
   const cancelled = status === "CANCELLED";
 
-  // Browser mirror of the server Purchase event, once per Pix. Same conversion_id, so X counts it once.
-  useEffect(() => {
-    const id = pix.transaction;
-    const twq = (window as unknown as { twq?: (...a: unknown[]) => void }).twq;
-    if (!id || typeof twq !== "function") return;
-    try {
-      if (sessionStorage.getItem(`ps_x_purchase_${id}`)) return;
-      sessionStorage.setItem(`ps_x_purchase_${id}`, "1");
-    } catch {
-      /* still fire once per mount */
-    }
-    twq("event", "tw-rmwk8-rn1d6", {
-      value: pix.amount,
-      currency: "BRL",
-      conversion_id: id,
-      email_address: pix.email || null,
-    });
-  }, [pix.transaction, pix.amount, pix.email]);
+  // X Purchase: disparado pela PaidScreen só quando o Pix é confirmado como pago.
 
   // Deduplicated TikTok Purchase fallback when Pix status confirms as PAID (same event_id pix-${tx}).
   useEffect(() => {
@@ -60,7 +52,7 @@ export function PixScreen({ pix, onDone }: { pix: PixResult; onDone: () => void 
     let stop = false;
     const check = async () => {
       try {
-        const res = await fetch(`/api/public/payment-status?id=${encodeURIComponent(transaction)}`);
+        const res = await fetch(`/api/public/payment-status?id=${encodeURIComponent(transaction)}${pixTwclid()}`);
         const data = await res.json();
         if (!stop && data.status) setStatus(data.status);
       } catch {

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { VIZZIONPAY_API, screenStatus, vizzionHeaders } from "@/lib/vizzionpay";
 import { readEnv } from "@/lib/recovery/edge-crypto";
 import { markAttributedOrderStatus } from "@/lib/recovery/store";
+import { sendXPurchase } from "@/lib/x-conversions";
 
 // Tells the Pix / card screens whether their payment was confirmed, asking VizzionPay directly
 // (GET /transactions?id=). Only the status is returned. If VizzionPay rate-limits the check
@@ -29,6 +30,23 @@ export const Route = createFileRoute("/api/public/payment-status")({
           const status = screenStatus(t?.status);
           if (status !== "PENDING") {
             markAttributedOrderStatus(id, status);
+          }
+          if (status === "PAID") {
+            // Compra confirmada: Conversion API do X (mesmo conversion_id do pixel, o X conta uma vez).
+            const value = Number(t?.amount);
+            const tw = new URL(request.url).searchParams.get("tw") || "";
+            await sendXPurchase({
+              conversionId: id,
+              value: Number.isFinite(value) && value > 0 ? value : 0,
+              contents: [],
+              sourceUrl: `${new URL(request.url).origin}/checkout`,
+              identifiers: {
+                twclid: /^[A-Za-z0-9_-]{1,200}$/.test(tw) ? tw : undefined,
+                email: typeof t?.client?.email === "string" ? t.client.email : undefined,
+                ip: ((request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "").split(",")[0]?.trim().slice(0, 45)) || undefined,
+                userAgent: request.headers.get("user-agent") || undefined,
+              },
+            });
           }
           return json({ status });
         } catch {

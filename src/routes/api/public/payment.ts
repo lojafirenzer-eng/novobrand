@@ -278,8 +278,8 @@ export const Route = createFileRoute("/api/public/payment")({
         }
         const pixScreenStatus = screenStatus(data.transactionStatus ?? data.status);
         recordOrder(pixScreenStatus);
+        // X Purchase do Pix vai só quando o pagamento é confirmado (payment-status).
         await Promise.all([
-          firePurchase(transaction),
           sendTikTokEvent(
             readEnv("TIKTOK_ACCESS_TOKEN"),
             buildTikTokPayload("Purchase", `pix-${transaction}`, { currency: "BRL", value: amount, contents: tikTokContents }, `${origin}/checkout`, tikTokUser),

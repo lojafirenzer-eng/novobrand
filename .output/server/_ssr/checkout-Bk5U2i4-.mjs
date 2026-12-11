@@ -5,7 +5,7 @@ import { s as threeDsParams, t as VIZZIONPAY_3DS_SDK } from "./vizzionpay-CAwTaQ
 import { n as require_react } from "../_libs/@radix-ui/react-compose-refs+[...].mjs";
 import { n as require_jsx_runtime } from "../_libs/react+tanstack__react-query.mjs";
 import { C as Truck, D as cardForGateway, E as cardBrand, M as validateCard, N as validateIdentity, O as emptyCard, S as Trash2, T as Zap, _ as PixIcon, a as CheckoutFooter, b as StepCard, c as Copy, f as Field, g as Minus, h as MASKS, i as CheckCircle2, j as validateAddress, k as emptyForm, l as CreditCard, m as Lock, n as Button, o as CheckoutHeader, p as Loader2, r as CARD_MASKS, s as ChevronDown, t as ArrowLeft, v as Plus, w as X, x as Tag, y as ShoppingBag } from "./checkout-form-CH0r3Qtk.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/checkout-0YN_g0WA.js
+//#region node_modules/.nitro/vite/services/ssr/assets/checkout-Bk5U2i4-.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function SummaryBody({ summary: s, loading, coupon, recoveryOffer = null, paymentMethod = "pix", shippingOption = null, onQty, onCoupon, onRemoveRecovery }) {
@@ -518,30 +518,19 @@ function trackCardPaid(result, properties) {
 		value: result.amount
 	});
 }
+function pixTwclid() {
+	try {
+		const saved = JSON.parse(localStorage.getItem("ps_x_twclid") || "null");
+		return saved && typeof saved.v === "string" ? `&tw=${encodeURIComponent(saved.v)}` : "";
+	} catch {
+		return "";
+	}
+}
 function PixScreen({ pix, onDone }) {
 	const [copied, setCopied] = (0, import_react.useState)(false);
 	const [status, setStatus] = (0, import_react.useState)(pix.status || "PENDING");
 	const paid = status === "PAID";
 	const cancelled = status === "CANCELLED";
-	(0, import_react.useEffect)(() => {
-		const id = pix.transaction;
-		const twq = window.twq;
-		if (!id || typeof twq !== "function") return;
-		try {
-			if (sessionStorage.getItem(`ps_x_purchase_${id}`)) return;
-			sessionStorage.setItem(`ps_x_purchase_${id}`, "1");
-		} catch {}
-		twq("event", "tw-rmwk8-rn1d6", {
-			value: pix.amount,
-			currency: "BRL",
-			conversion_id: id,
-			email_address: pix.email || null
-		});
-	}, [
-		pix.transaction,
-		pix.amount,
-		pix.email
-	]);
 	(0, import_react.useEffect)(() => {
 		const id = pix.transaction;
 		if (!paid || !id) return;
@@ -574,7 +563,7 @@ function PixScreen({ pix, onDone }) {
 		let stop = false;
 		const check = async () => {
 			try {
-				const data = await (await fetch(`/api/public/payment-status?id=${encodeURIComponent(transaction)}`)).json();
+				const data = await (await fetch(`/api/public/payment-status?id=${encodeURIComponent(transaction)}${pixTwclid()}`)).json();
 				if (!stop && data.status) setStatus(data.status);
 			} catch {}
 		};

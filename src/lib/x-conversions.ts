@@ -43,7 +43,7 @@ export async function buildIdentifier(id: XIdentifiers): Promise<Record<string, 
 // Conversion ids already sent by this server instance (best effort; X also dedups by conversion_id).
 const sent = new Set<string>();
 
-// Sends the Purchase event (fired when a Pix is generated). conversion_id is the payment transaction
+// Sends the Purchase event (card approved, or Pix confirmed as paid). conversion_id is the payment transaction
 // id: the same one the web pixel sends, so X counts it once. Never throws: tracking must not break checkout.
 export async function sendXPurchase(opts: {
   conversionId: string;
@@ -71,13 +71,17 @@ export async function sendXPurchase(opts: {
             conversion_id: opts.conversionId,
             value: opts.value.toFixed(2),
             price_currency: "BRL",
-            number_items: opts.contents.reduce((n, c) => n + c.quantity, 0),
-            contents: opts.contents.map((c) => ({
-              content_id: c.id,
-              content_name: c.name,
-              content_price: c.price.toFixed(2),
-              num_items: c.quantity,
-            })),
+            ...(opts.contents.length
+              ? {
+                  number_items: opts.contents.reduce((n, c) => n + c.quantity, 0),
+                  contents: opts.contents.map((c) => ({
+                    content_id: c.id,
+                    content_name: c.name,
+                    content_price: c.price.toFixed(2),
+                    num_items: c.quantity,
+                  })),
+                }
+              : {}),
             identifiers: [identifier],
           },
         ],

@@ -11,7 +11,7 @@ import { r as Route$33 } from "./quizz_._slug-Cutls2bx.mjs";
 import { t as QueryClient } from "../_libs/tanstack__query-core.mjs";
 import { t as qrcode } from "../_libs/qrcode-generator.mjs";
 import { a as literalType, c as recordType, i as enumType, l as stringType, n as booleanType, o as numberType, r as discriminatedUnionType, s as objectType, t as arrayType } from "../_libs/zod.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/router-C1Z1IF5G.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-CM6iIDlS.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var styles_default = "/assets/styles-DD-lirlC.css";
@@ -358,7 +358,7 @@ var Route$28 = createFileRoute("/aviso-legal")({
 	head: () => storePageHead("aviso-legal"),
 	server: pageRoute("aviso-legal")
 });
-var $$splitComponentImporter$6 = () => import("./checkout-0YN_g0WA.mjs");
+var $$splitComponentImporter$6 = () => import("./checkout-Bk5U2i4-.mjs");
 var Route$27 = createFileRoute("/checkout")({
 	head: () => ({
 		meta: [
@@ -897,13 +897,15 @@ async function sendXPurchase(opts) {
 				conversion_id: opts.conversionId,
 				value: opts.value.toFixed(2),
 				price_currency: "BRL",
-				number_items: opts.contents.reduce((n, c) => n + c.quantity, 0),
-				contents: opts.contents.map((c) => ({
-					content_id: c.id,
-					content_name: c.name,
-					content_price: c.price.toFixed(2),
-					num_items: c.quantity
-				})),
+				...opts.contents.length ? {
+					number_items: opts.contents.reduce((n, c) => n + c.quantity, 0),
+					contents: opts.contents.map((c) => ({
+						content_id: c.id,
+						content_name: c.name,
+						content_price: c.price.toFixed(2),
+						num_items: c.quantity
+					}))
+				} : {},
 				identifiers: [identifier]
 			}] })
 		});
@@ -1903,7 +1905,7 @@ var Route$9 = createFileRoute("/api/public/payment")({ server: { handlers: { POS
 	} catch {}
 	const pixScreenStatus = screenStatus(data.transactionStatus ?? data.status);
 	recordOrder(pixScreenStatus);
-	await Promise.all([firePurchase(transaction), sendTikTokEvent(readEnv("TIKTOK_ACCESS_TOKEN"), buildTikTokPayload("Purchase", `pix-${transaction}`, {
+	await Promise.all([sendTikTokEvent(readEnv("TIKTOK_ACCESS_TOKEN"), buildTikTokPayload("Purchase", `pix-${transaction}`, {
 		currency: "BRL",
 		value: amount,
 		contents: tikTokContents
@@ -1943,6 +1945,22 @@ var Route$8 = createFileRoute("/api/public/payment-status")({ server: { handlers
 		const t = Array.isArray(data) ? data[0] : data?.data && typeof data.data === "object" ? data.data : data;
 		const status = screenStatus(t?.status);
 		if (status !== "PENDING") markAttributedOrderStatus(id, status);
+		if (status === "PAID") {
+			const value = Number(t?.amount);
+			const tw = new URL(request.url).searchParams.get("tw") || "";
+			await sendXPurchase({
+				conversionId: id,
+				value: Number.isFinite(value) && value > 0 ? value : 0,
+				contents: [],
+				sourceUrl: `${new URL(request.url).origin}/checkout`,
+				identifiers: {
+					twclid: /^[A-Za-z0-9_-]{1,200}$/.test(tw) ? tw : void 0,
+					email: typeof t?.client?.email === "string" ? t.client.email : void 0,
+					ip: (request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "").split(",")[0]?.trim().slice(0, 45) || void 0,
+					userAgent: request.headers.get("user-agent") || void 0
+				}
+			});
+		}
 		return json$6({ status });
 	} catch {
 		return json$6({ error: "Tente novamente." }, 424);
