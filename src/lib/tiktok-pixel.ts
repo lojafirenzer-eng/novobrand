@@ -1,6 +1,6 @@
 // TikTok Pixel base code. Shared by the raw store pages (static-page.ts) and the React pages
 // (__root.tsx), mirroring x-pixel.ts.
-export const TIKTOK_PIXEL_ID = "DC4A2N3C77U205ON7TA0";
+export const TIKTOK_PIXEL_ID = "DCDKDBBC77U4MQDEJPF0";
 
 export const TIKTOK_PIXEL_SCRIPT = `!function (w, d, t) {
   w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(
