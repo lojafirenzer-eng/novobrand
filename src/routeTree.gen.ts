@@ -15,8 +15,6 @@ import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as CriarContaRouteImport } from './routes/criar-conta'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as GarantiaRouteImport } from './routes/garantia'
-import { Route as GarantiaGummyRouteImport } from './routes/garantia-gummy'
-import { Route as GarantiaPatchSleepRouteImport } from './routes/garantia-patch-sleep'
 import { Route as NovidasRouteImport } from './routes/novidas'
 import { Route as PerguntasFrequentesRouteImport } from './routes/perguntas-frequentes'
 import { Route as PoliticaDePrivacidadeRouteImport } from './routes/politica-de-privacidade'
@@ -28,7 +26,6 @@ import { Route as SejaUmRevendedorRouteImport } from './routes/seja-um-revendedo
 import { Route as SejaUmaInfluencerRouteImport } from './routes/seja-uma-influencer'
 import { Route as TermosECondicoesRouteImport } from './routes/termos-e-condicoes'
 import { Route as AdminRecuperacaoRouteImport } from './routes/admin/recuperacao'
-import { Route as DownloadAnimacaoRouteImport } from './routes/download/animacao'
 import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
 import { Route as QuizzSlugRouteImport } from './routes/quizz_.$slug'
 import { Route as ApiPublicPaymentRouteImport } from './routes/api/public/payment'
@@ -70,16 +67,6 @@ const EntrarRoute = EntrarRouteImport.update({
 const GarantiaRoute = GarantiaRouteImport.update({
   id: '/garantia',
   path: '/garantia',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const GarantiaGummyRoute = GarantiaGummyRouteImport.update({
-  id: '/garantia-gummy',
-  path: '/garantia-gummy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const GarantiaPatchSleepRoute = GarantiaPatchSleepRouteImport.update({
-  id: '/garantia-patch-sleep',
-  path: '/garantia-patch-sleep',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NovidasRoute = NovidasRouteImport.update({
@@ -135,11 +122,6 @@ const TermosECondicoesRoute = TermosECondicoesRouteImport.update({
 const AdminRecuperacaoRoute = AdminRecuperacaoRouteImport.update({
   id: '/admin/recuperacao',
   path: '/admin/recuperacao',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DownloadAnimacaoRoute = DownloadAnimacaoRouteImport.update({
-  id: '/download/animacao',
-  path: '/download/animacao',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProdutoSlugRoute = ProdutoSlugRouteImport.update({
@@ -213,8 +195,6 @@ export interface FileRoutesByFullPath {
   '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/garantia': typeof GarantiaRoute
-  '/garantia-gummy': typeof GarantiaGummyRoute
-  '/garantia-patch-sleep': typeof GarantiaPatchSleepRoute
   '/novidas': typeof NovidasRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
@@ -226,7 +206,6 @@ export interface FileRoutesByFullPath {
   '/seja-uma-influencer': typeof SejaUmaInfluencerRoute
   '/termos-e-condicoes': typeof TermosECondicoesRoute
   '/admin/recuperacao': typeof AdminRecuperacaoRoute
-  '/download/animacao': typeof DownloadAnimacaoRoute
   '/produto/$slug': typeof ProdutoSlugRoute
   '/quizz/$slug': typeof QuizzSlugRoute
   '/api/public/payment': typeof ApiPublicPaymentRoute
@@ -247,8 +226,6 @@ export interface FileRoutesByTo {
   '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/garantia': typeof GarantiaRoute
-  '/garantia-gummy': typeof GarantiaGummyRoute
-  '/garantia-patch-sleep': typeof GarantiaPatchSleepRoute
   '/novidas': typeof NovidasRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
@@ -260,7 +237,6 @@ export interface FileRoutesByTo {
   '/seja-uma-influencer': typeof SejaUmaInfluencerRoute
   '/termos-e-condicoes': typeof TermosECondicoesRoute
   '/admin/recuperacao': typeof AdminRecuperacaoRoute
-  '/download/animacao': typeof DownloadAnimacaoRoute
   '/produto/$slug': typeof ProdutoSlugRoute
   '/quizz/$slug': typeof QuizzSlugRoute
   '/api/public/payment': typeof ApiPublicPaymentRoute
@@ -282,8 +258,6 @@ export interface FileRoutesById {
   '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/garantia': typeof GarantiaRoute
-  '/garantia-gummy': typeof GarantiaGummyRoute
-  '/garantia-patch-sleep': typeof GarantiaPatchSleepRoute
   '/novidas': typeof NovidasRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
@@ -295,7 +269,6 @@ export interface FileRoutesById {
   '/seja-uma-influencer': typeof SejaUmaInfluencerRoute
   '/termos-e-condicoes': typeof TermosECondicoesRoute
   '/admin/recuperacao': typeof AdminRecuperacaoRoute
-  '/download/animacao': typeof DownloadAnimacaoRoute
   '/produto/$slug': typeof ProdutoSlugRoute
   '/quizz_/$slug': typeof QuizzSlugRoute
   '/api/public/payment': typeof ApiPublicPaymentRoute
@@ -318,8 +291,6 @@ export interface FileRouteTypes {
     | '/criar-conta'
     | '/entrar'
     | '/garantia'
-    | '/garantia-gummy'
-    | '/garantia-patch-sleep'
     | '/novidas'
     | '/perguntas-frequentes'
     | '/politica-de-privacidade'
@@ -331,7 +302,6 @@ export interface FileRouteTypes {
     | '/seja-uma-influencer'
     | '/termos-e-condicoes'
     | '/admin/recuperacao'
-    | '/download/animacao'
     | '/produto/$slug'
     | '/quizz/$slug'
     | '/api/public/payment'
@@ -352,8 +322,6 @@ export interface FileRouteTypes {
     | '/criar-conta'
     | '/entrar'
     | '/garantia'
-    | '/garantia-gummy'
-    | '/garantia-patch-sleep'
     | '/novidas'
     | '/perguntas-frequentes'
     | '/politica-de-privacidade'
@@ -365,7 +333,6 @@ export interface FileRouteTypes {
     | '/seja-uma-influencer'
     | '/termos-e-condicoes'
     | '/admin/recuperacao'
-    | '/download/animacao'
     | '/produto/$slug'
     | '/quizz/$slug'
     | '/api/public/payment'
@@ -386,8 +353,6 @@ export interface FileRouteTypes {
     | '/criar-conta'
     | '/entrar'
     | '/garantia'
-    | '/garantia-gummy'
-    | '/garantia-patch-sleep'
     | '/novidas'
     | '/perguntas-frequentes'
     | '/politica-de-privacidade'
@@ -399,7 +364,6 @@ export interface FileRouteTypes {
     | '/seja-uma-influencer'
     | '/termos-e-condicoes'
     | '/admin/recuperacao'
-    | '/download/animacao'
     | '/produto/$slug'
     | '/quizz_/$slug'
     | '/api/public/payment'
@@ -421,8 +385,6 @@ export interface RootRouteChildren {
   CriarContaRoute: typeof CriarContaRoute
   EntrarRoute: typeof EntrarRoute
   GarantiaRoute: typeof GarantiaRoute
-  GarantiaGummyRoute: typeof GarantiaGummyRoute
-  GarantiaPatchSleepRoute: typeof GarantiaPatchSleepRoute
   NovidasRoute: typeof NovidasRoute
   PerguntasFrequentesRoute: typeof PerguntasFrequentesRoute
   PoliticaDePrivacidadeRoute: typeof PoliticaDePrivacidadeRoute
@@ -434,7 +396,6 @@ export interface RootRouteChildren {
   SejaUmaInfluencerRoute: typeof SejaUmaInfluencerRoute
   TermosECondicoesRoute: typeof TermosECondicoesRoute
   AdminRecuperacaoRoute: typeof AdminRecuperacaoRoute
-  DownloadAnimacaoRoute: typeof DownloadAnimacaoRoute
   ProdutoSlugRoute: typeof ProdutoSlugRoute
   QuizzSlugRoute: typeof QuizzSlugRoute
   ApiPublicPaymentRoute: typeof ApiPublicPaymentRoute
@@ -491,20 +452,6 @@ declare module '@tanstack/react-router' {
       path: '/garantia'
       fullPath: '/garantia'
       preLoaderRoute: typeof GarantiaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/garantia-gummy': {
-      id: '/garantia-gummy'
-      path: '/garantia-gummy'
-      fullPath: '/garantia-gummy'
-      preLoaderRoute: typeof GarantiaGummyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/garantia-patch-sleep': {
-      id: '/garantia-patch-sleep'
-      path: '/garantia-patch-sleep'
-      fullPath: '/garantia-patch-sleep'
-      preLoaderRoute: typeof GarantiaPatchSleepRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/novidas': {
@@ -582,13 +529,6 @@ declare module '@tanstack/react-router' {
       path: '/admin/recuperacao'
       fullPath: '/admin/recuperacao'
       preLoaderRoute: typeof AdminRecuperacaoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/download/animacao': {
-      id: '/download/animacao'
-      path: '/download/animacao'
-      fullPath: '/download/animacao'
-      preLoaderRoute: typeof DownloadAnimacaoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/produto/$slug': {
@@ -685,8 +625,6 @@ const rootRouteChildren: RootRouteChildren = {
   CriarContaRoute: CriarContaRoute,
   EntrarRoute: EntrarRoute,
   GarantiaRoute: GarantiaRoute,
-  GarantiaGummyRoute: GarantiaGummyRoute,
-  GarantiaPatchSleepRoute: GarantiaPatchSleepRoute,
   NovidasRoute: NovidasRoute,
   PerguntasFrequentesRoute: PerguntasFrequentesRoute,
   PoliticaDePrivacidadeRoute: PoliticaDePrivacidadeRoute,
@@ -698,7 +636,6 @@ const rootRouteChildren: RootRouteChildren = {
   SejaUmaInfluencerRoute: SejaUmaInfluencerRoute,
   TermosECondicoesRoute: TermosECondicoesRoute,
   AdminRecuperacaoRoute: AdminRecuperacaoRoute,
-  DownloadAnimacaoRoute: DownloadAnimacaoRoute,
   ProdutoSlugRoute: ProdutoSlugRoute,
   QuizzSlugRoute: QuizzSlugRoute,
   ApiPublicPaymentRoute: ApiPublicPaymentRoute,

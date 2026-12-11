@@ -36,6 +36,7 @@ import {
   type CartItem,
   type ShippingMethodId,
 } from "@/lib/cart";
+import { absUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/quizz")({
   head: () => ({
@@ -53,7 +54,8 @@ export const Route = createFileRoute("/quizz")({
           "Experiência consultiva Crocá: encontre seu sabor ideal de morango crocante com chocolate, monte seu mix de 3 pacotes e finalize no Pix ou no cartão.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: "/croca/embalagens/linha-completa.webp?v=3" },
+      { property: "og:image", content: absUrl("/croca/embalagens/linha-completa.webp?v=3") },
+      { name: "twitter:image", content: absUrl("/croca/embalagens/linha-completa.webp?v=3") },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),

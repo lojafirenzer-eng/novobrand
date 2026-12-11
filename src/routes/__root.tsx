@@ -88,6 +88,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "Crocá — Morango crocante com chocolate" },
       { property: "og:description", content: "Morango liofilizado crocante coberto de chocolate, em 7 sabores." },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Crocá" },
+      { property: "og:locale", content: "pt_BR" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [

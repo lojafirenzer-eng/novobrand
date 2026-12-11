@@ -67,8 +67,8 @@ function showSettings() {
       <span class="psck-row-text"><strong>Necessários</strong><span>Carrinho e checkout funcionarem. Sempre ativos.</span></span>
       <span class="psck-always">Sempre ativos</span>
     </div>
-    ${row("analytics", "Análise", "Análise, fornecida pela Lovable", "Mede cliques para melhorar a loja.")}
-    ${row("advertising", "Publicidade", "Publicidade, fornecida pelo X (Twitter)", "Cookies que mostram quais anúncios trazem visitas e compras.")}
+    ${row("analytics", "Análise", "Análise de navegação da própria loja Crocá", "Mede cliques para melhorar a loja.")}
+    ${row("advertising", "Publicidade", "Publicidade, fornecida pelo X (Twitter) e pelo TikTok", "Cookies que mostram quais anúncios trazem visitas e compras.")}
     <p class="psck-text"><a href="/politica-de-privacidade">Política de Privacidade</a></p>
     <div class="psck-actions">
       <button type="button" class="psck-btn" data-act="save">Salvar escolhas</button>

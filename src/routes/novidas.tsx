@@ -35,6 +35,7 @@ import {
   type CartItem,
   type ShippingMethodId,
 } from "@/lib/cart";
+import { absUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/novidas")({
   head: () => ({
@@ -52,7 +53,8 @@ export const Route = createFileRoute("/novidas")({
           "Experiência sensorial Crocá: encontre sua combinação ideal entre os 7 sabores com Correios Grátis para todo o Brasil.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: "/croca/video/estalo-poster.webp?v=2" },
+      { property: "og:image", content: absUrl("/croca/video/estalo-poster.webp?v=2") },
+      { name: "twitter:image", content: absUrl("/croca/video/estalo-poster.webp?v=2") },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),

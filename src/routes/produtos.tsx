@@ -8,6 +8,7 @@ import {
   STRAWBERRY_CLASSIC,
   type CatalogCategory,
 } from "@/lib/catalog";
+import { absUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/produtos")({
   head: () => ({
@@ -25,7 +26,8 @@ export const Route = createFileRoute("/produtos")({
           "Compre os 7 sabores oficiais de morango crocante com chocolate e conheça os 10 próximos sabores em pré-lançamento.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: "/croca/produtos/colecao-gastronomia.webp" },
+      { property: "og:image", content: absUrl("/croca/produtos/colecao-gastronomia.webp") },
+      { name: "twitter:image", content: absUrl("/croca/produtos/colecao-gastronomia.webp") },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),

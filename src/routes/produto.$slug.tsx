@@ -10,6 +10,7 @@ import {
   type CatalogProductRecord,
 } from "@/lib/catalog";
 import { DISPATCH_ORIGIN } from "@/lib/cart";
+import { absUrl } from "@/lib/site-url";
 
 const WAITLIST_KEY = "croca-waitlist-v1";
 
@@ -46,7 +47,8 @@ export const Route = createFileRoute("/produto/$slug")({
         { property: "og:title", content: `${product.seoTitle} (Pré-lançamento)` },
         { property: "og:description", content: product.seoDescription },
         { property: "og:type", content: "product" },
-        { property: "og:image", content: product.mainImage },
+        { property: "og:image", content: absUrl(product.mainImage) },
+      { name: "twitter:image", content: absUrl(product.mainImage) },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: `${product.seoTitle} (Pré-lançamento)` },
         { name: "twitter:description", content: product.seoDescription },

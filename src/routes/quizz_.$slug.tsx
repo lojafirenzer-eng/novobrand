@@ -15,6 +15,7 @@ import {
   type ProdutoQuizAnswers,
 } from "@/lib/produto-quizz";
 import { findKit } from "@/lib/cart";
+import { absUrl } from "@/lib/site-url";
 
 const WAITLIST_KEY = "croca-waitlist-v1";
 
@@ -50,7 +51,8 @@ export const Route = createFileRoute("/quizz_/$slug")({
           content: `${product.shortDescription} Prévia interativa de pré-lançamento — cadastre seu interesse para o lançamento oficial.`,
         },
         { property: "og:title", content: `Descubra seu ${short} | Crocá` },
-        { property: "og:image", content: product.mainImage },
+        { property: "og:image", content: absUrl(product.mainImage) },
+      { name: "twitter:image", content: absUrl(product.mainImage) },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
       ],

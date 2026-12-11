@@ -1,5 +1,5 @@
 {
-  "name": "patch-sleep-store",
+  "name": "croca-store",
   "private": true,
   "sideEffects": false,
   "type": "module",

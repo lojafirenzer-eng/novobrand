@@ -2,6 +2,7 @@ import { injectGoogleTag } from "@/lib/google-tag";
 import { injectXPixel } from "@/lib/x-pixel";
 import { injectTikTokPixel } from "@/lib/tiktok-pixel";
 import { injectCommercialModules } from "@/lib/commercial-modules";
+import { SITE_URL, absUrl } from "@/lib/site-url";
 
 // Serves the store's original HTML pages (copied verbatim from the source site) as raw responses.
 const pages = {
@@ -26,10 +27,36 @@ export function injectCart(html: string): string {
   return i === -1 ? html + CART_TAGS : html.slice(0, i) + CART_TAGS + html.slice(i);
 }
 
+
+// Metadados de compartilhamento: endereço canônico, og:url, nome do site, idioma e imagem
+// com endereço absoluto (o X, o TikTok e o WhatsApp não leem imagem com caminho relativo).
+const DEFAULT_SHARE_IMAGE = "/croca/embalagens/linha-completa.webp?v=3";
+
+export function injectSeo(html: string, name: PageName): string {
+  const path = name === "index" ? "/" : `/${name}`;
+  const url = SITE_URL + path;
+  const imgMatch = html.match(/<meta property="og:image" content="([^"]*)"\s*\/?>/);
+  const image = absUrl(imgMatch?.[1] || DEFAULT_SHARE_IMAGE);
+  let out = html.replace(/<meta property="og:image"[^>]*>/g, "").replace(/<meta name="twitter:[^"]*"[^>]*>/g, "");
+  out = out.replace(/<link rel="preconnect" href="https:\/\/p16-oec-sg\.ibyteimg\.com"[^>]*>\s*/g, "");
+  const tags = [
+    `<link rel="canonical" href="${url}">`,
+    `<meta property="og:url" content="${url}">`,
+    `<meta property="og:site_name" content="Crocá">`,
+    `<meta property="og:locale" content="pt_BR">`,
+    `<meta property="og:image" content="${image}">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
+    `<meta name="twitter:site" content="@Crocabr">`,
+    `<meta name="twitter:image" content="${image}">`,
+  ].join("");
+  const i = out.search(/<\/head>/i);
+  return i === -1 ? out : out.slice(0, i) + tags + out.slice(i);
+}
+
 export async function servePage(name: PageName): Promise<Response> {
   const mod = await pages[name]();
   return new Response(
-    injectTikTokPixel(injectXPixel(injectGoogleTag(injectCommercialModules(injectCart(mod.default.replace(/<meta property="og:image"[^>]*>/g, '<meta name="twitter:card" content="summary_large_image">')))))),
+    injectTikTokPixel(injectXPixel(injectGoogleTag(injectCommercialModules(injectCart(injectSeo(mod.default, name)))))),
     {
       headers: { "content-type": "text/html; charset=utf-8" },
     },
