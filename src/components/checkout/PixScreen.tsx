@@ -77,7 +77,7 @@ export function PixScreen({ pix, onDone }: { pix: PixResult; onDone: () => void 
     setTimeout(() => setCopied(false), 2500);
   };
 
-  if (paid) return <PaidScreen code={pix.code} amount={pix.amount} email={pix.email} transaction={pix.transaction ?? null} onDone={onDone} />;
+  if (paid) return <PaidScreen code={pix.code} amount={pix.amount} email={pix.email} contents={pix.contents} transaction={pix.transaction ?? null} onDone={onDone} />;
 
   return (
     <div className="mx-auto max-w-lg">

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 
 import { MobileSummary, OrderSummary, type ValidatedRecoveryDisplay } from "@/components/checkout/OrderSummary";
 import { CheckoutFooter, CheckoutHeader, Field, PixIcon, StepCard, type StepState } from "@/components/checkout/parts";
-import { PaidScreen, ThreeDSScreen, type ThreeDS } from "@/components/checkout/CardScreens";
+import { PaidScreen, ThreeDSScreen, type PaidContent, type ThreeDS } from "@/components/checkout/CardScreens";
 import { PixScreen } from "@/components/checkout/PixScreen";
 import { threeDsParams } from "@/lib/vizzionpay";
 import { trackFunil } from "@/lib/vercel-analytics";
@@ -57,7 +57,7 @@ function CheckoutPage() {
   const [card, setCard] = useState<CardForm>(emptyCard);
   const [cardErrors, setCardErrors] = useState<CardErrors>({});
   const [threeDS, setThreeDS] = useState<(ThreeDS & { code: string; amount: number }) | null>(null);
-  const [done, setDone] = useState<{ code: string; amount: number; email: string; transaction: string | null } | null>(null);
+  const [done, setDone] = useState<{ code: string; amount: number; email: string; phone: string; contents: PaidContent[]; transaction: string | null } | null>(null);
   const [validatedRecovery, setValidatedRecovery] = useState<(ValidatedRecoveryDisplay & { token: string; tokenId: string; campaignId: string }) | null>(null);
   const lastCep = useRef("");
   const recoveryStartedFired = useRef(false);
@@ -273,7 +273,14 @@ function CheckoutPage() {
       setCard(emptyCard);
       setValidatedRecovery(null);
       setCart({ items: [], coupon: null, cep: "", pix: null, recovery: null });
-      setDone({ code, amount, email: form.email.trim(), transaction });
+      setDone({
+        code,
+        amount,
+        email: form.email.trim(),
+        phone: form.phone,
+        contents: cardLines.map((l) => ({ content_id: l.id, content_name: `Crocá (${l.kit.title} · ${l.kit.dose})`, price: l.kit.price, quantity: l.qty })),
+        transaction,
+      });
       window.scrollTo({ top: 0 });
     },
     [cart?.items, form.document, form.email, form.phone, form.zipcode, shippingMethod],
@@ -291,7 +298,7 @@ function CheckoutPage() {
   if (done) {
     return (
       <Shell>
-        <PaidScreen code={done.code} amount={done.amount} email={done.email} transaction={done.transaction} onDone={() => (window.location.href = "/")} />
+        <PaidScreen code={done.code} amount={done.amount} email={done.email} phone={done.phone} contents={done.contents} transaction={done.transaction} onDone={() => (window.location.href = "/")} />
       </Shell>
     );
   }

@@ -5,26 +5,51 @@ import { Button } from "@/components/ui/button";
 import { formatBRL } from "@/lib/cart";
 import { VIZZIONPAY_3DS_SDK, type threeDsParams } from "@/lib/vizzionpay";
 
-export function PaidScreen({ code, amount, email, transaction, onDone }: { code: string; amount: number; email?: string | undefined; transaction?: string | null | undefined; onDone: () => void }) {
-  // Browser mirror of the server Purchase event for confirmed payments, once per transaction (same conversion_id).
+export type PaidContent = { content_id: string; content_name: string; price: number; quantity: number };
+
+// Brazilian phone → E.164 (+55DDDNNNNNNNNN), or undefined when it doesn't look like a phone.
+function phoneE164(phone?: string): string | undefined {
+  const d = (phone || "").replace(/\D/g, "");
+  if (d.length < 10) return undefined;
+  return `+${d.startsWith("55") && d.length >= 12 ? d : `55${d}`}`;
+}
+
+export function PaidScreen({ code, amount, email, phone, contents, transaction, onDone }: { code: string; amount: number; email?: string | undefined; phone?: string | undefined; contents?: PaidContent[] | undefined; transaction?: string | null | undefined; onDone: () => void }) {
+  // Browser mirror of the server Purchase event for confirmed payments, once per order (same conversion_id as the
+  // server: the payment transaction id; falls back to the order code when the gateway returned none).
   // The Pix screen uses the same storage key, so a Pix sale is never counted twice.
   useEffect(() => {
-    if (!transaction) return;
+    const conversionId = transaction || code;
+    if (!conversionId) return;
     const twq = (window as unknown as { twq?: (...a: unknown[]) => void }).twq;
     if (typeof twq !== "function") return;
     try {
-      if (sessionStorage.getItem(`ps_x_purchase_${transaction}`)) return;
-      sessionStorage.setItem(`ps_x_purchase_${transaction}`, "1");
+      if (sessionStorage.getItem(`ps_x_purchase_${conversionId}`)) return;
+      sessionStorage.setItem(`ps_x_purchase_${conversionId}`, "1");
     } catch {
       /* still fire once per mount */
     }
+    const e164 = phoneE164(phone);
     twq("event", "tw-rmwk8-rn1d6", {
       value: amount,
       currency: "BRL",
-      conversion_id: transaction,
-      email_address: email || null,
+      ...(contents && contents.length
+        ? {
+            contents: contents.map((c) => ({
+              content_type: "product",
+              content_id: c.content_id,
+              content_name: c.content_name,
+              content_price: c.price,
+              num_items: c.quantity,
+            })),
+          }
+        : {}),
+      conversion_id: conversionId,
+      ...(email ? { email_address: email } : {}),
+      ...(e164 ? { phone_number: e164 } : {}),
     });
-  }, [transaction, amount, email]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once per order
+  }, [transaction, code, amount]);
 
   return (
     <div className="mx-auto max-w-lg">
