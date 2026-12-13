@@ -3,6 +3,7 @@ import { VIZZIONPAY_API, screenStatus, vizzionHeaders } from "@/lib/vizzionpay";
 import { readEnv } from "@/lib/recovery/edge-crypto";
 import { markAttributedOrderStatus } from "@/lib/recovery/store";
 import { sendXPurchase } from "@/lib/x-conversions";
+import { sendOrderEmail } from "@/lib/order-email";
 
 // Tells the Pix / card screens whether their payment was confirmed, asking VizzionPay directly
 // (GET /transactions?id=). Only the status is returned. If VizzionPay rate-limits the check
@@ -35,6 +36,18 @@ export const Route = createFileRoute("/api/public/payment-status")({
             // Compra confirmada: Conversion API do X (mesmo conversion_id do pixel, o X conta uma vez).
             const value = Number(t?.amount);
             const tw = new URL(request.url).searchParams.get("tw") || "";
+            const items = (Array.isArray(t?.products) ? t.products : [])
+              .map((p: any) => ({ name: String(p?.name ?? "Crocá").slice(0, 120), quantity: Number(p?.quantity) || 1, price: Number(p?.price) || 0 }))
+              .slice(0, 30);
+            await sendOrderEmail({
+              to: typeof t?.client?.email === "string" ? t.client.email : "",
+              name: typeof t?.client?.name === "string" ? t.client.name : undefined,
+              code: String(t?.identifier ?? t?.metadata?.orderId ?? id).slice(0, 40),
+              transactionId: id,
+              amount: Number.isFinite(Number(t?.amount)) ? Number(t.amount) : 0,
+              items,
+              method: "pix",
+            });
             await sendXPurchase({
               conversionId: id,
               value: Number.isFinite(value) && value > 0 ? value : 0,

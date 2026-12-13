@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import qrcode from "qrcode-generator";
 import { z } from "zod";
 import { sendXPurchase } from "@/lib/x-conversions";
+import { sendOrderEmail } from "@/lib/order-email";
 import { buildTikTokPayload, sendTikTokEvent, tikTokRequestUser } from "@/lib/tiktok-events";
 import { VIZZIONPAY_API, cardOutcome, cardReceiveBody, pixReceiveBody, screenStatus, vizzionHeaders } from "@/lib/vizzionpay";
 import { readEnv } from "@/lib/recovery/edge-crypto";
@@ -244,6 +245,15 @@ export const Route = createFileRoute("/api/public/payment")({
             recordOrder("PAID");
             await Promise.all([
               firePurchase(transaction),
+              sendOrderEmail({
+                to: parsed.data.customer.email,
+                name: parsed.data.customer.name,
+                code,
+                transactionId: transaction,
+                amount,
+                items: (order.products as { name: string; unit_price: number; quantity: number }[]).map((p) => ({ name: p.name, quantity: p.quantity, price: p.unit_price / 100 })),
+                method: "card",
+              }),
               sendTikTokEvent(
                 readEnv("TIKTOK_ACCESS_TOKEN"),
                 buildTikTokPayload("Purchase", `card-${transaction}`, { currency: "BRL", value: amount, contents: tikTokContents }, `${origin}/checkout`, tikTokUser),

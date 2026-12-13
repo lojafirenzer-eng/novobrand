@@ -1,8 +1,10 @@
 import { CheckCircle2, Loader2, Lock } from "@/components/checkout/icons";
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 
 import { Button } from "@/components/ui/button";
 import { formatBRL } from "@/lib/cart";
+import { saveLastOrder } from "@/lib/last-order";
 import { VIZZIONPAY_3DS_SDK, type threeDsParams } from "@/lib/vizzionpay";
 
 export type PaidContent = { content_id: string; content_name: string; price: number; quantity: number };
@@ -50,6 +52,21 @@ export function PaidScreen({ code, amount, email, phone, contents, transaction, 
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once per order
   }, [transaction, code, amount]);
+
+  const navigate = useNavigate();
+  // After the purchase events above go out, take the buyer to the thank-you page (/obrigado).
+  // Client-side navigation keeps this page's pending pixel requests alive; the short wait lets them leave.
+  useEffect(() => {
+    saveLastOrder({
+      code,
+      amount,
+      ...(email ? { email } : {}),
+      items: (contents ?? []).map((c) => ({ id: c.content_id, name: c.content_name, qty: c.quantity })),
+    });
+    const t = window.setTimeout(() => void navigate({ to: "/obrigado" }), 1500);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per order
+  }, [code]);
 
   return (
     <div className="mx-auto max-w-lg">

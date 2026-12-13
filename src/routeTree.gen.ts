@@ -19,6 +19,7 @@ import { Route as CriarContaRouteImport } from './routes/criar-conta'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as GarantiaRouteImport } from './routes/garantia'
 import { Route as NovidasRouteImport } from './routes/novidas'
+import { Route as ObrigadoRouteImport } from './routes/obrigado'
 import { Route as PerguntasFrequentesRouteImport } from './routes/perguntas-frequentes'
 import { Route as PoliticaDePrivacidadeRouteImport } from './routes/politica-de-privacidade'
 import { Route as PoliticasDePrivacidadeRouteImport } from './routes/politicas-de-privacidade'
@@ -91,6 +92,11 @@ const GarantiaRoute = GarantiaRouteImport.update({
 const NovidasRoute = NovidasRouteImport.update({
   id: '/novidas',
   path: '/novidas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ObrigadoRoute = ObrigadoRouteImport.update({
+  id: '/obrigado',
+  path: '/obrigado',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PerguntasFrequentesRoute = PerguntasFrequentesRouteImport.update({
@@ -223,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/entrar': typeof EntrarRoute
   '/garantia': typeof GarantiaRoute
   '/novidas': typeof NovidasRoute
+  '/obrigado': typeof ObrigadoRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
@@ -258,6 +265,7 @@ export interface FileRoutesByTo {
   '/entrar': typeof EntrarRoute
   '/garantia': typeof GarantiaRoute
   '/novidas': typeof NovidasRoute
+  '/obrigado': typeof ObrigadoRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
@@ -294,6 +302,7 @@ export interface FileRoutesById {
   '/entrar': typeof EntrarRoute
   '/garantia': typeof GarantiaRoute
   '/novidas': typeof NovidasRoute
+  '/obrigado': typeof ObrigadoRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
@@ -331,6 +340,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/garantia'
     | '/novidas'
+    | '/obrigado'
     | '/perguntas-frequentes'
     | '/politica-de-privacidade'
     | '/politicas-de-privacidade'
@@ -366,6 +376,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/garantia'
     | '/novidas'
+    | '/obrigado'
     | '/perguntas-frequentes'
     | '/politica-de-privacidade'
     | '/politicas-de-privacidade'
@@ -401,6 +412,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/garantia'
     | '/novidas'
+    | '/obrigado'
     | '/perguntas-frequentes'
     | '/politica-de-privacidade'
     | '/politicas-de-privacidade'
@@ -437,6 +449,7 @@ export interface RootRouteChildren {
   EntrarRoute: typeof EntrarRoute
   GarantiaRoute: typeof GarantiaRoute
   NovidasRoute: typeof NovidasRoute
+  ObrigadoRoute: typeof ObrigadoRoute
   PerguntasFrequentesRoute: typeof PerguntasFrequentesRoute
   PoliticaDePrivacidadeRoute: typeof PoliticaDePrivacidadeRoute
   PoliticasDePrivacidadeRoute: typeof PoliticasDePrivacidadeRoute
@@ -532,6 +545,13 @@ declare module '@tanstack/react-router' {
       path: '/novidas'
       fullPath: '/novidas'
       preLoaderRoute: typeof NovidasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/obrigado': {
+      id: '/obrigado'
+      path: '/obrigado'
+      fullPath: '/obrigado'
+      preLoaderRoute: typeof ObrigadoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/perguntas-frequentes': {
@@ -709,6 +729,7 @@ const rootRouteChildren: RootRouteChildren = {
   EntrarRoute: EntrarRoute,
   GarantiaRoute: GarantiaRoute,
   NovidasRoute: NovidasRoute,
+  ObrigadoRoute: ObrigadoRoute,
   PerguntasFrequentesRoute: PerguntasFrequentesRoute,
   PoliticaDePrivacidadeRoute: PoliticaDePrivacidadeRoute,
   PoliticasDePrivacidadeRoute: PoliticasDePrivacidadeRoute,
