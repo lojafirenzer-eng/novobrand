@@ -228,6 +228,20 @@ function CheckoutPage() {
       currency: "BRL",
       contents: s.lines.map((l) => ({ content_id: l.id, num_items: l.qty })),
     });
+    // "Checkout iniciado" (pixel rmwk8): once per checkout visit with items in the cart.
+    if (s.lines.length) {
+      twq("event", "tw-rmwk8-rna0d", {
+        ...(s.total > 0 ? { value: s.total, currency: "BRL" } : {}),
+        contents: s.lines.map((l) => ({
+          content_type: "product",
+          content_id: l.id,
+          content_name: `Crocá (${l.kit.title} · ${l.kit.dose})`,
+          content_price: l.kit.price,
+          num_items: l.qty,
+        })),
+        conversion_id: `co-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      });
+    }
   }, [cart]);
 
   useEffect(() => {
