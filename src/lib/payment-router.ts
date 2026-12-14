@@ -6,7 +6,7 @@ import { buildTikTokPayload, sendTikTokEvent, tikTokRequestUser } from "@/lib/ti
 import {
   getTrackedLiberPayOrder,
   getTrackedLiberPayStatus,
-  liberPayHeaders,
+  liberPayAuthHeaders,
   liberPayPixBody,
   liberPayStatusUrl,
   mapLiberPayWebhookEventToStatus,
@@ -297,12 +297,13 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     let raw: any;
     let httpStatus = 0;
     try {
+      const authHeaders = await liberPayAuthHeaders(activeGateway);
       const res = await fetch(url, {
         method: "POST",
         headers: {
           "content-type": "application/json",
           accept: "application/json",
-          ...liberPayHeaders(activeGateway),
+          ...authHeaders,
         },
         body: JSON.stringify(body),
       });
@@ -310,6 +311,15 @@ async function handlePaymentPost(request: Request): Promise<Response> {
       raw = await res.json().catch(() => ({}));
     } catch (err) {
       console.error("LiberPay create error", err instanceof Error ? err.message : "");
+      const authStatus = Number((err as { status?: number } | null)?.status);
+      if (authStatus === 401 || authStatus === 403) {
+        return json(
+          {
+            error: `Credenciais da API rejeitadas pela LiberPay (${authStatus}). Confira LIBERPAY_CLIENT_ID, LIBERPAY_CLIENT_SECRET e o IP de origem autorizado na LiberPay (ou volte para VizzionPay no painel).`,
+          },
+          424,
+        );
+      }
       return json({ error: "Não foi possível gerar o Pix agora. Tente novamente em instantes." }, 424);
     }
 
@@ -542,8 +552,14 @@ async function handlePaymentStatusGet(request: Request): Promise<Response> {
         return json({ status: tracked });
       }
 
+      let statusHeaders: Record<string, string>;
+      try {
+        statusHeaders = await liberPayAuthHeaders(gateway);
+      } catch {
+        return json({ status: tracked ?? "PENDING" });
+      }
       const res = await fetch(liberPayStatusUrl(gateway, id), {
-        headers: { accept: "application/json", ...liberPayHeaders(gateway) },
+        headers: { accept: "application/json", ...statusHeaders },
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 429) return json({ status: "PENDING" });
