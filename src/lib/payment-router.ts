@@ -291,24 +291,31 @@ async function handlePaymentPost(request: Request): Promise<Response> {
       );
     }
 
-    const body = liberPayPixBody(order, chargeInput, code, origin);
     const url = `${activeGateway.apiBaseUrl}${activeGateway.pixCreatePath}`;
 
     let raw: any;
     let httpStatus = 0;
     try {
       const authHeaders = await liberPayAuthHeaders(activeGateway);
-      const res = await fetch(url, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          accept: "application/json",
-          ...authHeaders,
-        },
-        body: JSON.stringify(body),
-      });
-      httpStatus = res.status;
-      raw = await res.json().catch(() => ({}));
+      // A LiberPay às vezes recusa a cobrança com 5xx (falha momentânea do adquirente deles).
+      // Tentamos até 3 vezes, com um external_id novo a cada tentativa para não colidir com a cobrança que falhou.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const body = liberPayPixBody(order, chargeInput, attempt === 0 ? code : `${code}-r${attempt}`, origin);
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/json",
+            ...authHeaders,
+          },
+          body: JSON.stringify(body),
+        });
+        httpStatus = res.status;
+        raw = await res.json().catch(() => ({}));
+        if (httpStatus < 500) break;
+        console.error("LiberPay create retry", attempt + 1, httpStatus);
+        if (attempt < 2) await new Promise((r) => setTimeout(r, 700));
+      }
     } catch (err) {
       console.error("LiberPay create error", err instanceof Error ? err.message : "");
       const authStatus = Number((err as { status?: number } | null)?.status);
