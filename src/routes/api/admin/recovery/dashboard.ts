@@ -3,6 +3,11 @@ import { z } from "zod";
 import { computeRecoveryDashboardSummary } from "@/lib/recovery/analytics";
 import { verifyAdminRequest } from "@/lib/recovery/auth";
 import { computeMaxAllowedDiscountPct } from "@/lib/recovery/campaigns";
+import {
+  getPaymentGatewaysStatus,
+  getProviderConfig,
+  setRuntimePaymentProviderOverride,
+} from "@/lib/payment-config";
 import { getStoreSnapshot, updateCampaign, updateSettings } from "@/lib/recovery/store";
 import type { RecoveryCycleId } from "@/lib/recovery/types";
 
@@ -47,6 +52,10 @@ const PatchBody = z.discriminatedUnion("type", [
       enableMobileTriggers: z.boolean().optional(),
     }),
   }),
+  z.object({
+    type: z.literal("gateway"),
+    provider: z.enum(["auto", "liberpay", "vizzionpay"]),
+  }),
 ]);
 
 const json = (body: unknown, status = 200) =>
@@ -72,6 +81,7 @@ function buildDashboardPayload() {
     recentOrders: store.orders.slice(-20).reverse(),
     recentEventsCount: store.events.length,
     activeTokensCount: store.tokens.filter((t) => !t.used && t.expiresAt > Date.now()).length,
+    paymentGateways: getPaymentGatewaysStatus(),
   };
 }
 
@@ -115,6 +125,28 @@ export const Route = createFileRoute("/api/admin/recovery/dashboard")({
 
           const updated = updateCampaign(parsed.data.id as RecoveryCycleId, cleanPatch);
           if (!updated) return json({ error: "Campanha não encontrada." }, 404);
+        } else if (parsed.data.type === "gateway") {
+          const requested = parsed.data.provider;
+          if (requested !== "auto") {
+            let configured = false;
+            try {
+              configured = Boolean(getProviderConfig(requested));
+            } catch {
+              configured = false;
+            }
+            if (!configured) {
+              const label = requested === "liberpay" ? "LiberPay" : "VizzionPay";
+              return json(
+                {
+                  error: `As credenciais da ${label} ainda não estão configuradas em Settings → Secrets.`,
+                },
+                400,
+              );
+            }
+            setRuntimePaymentProviderOverride(requested);
+          } else {
+            setRuntimePaymentProviderOverride(null);
+          }
         } else {
           const cleanSettings: Parameters<typeof updateSettings>[0] = {};
           const p = parsed.data.patch;

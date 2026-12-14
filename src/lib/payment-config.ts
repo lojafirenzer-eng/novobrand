@@ -1,9 +1,10 @@
-// Server-only payment gateway configuration.
-// Reads credentials strictly from process.env (AI Studio Secrets) — never hardcode keys here,
-// never import this module in client/browser bundles, and never log credentials.
+// Server-only payment gateway configuration supporting dual providers (LiberPay + VizzionPay).
+// Reads credentials strictly from process.env (Settings -> Secrets) — never hardcode keys here,
+// never import this module in client/browser bundles, and never log or return credentials.
 
 export type PaymentProvider = "liberpay" | "vizzionpay";
-export type LiberPayAuthMode = "basic" | "headers" | "client-headers";
+export type GatewayPreference = "auto" | PaymentProvider;
+export type LiberPayAuthMode = "basic" | "headers" | "client-headers" | "bearer";
 
 export type VizzionPayConfig = {
   provider: "vizzionpay";
@@ -23,10 +24,50 @@ export type LiberPayConfig = {
 
 export type PaymentGatewayConfig = VizzionPayConfig | LiberPayConfig;
 
-const ALLOWED_LIBERPAY_HOSTS = new Set(["api.liberpay.pro", "app.liberpay.pro", "api.liberpay.com"]);
+export type PaymentGatewaysStatus = {
+  activeProvider: PaymentProvider | null;
+  selectionSource: "admin" | "env" | "auto";
+  adminOverride: PaymentProvider | null;
+  envProvider: PaymentProvider | null;
+  providers: {
+    liberpay: {
+      configured: boolean;
+      apiBaseUrl: string | null;
+      authMode: LiberPayAuthMode | null;
+      pixCreatePath: string | null;
+      supportsPix: true;
+      supportsCard: false;
+    };
+    vizzionpay: {
+      configured: boolean;
+      supportsPix: true;
+      supportsCard: true;
+    };
+  };
+};
+
+const ALLOWED_LIBERPAY_HOSTS = new Set([
+  "api.liberpay.pro",
+  "app.liberpay.pro",
+  "api.liberpay.com",
+  "api.liberpay.com.br",
+  "app.liberpay.com.br",
+]);
 
 const PRIVATE_HOST_RE =
   /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|::1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+|169\.254\.\d+\.\d+|fc[0-9a-f]{2}:|fd[0-9a-f]{2}:|fe80:)$/i;
+
+// Runtime override selectable by an authenticated admin in /admin/recuperacao.
+// Keeps both LiberPay and VizzionPay ready so the store owner can switch back and forth anytime.
+let runtimePaymentProviderOverride: PaymentProvider | null = null;
+
+export function getRuntimePaymentProviderOverride(): PaymentProvider | null {
+  return runtimePaymentProviderOverride;
+}
+
+export function setRuntimePaymentProviderOverride(provider: PaymentProvider | null): void {
+  runtimePaymentProviderOverride = provider;
+}
 
 /**
  * Validates that a configured gateway base URL uses HTTPS, points to an allowlisted
@@ -63,44 +104,131 @@ function sanitizePath(raw: string | undefined, fallback: string): string {
 
 function parseAuthMode(raw: string | undefined): LiberPayAuthMode {
   const mode = (raw || "").trim().toLowerCase();
+  if (mode === "basic") return "basic";
   if (mode === "headers" || mode === "x-public-key") return "headers";
   if (mode === "client-headers" || mode === "client-id") return "client-headers";
-  return "basic";
+  return "bearer";
 }
 
-export function getPaymentGatewayConfig(
-  env: Record<string, string | undefined> = typeof process !== "undefined" && process.env ? process.env : {},
+function parseExplicitProvider(raw: string | undefined): PaymentProvider | null {
+  const value = (raw || "").trim().toLowerCase();
+  if (value === "liberpay" || value === "vizzionpay") return value;
+  return null;
+}
+
+function defaultEnv(): Record<string, string | undefined> {
+  try {
+    if (typeof process !== "undefined" && process.env) {
+      return process.env;
+    }
+  } catch {
+    /* edge runtime without process.env */
+  }
+  return {};
+}
+
+export function getProviderConfig(
+  provider: PaymentProvider,
+  env: Record<string, string | undefined> = defaultEnv(),
 ): PaymentGatewayConfig | null {
-  const explicit = (env["PAYMENT_PROVIDER"] || "").trim().toLowerCase();
-
-  const liberId = (env["LIBERPAY_CLIENT_ID"] || "").trim();
-  const liberSecret = (env["LIBERPAY_CLIENT_SECRET"] || "").trim();
-  const vizzionPub = (env["VIZZIONPAY_PUBLIC_KEY"] || "").trim();
-  const vizzionSec = (env["VIZZIONPAY_SECRET_KEY"] || "").trim();
-
-  const useLiberPay = explicit === "liberpay" || (explicit !== "vizzionpay" && Boolean(liberId && liberSecret));
-
-  if (useLiberPay) {
-    if (!liberId || !liberSecret) return null;
+  if (provider === "liberpay") {
+    const authMode = parseAuthMode(env["LIBERPAY_AUTH_MODE"]);
+    const liberId = (env["LIBERPAY_CLIENT_ID"] || "").trim();
+    const liberSecret = (env["LIBERPAY_CLIENT_SECRET"] || "").trim();
+    if (!liberSecret) return null;
+    if (authMode !== "bearer" && !liberId) return null;
     const rawBase = (env["LIBERPAY_API_BASE_URL"] || "https://api.liberpay.pro").trim();
     return {
       provider: "liberpay",
       clientId: liberId,
       clientSecret: liberSecret,
       apiBaseUrl: validateGatewayBaseUrl(rawBase),
-      pixCreatePath: sanitizePath(env["LIBERPAY_PIX_PATH"], "/v1/transactions"),
-      statusPathTemplate: sanitizePath(env["LIBERPAY_STATUS_PATH"], "/v1/transactions/{id}"),
-      authMode: parseAuthMode(env["LIBERPAY_AUTH_MODE"]),
+      pixCreatePath: sanitizePath(env["LIBERPAY_PIX_PATH"], "/payments/deposit"),
+      statusPathTemplate: sanitizePath(env["LIBERPAY_STATUS_PATH"], "/payments/{id}"),
+      authMode,
     };
   }
 
-  if (vizzionPub && vizzionSec) {
-    return {
-      provider: "vizzionpay",
-      publicKey: vizzionPub,
-      secretKey: vizzionSec,
-    };
+  const vizzionPub = (env["VIZZIONPAY_PUBLIC_KEY"] || "").trim();
+  const vizzionSec = (env["VIZZIONPAY_SECRET_KEY"] || "").trim();
+  if (!vizzionPub || !vizzionSec) return null;
+  return {
+    provider: "vizzionpay",
+    publicKey: vizzionPub,
+    secretKey: vizzionSec,
+  };
+}
+
+export function getPaymentGatewayConfig(
+  env: Record<string, string | undefined> = defaultEnv(),
+  options?: { overrideProvider?: PaymentProvider | null },
+): PaymentGatewayConfig | null {
+  const override = options && "overrideProvider" in options ? options.overrideProvider ?? null : null;
+  const envProvider = parseExplicitProvider(env["PAYMENT_PROVIDER"]);
+  const chosen = override ?? envProvider;
+
+  if (chosen === "liberpay") {
+    return getProviderConfig("liberpay", env);
+  }
+  if (chosen === "vizzionpay") {
+    return getProviderConfig("vizzionpay", env);
   }
 
-  return null;
+  // Automatic mode: prefers LiberPay when configured, otherwise falls back to VizzionPay.
+  return getProviderConfig("liberpay", env) ?? getProviderConfig("vizzionpay", env);
+}
+
+/**
+ * Secret-free gateway status payload for the authenticated admin dashboard.
+ * Never returns API keys, secrets, or masked credential fragments.
+ */
+export function getPaymentGatewaysStatus(
+  env: Record<string, string | undefined> = defaultEnv(),
+  overrideProvider: PaymentProvider | null = runtimePaymentProviderOverride,
+): PaymentGatewaysStatus {
+  let liberCfg: LiberPayConfig | null = null;
+  try {
+    const cfg = getProviderConfig("liberpay", env);
+    if (cfg && cfg.provider === "liberpay") liberCfg = cfg;
+  } catch {
+    liberCfg = null;
+  }
+
+  const vizzionCfg = getProviderConfig("vizzionpay", env);
+  const envProvider = parseExplicitProvider(env["PAYMENT_PROVIDER"]);
+  const activeCfg = (() => {
+    try {
+      return getPaymentGatewayConfig(env, { overrideProvider });
+    } catch {
+      return null;
+    }
+  })();
+
+  const selectionSource: "admin" | "env" | "auto" = overrideProvider
+    ? "admin"
+    : envProvider
+      ? "env"
+      : "auto";
+
+  return {
+    activeProvider: activeCfg?.provider ?? null,
+    selectionSource,
+    adminOverride: overrideProvider,
+    envProvider,
+    providers: {
+      liberpay: {
+        configured: Boolean(liberCfg),
+        apiBaseUrl: liberCfg?.apiBaseUrl ?? null,
+        authMode: liberCfg?.authMode ?? null,
+        pixCreatePath: liberCfg?.pixCreatePath ?? null,
+        supportsPix: true,
+        supportsCard: false,
+      },
+      vizzionpay: {
+        configured: Boolean(vizzionCfg),
+        supportsPix: true,
+        supportsCard: true,
+      },
+    },
+  };
 }

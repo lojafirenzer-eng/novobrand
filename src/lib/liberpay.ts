@@ -1,13 +1,18 @@
-// LiberPay Pix gateway adapter (pure request/response helpers + auth headers).
+// LiberPay Pix v1 gateway adapter (official /payments/deposit request/response helpers,
+// Bearer auth headers, webhook delivery deduplication, and server-side status store).
 // Credentials are supplied exclusively from server-side payment-config.ts.
 
 import type { LiberPayConfig } from "@/lib/payment-config";
-import { phoneForGateway, screenStatus, type ChargeInput, type PricedOrder } from "@/lib/vizzionpay";
+import { screenStatus, type ChargeInput, type PricedOrder } from "@/lib/vizzionpay";
 
 const digits = (s: string) => s.replace(/\D/g, "");
 const reais = (cents: number) => Math.round(cents) / 100;
 
-export function liberPayHeaders(config: Pick<LiberPayConfig, "clientId" | "clientSecret" | "authMode">): Record<string, string> {
+export type NormalizedPixStatus = "PENDING" | "PAID" | "CANCELLED" | "FAILED";
+
+export function liberPayHeaders(
+  config: Pick<LiberPayConfig, "clientId" | "clientSecret" | "authMode">,
+): Record<string, string> {
   if (config.authMode === "headers") {
     return {
       "x-public-key": config.clientId,
@@ -20,26 +25,69 @@ export function liberPayHeaders(config: Pick<LiberPayConfig, "clientId" | "clien
       "x-client-secret": config.clientSecret,
     };
   }
-  const rawCreds = `${config.clientId}:${config.clientSecret}`;
-  const utf8 = new TextEncoder().encode(rawCreds);
-  let binary = "";
-  for (let i = 0; i < utf8.length; i++) {
-    binary += String.fromCharCode(utf8[i]!);
+  if (config.authMode === "basic") {
+    const rawCreds = `${config.clientId}:${config.clientSecret}`;
+    const utf8 = new TextEncoder().encode(rawCreds);
+    let binary = "";
+    for (let i = 0; i < utf8.length; i++) {
+      binary += String.fromCharCode(utf8[i]!);
+    }
+    const encoded = btoa(binary);
+    return {
+      Authorization: `Basic ${encoded}`,
+    };
   }
-  const encoded = btoa(binary);
   return {
-    Authorization: `Basic ${encoded}`,
+    Authorization: `Bearer ${config.clientSecret}`,
   };
 }
 
+function resolvePublicShopUrl(rawOrigin: string | undefined): string {
+  const candidates = [rawOrigin];
+  try {
+    if (typeof process !== "undefined" && process.env?.["APP_URL"]) {
+      candidates.push(process.env["APP_URL"]);
+    }
+  } catch {
+    /* edge runtime */
+  }
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === "https:" && !/^(localhost|127\.0\.0\.1)$/i.test(parsed.hostname)) {
+        return parsed.origin;
+      }
+    } catch {
+      /* ignore invalid */
+    }
+  }
+  return "https://croca.com.br";
+}
+
+function normalizePhoneDigits(phone: string): string {
+  let d = digits(phone);
+  if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+  return d;
+}
+
+/**
+ * Builds the exact payload expected by LiberPay POST /payments/deposit:
+ * - amount (reais)
+ * - external_id (idempotency key)
+ * - payment_method: "pix"
+ * - payer: { name, document, email, phone }
+ * - metadata: required { provider, user_email, order_id, checkout_url, shop_url } + UTMs
+ */
 export function liberPayPixBody(
   order: PricedOrder,
   input: ChargeInput,
   identifier: string,
-  callbackUrl: string | undefined,
+  shopOrigin?: string,
 ) {
-  const { customer, address, tracking = {} } = input;
-  const doc = digits(customer.document);
+  const { customer, tracking = {} } = input;
+  const shopUrl = resolvePublicShopUrl(shopOrigin);
+  const checkoutUrl = `${shopUrl}/checkout`;
   const utm = Object.fromEntries(
     ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]
       .filter((k) => tracking[k])
@@ -47,45 +95,21 @@ export function liberPayPixBody(
   );
 
   return {
-    amount: order.totals.total,
-    amountInReais: reais(order.totals.total),
-    paymentMethod: "pix",
-    externalRef: identifier,
-    identifier,
-    ...(callbackUrl ? { postbackUrl: callbackUrl, callbackUrl } : {}),
-    customer: {
-      name: customer.name,
-      email: customer.email,
-      phone: digits(customer.phone),
-      phoneFormatted: phoneForGateway(customer.phone),
-      document: {
-        number: doc,
-        type: doc.length === 14 ? "cnpj" : "cpf",
-      },
-    },
-    items: order.products.map((p) => ({
-      title: p.name,
-      externalRef: p.code,
-      unitPrice: p.unit_price,
-      quantity: p.quantity,
-      tangible: true,
-    })),
-    shipping: {
-      fee: order.totals.shipping,
-      address: {
-        street: address.street,
-        streetNumber: address.number,
-        complement: address.complement || undefined,
-        zipCode: digits(address.zipcode),
-        neighborhood: address.district,
-        city: address.city,
-        state: address.state.toUpperCase(),
-        country: "BR",
-      },
+    amount: reais(order.totals.total),
+    external_id: identifier,
+    payment_method: "pix" as const,
+    payer: {
+      name: customer.name.trim(),
+      document: digits(customer.document),
+      email: customer.email.trim(),
+      phone: normalizePhoneDigits(customer.phone),
     },
     metadata: {
       provider: "Croca",
-      orderId: identifier,
+      user_email: customer.email.trim(),
+      order_id: identifier,
+      checkout_url: checkoutUrl,
+      shop_url: shopUrl,
       ...utm,
     },
   };
@@ -94,39 +118,69 @@ export function liberPayPixBody(
 export type ParsedLiberPayPix = {
   transactionId: string;
   pixCode: string;
-  status: string;
+  status: NormalizedPixStatus;
   expiresAt: string | null;
 };
 
 export function parseLiberPayPixResponse(raw: unknown): ParsedLiberPayPix | null {
   if (!raw || typeof raw !== "object") return null;
   const root = raw as Record<string, unknown>;
-  const data = (root["data"] && typeof root["data"] === "object" ? root["data"] : root) as Record<string, unknown>;
+  const qrResp =
+    root["qrCodeResponse"] && typeof root["qrCodeResponse"] === "object"
+      ? (root["qrCodeResponse"] as Record<string, unknown>)
+      : null;
+  const data = (
+    qrResp ??
+    (root["data"] && typeof root["data"] === "object" ? root["data"] : root)
+  ) as Record<string, unknown>;
   const pixObj = (data["pix"] && typeof data["pix"] === "object" ? data["pix"] : {}) as Record<string, unknown>;
 
   const transactionId = String(
-    data["transactionId"] ?? data["id"] ?? data["uuid"] ?? data["reference"] ?? root["transactionId"] ?? root["id"] ?? "",
+    data["transactionId"] ??
+      data["transaction_id"] ??
+      data["id"] ??
+      data["uuid"] ??
+      data["reference"] ??
+      root["transactionId"] ??
+      root["transaction_id"] ??
+      root["id"] ??
+      "",
   ).trim();
 
   const pixCode = String(
-    pixObj["qrcode"] ??
+    data["qrcode"] ??
+      data["qr_code"] ??
+      data["pixCode"] ??
+      pixObj["qrcode"] ??
       pixObj["code"] ??
       pixObj["copyPaste"] ??
       pixObj["emv"] ??
       pixObj["payload"] ??
-      data["pixCode"] ??
-      data["qrcode"] ??
-      data["qr_code"] ??
       "",
   ).trim();
 
   if (!transactionId || !pixCode) return null;
 
   const status = screenStatus(data["transactionStatus"] ?? data["status"] ?? root["status"]);
-  const rawExp = pixObj["expirationDate"] ?? pixObj["expiresAt"] ?? data["expiresAt"];
+  const rawExp = data["expiresAt"] ?? data["expirationDate"] ?? pixObj["expirationDate"] ?? pixObj["expiresAt"];
   const expiresAt = typeof rawExp === "string" ? rawExp : null;
 
   return { transactionId, pixCode, status, expiresAt };
+}
+
+export function parseLiberPayStatusResponse(raw: unknown): NormalizedPixStatus {
+  if (!raw || typeof raw !== "object") return "PENDING";
+  const root = raw as Record<string, unknown>;
+  const data = (
+    root["qrCodeResponse"] && typeof root["qrCodeResponse"] === "object"
+      ? root["qrCodeResponse"]
+      : root["data"] && typeof root["data"] === "object"
+        ? root["data"]
+        : root["transaction"] && typeof root["transaction"] === "object"
+          ? root["transaction"]
+          : root
+  ) as Record<string, unknown>;
+  return screenStatus(data["transactionStatus"] ?? data["status"] ?? root["transactionStatus"] ?? root["status"]);
 }
 
 export function liberPayStatusUrl(config: LiberPayConfig, transactionId: string): string {
@@ -135,4 +189,88 @@ export function liberPayStatusUrl(config: LiberPayConfig, transactionId: string)
     ? config.statusPathTemplate.replace("{id}", safeId)
     : `${config.statusPathTemplate.replace(/\/+$/, "")}/${safeId}`;
   return `${config.apiBaseUrl}${path}`;
+}
+
+export function mapLiberPayWebhookEventToStatus(event: string, rawStatus?: unknown): NormalizedPixStatus | null {
+  const ev = event.trim().toLowerCase();
+  if (ev === "payment.paid") return "PAID";
+  if (ev === "payment.cancelled") return "CANCELLED";
+  if (ev === "payment.failed" || ev === "payment.refunded" || ev === "payment.chargeback") return "FAILED";
+  if (ev === "payment.created") return "PENDING";
+  if (rawStatus !== undefined && rawStatus !== null && String(rawStatus).trim()) {
+    return screenStatus(rawStatus);
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Bounded server-side state for LiberPay transactions created by this server
+// and webhook delivery idempotency (X-LiberPay-Delivery-Id).
+// ---------------------------------------------------------------------------
+const MAX_TRACKED_TX = 500;
+const MAX_DELIVERY_IDS = 1000;
+
+export type TrackedLiberPayOrder = {
+  status: NormalizedPixStatus;
+  code?: string | undefined;
+  email?: string | undefined;
+  name?: string | undefined;
+  amount?: number | undefined;
+  items?: { name: string; quantity: number; price: number }[] | undefined;
+  sourceUrl?: string | undefined;
+  twclid?: string | undefined;
+};
+
+const trackedLiberPayTx = new Map<string, TrackedLiberPayOrder>();
+const processedDeliveryIds = new Set<string>();
+
+export function registerLiberPayTransaction(
+  transactionId: string,
+  initialStatus: NormalizedPixStatus = "PENDING",
+  details?: Omit<TrackedLiberPayOrder, "status">,
+): void {
+  if (!transactionId) return;
+  const existing = trackedLiberPayTx.get(transactionId);
+  if (trackedLiberPayTx.size >= MAX_TRACKED_TX && !existing) {
+    const oldest = trackedLiberPayTx.keys().next().value;
+    if (oldest) trackedLiberPayTx.delete(oldest);
+  }
+  trackedLiberPayTx.set(transactionId, {
+    ...(existing ?? {}),
+    ...(details ?? {}),
+    status: initialStatus,
+  });
+}
+
+export function getTrackedLiberPayStatus(transactionId: string): NormalizedPixStatus | null {
+  return trackedLiberPayTx.get(transactionId)?.status ?? null;
+}
+
+export function getTrackedLiberPayOrder(transactionId: string): TrackedLiberPayOrder | null {
+  return trackedLiberPayTx.get(transactionId) ?? null;
+}
+
+export function recordLiberPayWebhookDelivery(
+  deliveryId: string | null,
+  transactionId: string,
+  status: NormalizedPixStatus,
+): { duplicate: boolean; updated: boolean } {
+  if (deliveryId) {
+    if (processedDeliveryIds.has(deliveryId)) {
+      return { duplicate: true, updated: false };
+    }
+    if (processedDeliveryIds.size >= MAX_DELIVERY_IDS) {
+      const oldest = processedDeliveryIds.values().next().value;
+      if (oldest) processedDeliveryIds.delete(oldest);
+    }
+    processedDeliveryIds.add(deliveryId);
+  }
+
+  // Only update transactions genuinely created by this server (prevents spoofed unknown IDs).
+  const existing = trackedLiberPayTx.get(transactionId);
+  if (!existing) {
+    return { duplicate: false, updated: false };
+  }
+  trackedLiberPayTx.set(transactionId, { ...existing, status });
+  return { duplicate: false, updated: true };
 }

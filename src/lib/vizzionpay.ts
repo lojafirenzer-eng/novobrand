@@ -103,7 +103,7 @@ export function screenStatus(status: unknown) {
   const s = String(status || "PENDING").toUpperCase();
   if (s === "COMPLETED" || s === "PAID" || s === "APPROVED") return "PAID";
   if (s === "EXPIRED" || s === "CANCELED" || s === "CANCELLED") return "CANCELLED";
-  if (s === "FAILED" || s === "REJECTED" || s === "REFUNDED" || s === "CHARGED_BACK" || s === "ERROR") return "FAILED";
+  if (s === "FAILED" || s === "REJECTED" || s === "REFUSED" || s === "REFUNDED" || s === "CHARGED_BACK" || s === "ERROR") return "FAILED";
   return "PENDING";
 }
 

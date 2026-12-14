@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   BarChart3,
   CheckCircle2,
+  CreditCard,
   Lock,
   LogOut,
   RefreshCw,
@@ -13,6 +14,7 @@ import {
   TrendingUp,
   Zap,
 } from "lucide-react";
+import type { GatewayPreference, PaymentGatewaysStatus } from "@/lib/payment-config";
 import type {
   AttributedOrderRecord,
   RecoveryCampaign,
@@ -31,7 +33,7 @@ export const Route = createFileRoute("/admin/recuperacao")({
 });
 
 type AuthMode = "loading" | "env_configured" | "setup_required" | "password_configured";
-type TabKey = "overview" | "campaigns" | "settings";
+type TabKey = "overview" | "campaigns" | "settings" | "gateways";
 
 interface DashboardResponse {
   campaigns: RecoveryCampaign[];
@@ -41,6 +43,7 @@ interface DashboardResponse {
   recentOrders: AttributedOrderRecord[];
   recentEventsCount: number;
   activeTokensCount: number;
+  paymentGateways?: PaymentGatewaysStatus;
 }
 
 function brl(value: number): string {
@@ -257,6 +260,16 @@ function RecoveryAdminPage() {
     );
   }
 
+  async function switchGateway(provider: GatewayPreference) {
+    const label =
+      provider === "liberpay"
+        ? "LiberPay ativada para novos pagamentos Pix."
+        : provider === "vizzionpay"
+          ? "VizzionPay (gateway anterior) reativada."
+          : "Seleção automática via Secrets restaurada.";
+    await patchDashboard({ type: "gateway", provider }, label);
+  }
+
   if (!authToken) {
     const isSetup = authMode === "setup_required";
     return (
@@ -407,6 +420,7 @@ function RecoveryAdminPage() {
             { key: "overview" as const, label: "Visão Geral & Métricas", icon: BarChart3 },
             { key: "campaigns" as const, label: "8 Campanhas de Saída", icon: Zap },
             { key: "settings" as const, label: "Margem & Proteções", icon: ShieldCheck },
+            { key: "gateways" as const, label: "Pagamentos", icon: CreditCard },
           ].map(({ key, label, icon: Icon }) => {
             const active = tab === key;
             return (
@@ -934,6 +948,216 @@ function RecoveryAdminPage() {
                 </button>
               </div>
             </form>
+          </section>
+        )}
+
+        {data && tab === "gateways" && data.paymentGateways && (
+          <section className="space-y-6">
+            <div className="rounded-xl border border-[#e7dcd2] bg-white p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <h2 className="text-base font-bold">Gateways de Pagamento (LiberPay + VizzionPay)</h2>
+                  <p className="mt-1 text-xs leading-relaxed text-[#6b4c45]">
+                    Mantenha os dois gateways configurados nos Secrets do servidor e alterne entre eles a qualquer
+                    momento sem perder a opção anterior.
+                  </p>
+                </div>
+
+                <div className="rounded-lg border border-[#f2dfd4] bg-[#fff8f1] px-3.5 py-2 text-xs">
+                  <span className="text-[#6b4c45]">Ativo no checkout (Pix): </span>
+                  <strong className="text-[#3a1d18]">
+                    {data.paymentGateways.activeProvider === "liberpay"
+                      ? "LiberPay"
+                      : data.paymentGateways.activeProvider === "vizzionpay"
+                        ? "VizzionPay"
+                        : "Nenhum configurado"}
+                  </strong>
+                  <span className="ml-2 text-[#7c6159]">
+                    (
+                    {data.paymentGateways.selectionSource === "admin"
+                      ? "selecionado no painel"
+                      : data.paymentGateways.selectionSource === "env"
+                        ? "definido por PAYMENT_PROVIDER"
+                        : "automático"}
+                    )
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-5 grid gap-4 md:grid-cols-2">
+                {/* LiberPay */}
+                <div
+                  className={`rounded-xl border p-5 ${
+                    data.paymentGateways.activeProvider === "liberpay"
+                      ? "border-[#d81f3a] bg-[#fffafb]"
+                      : "border-[#e7dcd2] bg-white"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-bold">LiberPay</h3>
+                      <p className="mt-0.5 text-xs text-[#6b4c45]">Novo gateway · Pix com QR Code e Copia e Cola</p>
+                    </div>
+                    <span
+                      className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
+                        data.paymentGateways.providers.liberpay.configured
+                          ? "bg-[#eefaf3] text-[#16794c]"
+                          : "bg-[#f3eeea] text-[#7c6159]"
+                      }`}
+                    >
+                      {data.paymentGateways.providers.liberpay.configured
+                        ? "Configurado nos Secrets"
+                        : "Pendente nos Secrets"}
+                    </span>
+                  </div>
+
+                  <dl className="mt-4 space-y-1.5 text-xs text-[#5c3d36]">
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-[#7c6159]">Métodos</dt>
+                      <dd className="font-semibold">Pix</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-[#7c6159]">Rota Pix</dt>
+                      <dd className="font-mono text-[11px]">
+                        {(data.paymentGateways.providers.liberpay.apiBaseUrl ?? "https://api.liberpay.pro") +
+                          (data.paymentGateways.providers.liberpay.pixCreatePath ?? "/payments/deposit")}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-[#7c6159]">Autenticação</dt>
+                      <dd className="font-mono text-[11px]">
+                        {data.paymentGateways.providers.liberpay.authMode ?? "bearer"}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="mt-4">
+                    <button
+                      type="button"
+                      disabled={
+                        !data.paymentGateways.providers.liberpay.configured ||
+                        (data.paymentGateways.activeProvider === "liberpay" &&
+                          data.paymentGateways.adminOverride === "liberpay")
+                      }
+                      onClick={() => void switchGateway("liberpay")}
+                      className="h-9 w-full rounded-lg bg-[#d81f3a] px-4 text-xs font-bold text-white transition-colors hover:bg-[#b81830] disabled:cursor-not-allowed disabled:bg-[#e8dcd5] disabled:text-[#7c6159]"
+                    >
+                      {data.paymentGateways.activeProvider === "liberpay"
+                        ? "LiberPay ativa agora"
+                        : "Usar LiberPay"}
+                    </button>
+                  </div>
+                </div>
+
+                {/* VizzionPay */}
+                <div
+                  className={`rounded-xl border p-5 ${
+                    data.paymentGateways.activeProvider === "vizzionpay"
+                      ? "border-[#d81f3a] bg-[#fffafb]"
+                      : "border-[#e7dcd2] bg-white"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-bold">VizzionPay (gateway anterior)</h3>
+                      <p className="mt-0.5 text-xs text-[#6b4c45]">
+                        Mantido pronto para voltar a qualquer hora · Pix e Cartão
+                      </p>
+                    </div>
+                    <span
+                      className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
+                        data.paymentGateways.providers.vizzionpay.configured
+                          ? "bg-[#eefaf3] text-[#16794c]"
+                          : "bg-[#f3eeea] text-[#7c6159]"
+                      }`}
+                    >
+                      {data.paymentGateways.providers.vizzionpay.configured
+                        ? "Configurado nos Secrets"
+                        : "Pendente nos Secrets"}
+                    </span>
+                  </div>
+
+                  <dl className="mt-4 space-y-1.5 text-xs text-[#5c3d36]">
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-[#7c6159]">Métodos ao ativar</dt>
+                      <dd className="font-semibold">Pix + Cartão de Crédito</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-[#7c6159]">Enquanto LiberPay está ativa</dt>
+                      <dd className="font-semibold">Em espera (checkout somente Pix)</dd>
+                    </div>
+                  </dl>
+
+                  <div className="mt-4">
+                    <button
+                      type="button"
+                      disabled={
+                        !data.paymentGateways.providers.vizzionpay.configured ||
+                        (data.paymentGateways.activeProvider === "vizzionpay" &&
+                          data.paymentGateways.adminOverride === "vizzionpay")
+                      }
+                      onClick={() => void switchGateway("vizzionpay")}
+                      className="h-9 w-full rounded-lg border border-[#3a1d18] bg-[#3a1d18] px-4 text-xs font-bold text-white transition-colors hover:bg-[#522922] disabled:cursor-not-allowed disabled:border-[#e8dcd5] disabled:bg-[#e8dcd5] disabled:text-[#7c6159]"
+                    >
+                      {data.paymentGateways.activeProvider === "vizzionpay"
+                        ? "VizzionPay ativa agora"
+                        : "Voltar para VizzionPay"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 rounded-lg border border-[#f1e9e2] bg-[#faf8f6] px-4 py-3 text-xs text-[#5c3d36]">
+                <strong>Webhook LiberPay (cadastre no portal da LiberPay):</strong>{" "}
+                <code className="font-mono text-[11px]">
+                  {typeof window !== "undefined" ? `${window.location.origin}/api/public/liberpay-webhook` : "/api/public/liberpay-webhook"}
+                </code>{" "}
+                <span className="text-[#7c6159]">(eventos: payment.paid, payment.failed, payment.cancelled)</span>
+              </div>
+
+              {data.paymentGateways.adminOverride && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e7dcd2] bg-[#faf8f6] px-4 py-3 text-xs">
+                  <span className="text-[#5c3d36]">
+                    O painel está fixando o gateway em <strong>{data.paymentGateways.adminOverride}</strong>. Você
+                    também pode voltar para a escolha automática definida em <code className="font-mono">PAYMENT_PROVIDER</code>.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void switchGateway("auto")}
+                    className="h-8 rounded-lg border border-[#dccfc4] bg-white px-3 font-semibold text-[#3a1d18] hover:bg-[#f4ece6]"
+                  >
+                    Usar padrão dos Secrets
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-[#e7dcd2] bg-white p-6">
+              <h3 className="text-sm font-bold">Onde cadastrar as chaves (somente no servidor)</h3>
+              <p className="mt-1 text-xs leading-relaxed text-[#6b4c45]">
+                Por segurança, chaves de API nunca são digitadas nem exibidas no navegador. Cadastre ou atualize as
+                variáveis abaixo em <strong>Settings → Secrets</strong> (ou nas variáveis de ambiente da hospedagem):
+              </p>
+              <div className="mt-4 grid gap-4 text-xs md:grid-cols-2">
+                <div className="rounded-lg border border-[#f1e9e2] bg-[#faf8f6] p-4">
+                  <p className="font-bold text-[#3a1d18]">LiberPay</p>
+                  <ul className="mt-2 space-y-1 font-mono text-[11px] text-[#5c3d36]">
+                    <li>LIBERPAY_CLIENT_ID</li>
+                    <li>LIBERPAY_CLIENT_SECRET</li>
+                    <li className="text-[#7c6159]">LIBERPAY_API_BASE_URL (opcional)</li>
+                    <li className="text-[#7c6159]">LIBERPAY_AUTH_MODE (basic | bearer | client-headers | headers)</li>
+                  </ul>
+                </div>
+                <div className="rounded-lg border border-[#f1e9e2] bg-[#faf8f6] p-4">
+                  <p className="font-bold text-[#3a1d18]">VizzionPay &amp; Escolha Padrão</p>
+                  <ul className="mt-2 space-y-1 font-mono text-[11px] text-[#5c3d36]">
+                    <li>VIZZIONPAY_PUBLIC_KEY</li>
+                    <li>VIZZIONPAY_SECRET_KEY</li>
+                    <li className="text-[#7c6159]">PAYMENT_PROVIDER (liberpay | vizzionpay)</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
           </section>
         )}
       </main>
