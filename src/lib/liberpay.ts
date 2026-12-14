@@ -42,6 +42,46 @@ export function liberPayHeaders(
   };
 }
 
+// LiberPay v1 uses OAuth2 client_credentials: POST /auth/token with client_id + client_secret returns a
+// short-lived token (5 min), and the docs ask for a fresh token on every API call. Sending the raw secret
+// as Bearer gets 401 "Token invalido ou expirado".
+export async function getLiberPayToken(
+  config: Pick<LiberPayConfig, "clientId" | "clientSecret" | "apiBaseUrl"> & { proxySecret?: string | undefined },
+  fetchImpl: typeof fetch = fetch,
+): Promise<string> {
+  const res = await fetchImpl(`${config.apiBaseUrl}/auth/token`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json",
+      ...(config.proxySecret ? { "x-proxy-secret": config.proxySecret } : {}),
+    },
+    body: JSON.stringify({ client_id: config.clientId, client_secret: config.clientSecret }),
+  });
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  const token = typeof data["token"] === "string" ? data["token"] : typeof data["access_token"] === "string" ? data["access_token"] : "";
+  if (!res.ok || !token) {
+    const err = new Error(`LiberPay auth ${res.status}`) as Error & { status?: number };
+    err.status = res.status;
+    throw err;
+  }
+  return token;
+}
+
+// Headers for one LiberPay call. Default mode (bearer) exchanges the credentials for a token first
+// when a client id is configured; the other modes keep sending the credentials directly.
+export async function liberPayAuthHeaders(
+  config: Pick<LiberPayConfig, "clientId" | "clientSecret" | "authMode" | "apiBaseUrl"> & { proxySecret?: string | undefined },
+  fetchImpl: typeof fetch = fetch,
+): Promise<Record<string, string>> {
+  const relay: Record<string, string> = config.proxySecret ? { "x-proxy-secret": config.proxySecret } : {};
+  if (config.authMode === "bearer" && config.clientId) {
+    const token = await getLiberPayToken(config, fetchImpl);
+    return { Authorization: `Bearer ${token}`, ...relay };
+  }
+  return { ...liberPayHeaders(config), ...relay };
+}
+
 function resolvePublicShopUrl(rawOrigin: string | undefined): string {
   const candidates = [rawOrigin];
   try {
