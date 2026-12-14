@@ -8,6 +8,7 @@ import {
 import {
   getTrackedLiberPayStatus,
   liberPayHeaders,
+  liberPayAuthHeaders,
   liberPayPixBody,
   liberPayStatusUrl,
   mapLiberPayWebhookEventToStatus,
@@ -34,7 +35,7 @@ describe("payment-config", () => {
       clientSecret: "test_client_secret",
       apiBaseUrl: "https://api.liberpay.pro",
       pixCreatePath: "/payments/deposit",
-      statusPathTemplate: "/payments/{id}",
+      statusPathTemplate: "/payments/transactions/{id}/status?type=deposit",
       authMode: "bearer",
     });
   });
@@ -213,7 +214,7 @@ describe("liberpay adapter", () => {
     });
     if (!cfg || cfg.provider !== "liberpay") throw new Error("expected liberpay");
     expect(liberPayStatusUrl(cfg, "d9241140-4bd0-4e77-bf92-189c5f815450")).toBe(
-      "https://api.liberpay.pro/payments/d9241140-4bd0-4e77-bf92-189c5f815450",
+      "https://api.liberpay.pro/payments/transactions/d9241140-4bd0-4e77-bf92-189c5f815450/status?type=deposit",
     );
   });
 
@@ -252,5 +253,45 @@ describe("liberpay adapter", () => {
       updated: false,
     });
     expect(getTrackedLiberPayStatus(txId)).toBe("PAID");
+  });
+
+  it("exchanges client credentials for a token before calling LiberPay (bearer mode)", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ token: "tok_abc", expires_in: "10m", token_type: "Bearer" }), { status: 200 }));
+    const headers = await liberPayAuthHeaders(
+      { clientId: "cid", clientSecret: "lp_sk_x", authMode: "bearer", apiBaseUrl: "https://api.liberpay.pro" },
+      fetchMock as unknown as typeof fetch,
+    );
+    expect(headers).toEqual({ Authorization: "Bearer tok_abc" });
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("https://api.liberpay.pro/auth/token");
+    expect(JSON.parse((init as RequestInit).body as string)).toEqual({ client_id: "cid", client_secret: "lp_sk_x" });
+  });
+
+  it("throws with the HTTP status when LiberPay refuses the credentials", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 401 }));
+    await expect(
+      liberPayAuthHeaders(
+        { clientId: "cid", clientSecret: "bad", authMode: "bearer", apiBaseUrl: "https://api.liberpay.pro" },
+        fetchMock as unknown as typeof fetch,
+      ),
+    ).rejects.toMatchObject({ status: 401 });
+  });
+
+  it("sends traffic through the fixed-IP relay when LIBERPAY_PROXY_URL and secret are set", async () => {
+    const cfg = getPaymentGatewayConfig({
+      LIBERPAY_CLIENT_ID: "cid",
+      LIBERPAY_CLIENT_SECRET: "sec",
+      LIBERPAY_PROXY_URL: "https://pix.croca.shop/",
+      LIBERPAY_PROXY_SECRET: "relay-secret",
+    });
+    if (!cfg || cfg.provider !== "liberpay") throw new Error("expected liberpay");
+    expect(cfg.apiBaseUrl).toBe("https://pix.croca.shop");
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ token: "tok" }), { status: 200 }));
+    const headers = await liberPayAuthHeaders(cfg, fetchMock as unknown as typeof fetch);
+    expect(headers).toEqual({ Authorization: "Bearer tok", "x-proxy-secret": "relay-secret" });
+    expect(fetchMock.mock.calls[0]![0]).toBe("https://pix.croca.shop/auth/token");
+    expect(() =>
+      getPaymentGatewayConfig({ LIBERPAY_CLIENT_ID: "c", LIBERPAY_CLIENT_SECRET: "s", LIBERPAY_PROXY_URL: "http://10.0.0.5", LIBERPAY_PROXY_SECRET: "x" }),
+    ).toThrow();
   });
 });
