@@ -20,6 +20,8 @@ export type LiberPayConfig = {
   pixCreatePath: string;
   statusPathTemplate: string;
   authMode: LiberPayAuthMode;
+  // Optional fixed-IP relay (LIBERPAY_PROXY_URL + LIBERPAY_PROXY_SECRET): LiberPay only accepts whitelisted IPs.
+  proxySecret?: string;
 };
 
 export type PaymentGatewayConfig = VizzionPayConfig | LiberPayConfig;
@@ -94,6 +96,22 @@ export function validateGatewayBaseUrl(raw: string): string {
   return `${parsed.origin}${parsed.pathname.replace(/\/+$/, "")}`;
 }
 
+// The fixed-IP relay is our own server, so any public HTTPS host is accepted (never private addresses).
+export function validateRelayBaseUrl(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error("URL do repassador inválida.");
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (parsed.protocol !== "https:" || PRIVATE_HOST_RE.test(host) || host.endsWith(".local") || host.endsWith(".internal")) {
+    throw new Error("URL do repassador deve ser HTTPS e pública.");
+  }
+  return `${parsed.origin}${parsed.pathname.replace(/\/+$/, "")}`;
+}
+
 function sanitizePath(raw: string | undefined, fallback: string): string {
   const value = (raw || "").trim() || fallback;
   if (!value.startsWith("/") || value.includes("://") || value.includes("..")) {
@@ -137,6 +155,20 @@ export function getProviderConfig(
     const liberSecret = (env["LIBERPAY_CLIENT_SECRET"] || "").trim();
     if (!liberSecret) return null;
     if (authMode !== "bearer" && !liberId) return null;
+    const proxyUrl = (env["LIBERPAY_PROXY_URL"] || "").trim();
+    const proxySecret = (env["LIBERPAY_PROXY_SECRET"] || "").trim();
+    if (proxyUrl && proxySecret) {
+      return {
+        provider: "liberpay",
+        clientId: liberId,
+        clientSecret: liberSecret,
+        apiBaseUrl: validateRelayBaseUrl(proxyUrl),
+        pixCreatePath: sanitizePath(env["LIBERPAY_PIX_PATH"], "/payments/deposit"),
+        statusPathTemplate: sanitizePath(env["LIBERPAY_STATUS_PATH"], "/payments/transactions/{id}/status?type=deposit"),
+        authMode,
+        proxySecret,
+      };
+    }
     const rawBase = (env["LIBERPAY_API_BASE_URL"] || "https://api.liberpay.pro").trim();
     return {
       provider: "liberpay",
@@ -144,7 +176,7 @@ export function getProviderConfig(
       clientSecret: liberSecret,
       apiBaseUrl: validateGatewayBaseUrl(rawBase),
       pixCreatePath: sanitizePath(env["LIBERPAY_PIX_PATH"], "/payments/deposit"),
-      statusPathTemplate: sanitizePath(env["LIBERPAY_STATUS_PATH"], "/payments/{id}"),
+      statusPathTemplate: sanitizePath(env["LIBERPAY_STATUS_PATH"], "/payments/transactions/{id}/status?type=deposit"),
       authMode,
     };
   }
