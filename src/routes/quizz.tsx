@@ -28,6 +28,7 @@ import {
   MAX_INSTALLMENTS,
   SHIPPING_METHODS,
   addItem,
+  consolidatePacks,
   formatBRL,
   isValidCep,
   loadCart,
@@ -207,7 +208,7 @@ function QuizzFunnelPage() {
     for (const id of customMixIds) {
       nextItems = addItem(nextItems, id, 1);
     }
-    setSelectedItems(nextItems);
+    setSelectedItems(consolidatePacks(nextItems));
     goStage("finalizacao");
   };
 
@@ -226,7 +227,7 @@ function QuizzFunnelPage() {
       const pick = candidates[i] ?? customMixIds[i % customMixIds.length] ?? "croca-rubi";
       next = addItem(next, pick, 1);
     }
-    setSelectedItems(next);
+    setSelectedItems(consolidatePacks(next));
   };
 
   const commitToRealStoreCart = (mode: "checkout" | "drawer") => {
@@ -273,7 +274,7 @@ function QuizzFunnelPage() {
   const mixCartItems = useMemo(() => {
     let items: CartItem[] = [];
     for (const id of customMixIds) items = addItem(items, id, 1);
-    return items;
+    return consolidatePacks(items);
   }, [customMixIds]);
 
   const mixPixSummary = useMemo(
