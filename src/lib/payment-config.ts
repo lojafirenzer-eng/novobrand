@@ -2,7 +2,7 @@
 // Reads credentials strictly from process.env (Settings -> Secrets) — never hardcode keys here,
 // never import this module in client/browser bundles, and never log or return credentials.
 
-export type PaymentProvider = "liberpay" | "vizzionpay";
+export type PaymentProvider = "liberpay" | "vizzionpay" | "syncpay";
 export type GatewayPreference = "auto" | PaymentProvider;
 export type LiberPayAuthMode = "basic" | "headers" | "client-headers" | "bearer";
 
@@ -24,7 +24,14 @@ export type LiberPayConfig = {
   proxySecret?: string;
 };
 
-export type PaymentGatewayConfig = VizzionPayConfig | LiberPayConfig;
+export type SyncPayConfig = {
+  provider: "syncpay";
+  clientId: string;
+  clientSecret: string;
+  apiBaseUrl: string;
+};
+
+export type PaymentGatewayConfig = VizzionPayConfig | LiberPayConfig | SyncPayConfig;
 
 export type PaymentGatewaysStatus = {
   activeProvider: PaymentProvider | null;
@@ -44,6 +51,11 @@ export type PaymentGatewaysStatus = {
       configured: boolean;
       supportsPix: true;
       supportsCard: true;
+    };
+    syncpay: {
+      configured: boolean;
+      supportsPix: true;
+      supportsCard: false;
     };
   };
 };
@@ -130,7 +142,7 @@ function parseAuthMode(raw: string | undefined): LiberPayAuthMode {
 
 function parseExplicitProvider(raw: string | undefined): PaymentProvider | null {
   const value = (raw || "").trim().toLowerCase();
-  if (value === "liberpay" || value === "vizzionpay") return value;
+  if (value === "liberpay" || value === "vizzionpay" || value === "syncpay") return value;
   return null;
 }
 
@@ -181,6 +193,13 @@ export function getProviderConfig(
     };
   }
 
+  if (provider === "syncpay") {
+    const id = (env["SYNCPAY_CLIENT_ID"] || "").trim();
+    const secret = (env["SYNCPAY_CLIENT_SECRET"] || "").trim();
+    if (!id || !secret) return null;
+    return { provider: "syncpay", clientId: id, clientSecret: secret, apiBaseUrl: "https://api.syncpayments.com.br/api/partner/v1" };
+  }
+
   const vizzionPub = (env["VIZZIONPAY_PUBLIC_KEY"] || "").trim();
   const vizzionSec = (env["VIZZIONPAY_SECRET_KEY"] || "").trim();
   if (!vizzionPub || !vizzionSec) return null;
@@ -205,9 +224,12 @@ export function getPaymentGatewayConfig(
   if (chosen === "vizzionpay") {
     return getProviderConfig("vizzionpay", env);
   }
+  if (chosen === "syncpay") {
+    return getProviderConfig("syncpay", env);
+  }
 
-  // Automatic mode: prefers LiberPay when configured, otherwise falls back to VizzionPay.
-  return getProviderConfig("liberpay", env) ?? getProviderConfig("vizzionpay", env);
+  // Automatic mode: SyncPay when configured, then LiberPay, then VizzionPay.
+  return getProviderConfig("syncpay", env) ?? getProviderConfig("liberpay", env) ?? getProviderConfig("vizzionpay", env);
 }
 
 /**
@@ -227,6 +249,7 @@ export function getPaymentGatewaysStatus(
   }
 
   const vizzionCfg = getProviderConfig("vizzionpay", env);
+  const syncCfg = getProviderConfig("syncpay", env);
   const envProvider = parseExplicitProvider(env["PAYMENT_PROVIDER"]);
   const activeCfg = (() => {
     try {
@@ -260,6 +283,11 @@ export function getPaymentGatewaysStatus(
         configured: Boolean(vizzionCfg),
         supportsPix: true,
         supportsCard: true,
+      },
+      syncpay: {
+        configured: Boolean(syncCfg),
+        supportsPix: true,
+        supportsCard: false,
       },
     },
   };
