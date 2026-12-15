@@ -296,10 +296,11 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     let raw: any;
     let httpStatus = 0;
     try {
-      const authHeaders = await liberPayAuthHeaders(activeGateway);
       // A LiberPay às vezes recusa a cobrança com 5xx (falha momentânea do adquirente deles).
       // Tentamos até 3 vezes, com um external_id novo a cada tentativa para não colidir com a cobrança que falhou.
       for (let attempt = 0; attempt < 3; attempt++) {
+        // A LiberPay exige um token novo a cada requisição (token reutilizado volta 500).
+        const authHeaders = await liberPayAuthHeaders(activeGateway);
         const body = liberPayPixBody(order, chargeInput, attempt === 0 ? code : `${code}-r${attempt}`, origin);
         const res = await fetch(url, {
           method: "POST",
