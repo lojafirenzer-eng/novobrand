@@ -56,6 +56,12 @@ function ObrigadoPage() {
     window.location.href = "/checkout";
   };
 
+  const claimOffer = () => {
+    const cart = loadCart();
+    saveCart({ ...cart, items: [], coupon: "RECOMPRA15", pix: null });
+    window.location.href = "/";
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <CheckoutHeader />
@@ -97,6 +103,17 @@ function ObrigadoPage() {
             </a>
           </div>
         </div>
+
+        <section className="co-card mt-8 p-6 text-center">
+          <p className="text-xs font-bold uppercase tracking-wide text-primary">Oferta exclusiva</p>
+          <h2 className="mt-1 text-xl font-extrabold">15% de desconto no seu próximo pedido</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Para quem acabou de comprar: o desconto é aplicado no Pix, no seu segundo pedido.
+          </p>
+          <Button variant="checkout" size="xl" className="mt-4" onClick={claimOffer}>
+            Quero minha oferta exclusiva
+          </Button>
+        </section>
 
         {offers.length ? (
           <section className="mt-8">
