@@ -37,15 +37,19 @@
   const qv = $("[data-qty-value]");
 
   let activeFlavor = $(".flavor.is-selected", picker) || $(".flavor", picker);
-  let activePacks = Math.max(1, parseInt(qv?.textContent || "1", 10) || 1);
+  let activePacks = Math.min(3, Math.max(1, parseInt(qv?.textContent || "1", 10) || 1));
 
+  // Desconto progressivo (igual ao da cart-core.js): 2 un = 5%, 3 un = 10%. Máximo de 3 por vez.
+  const MAX_QTY = 3;
+  const QTY_DISCOUNT = { 2: 0.05, 3: 0.1 };
   function computeOffer(unitPrice, unitOldPrice, qty) {
-    const promoSubtotal = round2(unitPrice * qty);
+    const oldTotal = round2(unitOldPrice * qty);
+    const promoSubtotal = round2(round2(unitPrice * qty) * (1 - (QTY_DISCOUNT[qty] || 0)));
     const pixDiscount = round2(promoSubtotal * PIX_COUPON_RATE);
     const pixTotal = round2(Math.max(0, promoSubtotal - pixDiscount));
-    const oldTotal = round2(unitOldPrice * qty);
-    const cardInstallment = round2(oldTotal / CARD_INSTALLMENTS);
-    return { promoSubtotal, pixDiscount, pixTotal, oldTotal, cardInstallment };
+    const saved = round2(Math.max(0, oldTotal - pixTotal));
+    const cardInstallment = round2(pixTotal / CARD_INSTALLMENTS);
+    return { promoSubtotal, pixDiscount, pixTotal, oldTotal, saved, cardInstallment };
   }
 
   function syncOfferPricing(animate) {
@@ -66,7 +70,9 @@
       if (animate) retrigger(el, "is-ticking");
     });
     $$("[data-price-save]").forEach((el) => {
-      el.textContent = "Mesmo preço no Pix e no cartão";
+      el.textContent = QTY_DISCOUNT[activePacks]
+        ? `${Math.round(QTY_DISCOUNT[activePacks] * 100)}% de desconto · você economiza ${brl(current.saved)}`
+        : "Mesmo preço no Pix e no cartão";
     });
     $$("[data-price-card]").forEach((el) => {
       el.textContent = `Cartão em até ${CARD_INSTALLMENTS}x de ${brl(current.cardInstallment)}`;
@@ -80,6 +86,13 @@
     });
 
     const mainCta = $("[data-main-buy-label]");
+    if (mainCta) {
+      // 2 ou 3 unidades do mesmo sabor entram no carrinho como kit "Leve N" (o preço com desconto vem do carrinho).
+      const slug = String(activeFlavor.dataset.kit || "").replace("croca-", "");
+      if (activePacks > 1 && slug) mainCta.dataset.kit = `leve${activePacks}:${Array(activePacks).fill(slug).join(".")}`;
+      else delete mainCta.dataset.kit;
+    }
+    $$("[data-qty]").forEach((b) => { b.disabled = (Number(b.dataset.qty) < 0 && activePacks <= 1) || (Number(b.dataset.qty) > 0 && activePacks >= MAX_QTY); });
     if (mainCta && !mainCta.classList.contains("is-added")) {
       mainCta.textContent = activePacks === 1
         ? "Comprar agora"
@@ -151,8 +164,8 @@
   // Legacy +/- quantity buttons (if present on secondary pages)
   $$("[data-qty]").forEach((b) =>
     b.addEventListener("click", () => {
-      activePacks = Math.min(20, Math.max(1, activePacks + Number(b.dataset.qty)));
-      syncOfferPricing(false);
+      activePacks = Math.min(MAX_QTY, Math.max(1, activePacks + Number(b.dataset.qty)));
+      syncOfferPricing(true);
     }),
   );
   // "Escolher" on the flavor catalog: pick it in the buy box and scroll there.
