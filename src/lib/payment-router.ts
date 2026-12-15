@@ -36,7 +36,7 @@ import { readEnv } from "@/lib/recovery/edge-crypto";
 import { markAttributedOrderStatus, recordAttributedOrder, redeemRecoveryToken, validateRecoveryToken } from "@/lib/recovery/store";
 import type { RecoveryCycleId } from "@/lib/recovery/types";
 // @ts-expect-error plain browser module without type declarations
-import { buildOrder, isSellableKit, isValidCpf, isValidPhone, isValidCep, normalizeCoupon, MAX_INSTALLMENTS } from "../../public/cart/cart-core.js";
+import { buildOrder, isSellableKit, isValidCpf, isValidPhone, isValidCep, normalizeCoupon, MAX_INSTALLMENTS, MAX_ORDER_VALUE } from "../../public/cart/cart-core.js";
 
 // Centralized server-side payment router for:
 //   - GET / POST /api/public/payment
@@ -197,6 +197,10 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     origin,
   );
   if (!order.products.length || order.totals.total <= 0) return json({ error: "Seu carrinho está vazio." }, 400);
+
+  if (order.totals.products > MAX_ORDER_VALUE * 100) {
+    return json({ error: `O valor máximo por pedido é R$ ${MAX_ORDER_VALUE},00. Remova algum item do carrinho.` }, 400);
+  }
 
   if (validatedRecovery) {
     const discountCents = Math.min(order.totals.products, validatedRecovery.discountCents);
