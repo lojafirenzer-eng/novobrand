@@ -1,6 +1,8 @@
 // Pure cart rules (no DOM). Shared by the cart drawer and its tests.
 export const FREE_SHIPPING_MIN = 97;
 export const FLAT_SHIPPING = 9.9;
+// Valor máximo do pedido (soma dos produtos, em reais). Vale no carrinho e no servidor.
+export const MAX_ORDER_VALUE = 99;
 export const MAX_INSTALLMENTS = 5;
 // Preço único: o mesmo valor no Pix e no cartão, sem cupom de desconto.
 export const COUPONS = {};
@@ -116,6 +118,31 @@ export function addItem(items, kitId, qty = 1) {
 export function setQty(items, kitId, qty) {
   if (qty <= 0) return items.filter((i) => i.id !== kitId);
   return items.map((i) => (i.id === kitId ? { ...i, qty } : i));
+}
+
+function itemsValue(items) {
+  return round2(items.reduce((sum, i) => { const k = findKit(i.id); return k ? sum + k.price * i.qty : sum; }, 0));
+}
+
+export function exceedsOrderLimit(items) {
+  return itemsValue(items) > MAX_ORDER_VALUE;
+}
+
+// Como addItem/setQty, mas recusam (devolvem a lista original) o que passar de MAX_ORDER_VALUE.
+function withinLimit(before, after) {
+  return !exceedsOrderLimit(after) || itemsValue(after) <= itemsValue(before) ? after : before;
+}
+export const addItemLimited = (items, kitId, qty = 1) => withinLimit(items, addItem(items, kitId, qty));
+export const setQtyLimited = (items, kitId, qty) => withinLimit(items, setQty(items, kitId, qty));
+
+// 2 ou 3 pacotes avulsos viram um kit "Leve N" (5% / 10% de desconto, e o pedido fica dentro do limite).
+export function consolidatePacks(items) {
+  const singles = items.every((i) => { const k = findKit(i.id); return k && !k.bundle && k.availableForSale !== false && k.flavors == null; });
+  const slugs = [];
+  for (const i of items) for (let n = 0; n < i.qty; n++) slugs.push(String(i.id).replace(/^croca-/, ""));
+  if (!singles || !PACK_DISCOUNT[slugs.length] || slugs.length > 3) return items;
+  const id = `leve${slugs.length}:${slugs.join(".")}`;
+  return findKit(id) ? [{ id, qty: 1 }] : items;
 }
 
 export function normalizeCoupon(code) {
