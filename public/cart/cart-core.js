@@ -53,19 +53,19 @@ export const BUNDLES = [
 ];
 
 // "Leve 3" / "Leve 5": o cliente escolhe os sabores. Id = "leve3:leite.branco.rubi".
-export const FREE_CHOICE_SIZES = [3, 5];
+export const FREE_CHOICE_SIZES = [2, 3, 5];
 export function freeChoiceId(size, slugs) {
   return `leve${size}:${slugs.join(".")}`;
 }
 function parseFreeChoice(id) {
-  const m = /^leve(3|5):([a-z0-9.-]+)$/.exec(String(id || ""));
+  const m = /^leve(2|3|5):([a-z0-9.-]+)$/.exec(String(id || ""));
   if (!m) return null;
   const size = Number(m[1]);
   const slugs = m[2].split(".");
   if (slugs.length !== size || slugs.some((s) => !FLAVOR_BY_SLUG[s])) return null;
   const counts = slugs.reduce((acc, s) => acc.set(s, (acc.get(s) || 0) + 1), new Map());
   const names = [...counts].map(([s, n]) => (n > 1 ? `${n}× ` : "") + FLAVOR_BY_SLUG[s].title).join(", ");
-  const image = size === 3 ? IMG + "mix-3-sabores.webp" : IMG + "linha-completa.webp";
+  const image = size === 2 ? FLAVOR_BY_SLUG[slugs[0]].image : size === 3 ? IMG + "mix-3-sabores.webp" : IMG + "linha-completa.webp";
   return makeBundle(id, `Leve ${size} · ${names}`, slugs, image);
 }
 
