@@ -1,5 +1,5 @@
 // Crocá cart drawer (built for the original store): replaces the original store's cart (which depended on a checkout that no longer exists).
-import { KITS, PRODUCT_NAME, findKit, isSellableKit, addItem, setQty, summarize, formatBRL, normalizeCoupon, isValidCep, COUPONS } from "./cart-core.js";
+import { MAX_ORDER_VALUE, KITS, PRODUCT_NAME, findKit, isSellableKit, addItemLimited as addItem, setQtyLimited as setQty, summarize, formatBRL, normalizeCoupon, isValidCep, COUPONS } from "./cart-core.js";
 
 const STORAGE_KEY = "ps-cart-v1";
 const PIX_TTL_MS = 60 * 60 * 1000;
@@ -67,7 +67,8 @@ const ICON = {
   coupon: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 15l6-6"/><circle cx="9.3" cy="9.3" r=".8"/><circle cx="14.7" cy="14.7" r=".8"/></svg>',
 };
 
-let root, ui = { view: "cart", freteOpen: false, cupomOpen: false, couponError: "", cepError: "", copied: false };
+const LIMIT_MSG = `O valor máximo por pedido é ${formatBRL(MAX_ORDER_VALUE)}.`;
+let root, ui = { view: "cart", freteOpen: false, cupomOpen: false, couponError: "", cepError: "", copied: false, limitNotice: "" };
 
 function build() {
   root = document.createElement("div");
@@ -164,7 +165,8 @@ function render() {
         <button type="button" class="psc-upsell-btn" data-psc="upsell" aria-label="Adicionar ${esc(up.title)} ao carrinho">+ Levar</button>
       </div>
     </div>`;
-  body.innerHTML = benefitStrip + `<div class="psc-items">${items}</div>` + upsell;
+  const limitNote = ui.limitNotice ? `<p class="psc-error" role="alert">${esc(ui.limitNotice)}</p>` : "";
+  body.innerHTML = benefitStrip + limitNote + `<div class="psc-items">${items}</div>` + upsell;
 
   const cupomValue = state.coupon
     ? `<button type="button" class="psc-action" data-psc="rm-coupon">${esc(state.coupon)} (-${Math.round(COUPONS[state.coupon] * 100)}%) ${ICON.x}</button>`
@@ -268,12 +270,13 @@ function onDrawerClick(e) {
   if (!btn) return;
   const id = btn.dataset.id;
   const item = state.items.find((i) => i.id === id);
+  ui.limitNotice = "";
   switch (btn.dataset.psc) {
     case "close": close(); break;
-    case "inc": state.items = setQty(state.items, id, (item?.qty || 0) + 1); commit(); trackTikTokStore("AddToCart", [{ id, qty: 1 }]); break;
+    case "inc": { const b = state.items; state.items = setQty(state.items, id, (item?.qty || 0) + 1); if (state.items === b) { ui.limitNotice = LIMIT_MSG; render(); break; } } commit(); trackTikTokStore("AddToCart", [{ id, qty: 1 }]); break;
     case "dec": state.items = setQty(state.items, id, (item?.qty || 1) - 1); commit(); break;
     case "remove": state.items = setQty(state.items, id, 0); commit(); break;
-    case "upsell": { const uid = upsellId(); state.items = addItem(state.items, uid); commit(); trackTikTokStore("AddToCart", [{ id: uid, qty: 1 }]); break; }
+    case "upsell": { const uid = upsellId(); const b = state.items; state.items = addItem(state.items, uid); if (state.items === b) { ui.limitNotice = LIMIT_MSG; render(); break; } commit(); trackTikTokStore("AddToCart", [{ id: uid, qty: 1 }]); break; }
     case "frete": ui.freteOpen = !ui.freteOpen; ui.cepError = ""; render(); root.querySelector('[name="cep"]')?.focus(); break;
     case "cupom": ui.cupomOpen = !ui.cupomOpen; ui.couponError = ""; render(); root.querySelector('[name="coupon"]')?.focus(); break;
     case "rm-coupon": state.coupon = ""; commit(); break;
@@ -355,7 +358,9 @@ function init() {
       e.stopImmediatePropagation();
       const kid = selectedKitId(buy);
       const qty = selectedQty(buy);
+      const before = state.items;
       state.items = addItem(state.items, kid, qty);
+      ui.limitNotice = state.items === before ? LIMIT_MSG : "";
       commit();
       if (!buy.dataset?.cmBundle) trackTikTokStore("AddToCart", [{ id: kid, qty }]);
       open();
@@ -383,7 +388,9 @@ function init() {
       if (!kit || !isSellableKit(kit)) return false;
       const safeQty = Math.max(1, Math.min(20, Number(qty) || 1));
       state = load();
+      const before = state.items;
       state.items = addItem(state.items, kit.id, safeQty);
+      ui.limitNotice = state.items === before ? LIMIT_MSG : "";
       commit();
       trackTikTokStore("AddToCart", [{ id: kit.id, qty: safeQty }]);
       if (shouldOpen) open();
