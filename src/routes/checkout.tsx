@@ -10,7 +10,7 @@ import { threeDsParams } from "@/lib/vizzionpay";
 import { trackFunil } from "@/lib/vercel-analytics";
 import { identifyTikTokBrowser, tikTokClickId, trackCardPaid, trackPixGenerated, trackTikTokBrowser } from "@/lib/tiktok-tracking";
 import { Button } from "@/components/ui/button";
-import { BUMP, DISPATCH_ORIGIN, MAX_INSTALLMENTS, SHIPPING_METHODS, findShippingMethod, formatBRL, getRecoveryVisitorId, isValidCep, loadCart, markPurchaseCompletedLocally, readTracking, saveCart, setQty, summarize, thumb, type CartState, type PaymentMethod, type ShippingMethodId } from "@/lib/cart";
+import { BUMP, DISPATCH_ORIGIN, MAX_INSTALLMENTS, SHIPPING_METHODS, findShippingMethod, formatBRL, getRecoveryVisitorId, isValidCep, loadCart, markPurchaseCompletedLocally, readTracking, saveCart, setQtyLimited, consolidatePacks, exceedsOrderLimit, summarize, thumb, type CartState, type PaymentMethod, type ShippingMethodId } from "@/lib/cart";
 import { CARD_MASKS, MASKS, cardBrand, cardForGateway, emptyCard, emptyForm, validateAddress, validateCard, validateIdentity, type CardErrors, type CardForm, type CheckoutForm, type FieldErrors } from "@/lib/checkout-form";
 
 // Card charging switch: while CARD_LIVE is false the card option stays visible but only asks the buyer to use Pix,
@@ -63,7 +63,9 @@ function CheckoutPage() {
   const recoveryStartedFired = useRef(false);
 
   useEffect(() => {
-    const c = loadCart();
+    const loaded = loadCart();
+    // Carrinho antigo acima do limite de R$ 99: 2 ou 3 avulsos viram kit com desconto.
+    const c = exceedsOrderLimit(loaded.items) ? { ...loaded, items: consolidatePacks(loaded.items) } : loaded;
     setCart(c);
     try {
       const saved = JSON.parse(sessionStorage.getItem(FORM_KEY) || "{}");
@@ -380,7 +382,7 @@ function CheckoutPage() {
 
   const hasBump = !!cart?.items.some((i) => i.id === BUMP.id);
   const toggleBump = () =>
-    setCart((c) => (c ? { ...c, items: hasBump ? c.items.filter((i) => i.id !== BUMP.id) : [...c.items, { id: BUMP.id, qty: 1 }] } : c));
+    setCart((c) => (c ? { ...c, items: hasBump ? c.items.filter((i) => i.id !== BUMP.id) : exceedsOrderLimit([...c.items, { id: BUMP.id, qty: 1 }]) ? c.items : [...c.items, { id: BUMP.id, qty: 1 }] } : c));
 
   const update = (name: keyof CheckoutForm, raw: string) => {
     const value = MASKS[name]?.(raw) ?? raw;
@@ -590,7 +592,7 @@ function CheckoutPage() {
     recoveryOffer: validatedRecovery,
     paymentMethod: method,
     shippingOption: isValidCep(activeCep) ? selectedShipping : null,
-    onQty: (id: string, qty: number) => setCart((c) => (c ? { ...c, items: setQty(c.items, id, qty) } : c)),
+    onQty: (id: string, qty: number) => setCart((c) => (c ? { ...c, items: setQtyLimited(c.items, id, qty) } : c)),
     onCoupon: (code: string | null) => {
       if (code) setValidatedRecovery(null);
       setCart((c) => (c ? { ...c, coupon: code ?? "", recovery: code ? null : c.recovery ?? null } : c));
