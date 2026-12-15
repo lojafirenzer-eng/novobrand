@@ -2,7 +2,7 @@
 export const FREE_SHIPPING_MIN = 97;
 export const FLAT_SHIPPING = 9.9;
 // Valor máximo do pedido (soma dos produtos, em reais). Vale no carrinho e no servidor.
-export const MAX_ORDER_VALUE = 99;
+export const MAX_ORDER_VALUE = Infinity; // limite desativado por ora (era 99); volte para 99 para reativar
 export const MAX_INSTALLMENTS = 5;
 // Preço único: o mesmo valor no Pix e no cartão, sem cupom de desconto.
 // Cupom da oferta exclusiva da página de obrigado (2º pedido): 15% no Pix.
