@@ -22,6 +22,15 @@ import {
   type PaymentGatewayConfig,
   type PaymentProvider,
 } from "@/lib/payment-config";
+import {
+  allowSyncPayStatusPoll,
+  mapSyncPayStatus,
+  parseSyncPayPixResponse,
+  parseSyncPayStatusResponse,
+  syncPayAuthHeaders,
+  syncPayPixBody,
+  verifySyncPaySignature,
+} from "@/lib/syncpay";
 import { VIZZIONPAY_API, cardOutcome, cardReceiveBody, pixReceiveBody, screenStatus, vizzionHeaders } from "@/lib/vizzionpay";
 import { readEnv } from "@/lib/recovery/edge-crypto";
 import { markAttributedOrderStatus, recordAttributedOrder, redeemRecoveryToken, validateRecoveryToken } from "@/lib/recovery/store";
@@ -142,7 +151,7 @@ function buildQrSvg(pixCode: string): string {
 }
 
 function parseProviderParam(raw: string | null): PaymentProvider | null {
-  if (raw === "liberpay" || raw === "vizzionpay") return raw;
+  if (raw === "liberpay" || raw === "vizzionpay" || raw === "syncpay") return raw;
   return null;
 }
 
@@ -386,6 +395,70 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     });
   }
 
+  if (activeGateway.provider === "syncpay") {
+    if (isCard) {
+      return json({ error: "No momento o checkout está aceitando apenas Pix. Escolha Pix para finalizar seu pedido." }, 424);
+    }
+    let spStatus = 0;
+    let spRaw: any = {};
+    try {
+      const headers = { "content-type": "application/json", accept: "application/json", ...(await syncPayAuthHeaders(activeGateway)) };
+      const res = await fetch(`${activeGateway.apiBaseUrl}/cash-in`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(syncPayPixBody(order, chargeInput, code)),
+      });
+      spStatus = res.status;
+      spRaw = await res.json().catch(() => ({}));
+    } catch (err) {
+      console.error("SyncPay create error", err instanceof Error ? err.message : "");
+      return json({ error: "Não foi possível gerar o Pix agora. Tente novamente em instantes." }, 424);
+    }
+    const spPix = spStatus >= 200 && spStatus < 300 ? parseSyncPayPixResponse(spRaw) : null;
+    if (!spPix) {
+      console.error("SyncPay create failed", spStatus, String(spRaw?.error ?? spRaw?.code ?? ""), String(spRaw?.message ?? "").slice(0, 200));
+      return json(
+        {
+          error:
+            spStatus === 422
+              ? "Não foi possível gerar o Pix. Confira seus dados e tente novamente."
+              : "Não foi possível gerar o Pix agora. Tente novamente em instantes.",
+        },
+        424,
+      );
+    }
+    const spProvider: PaymentProvider = "syncpay";
+    const spItems = (order.products as { name: string; unit_price: number; quantity: number }[]).map((p) => ({
+      name: p.name,
+      quantity: p.quantity,
+      price: p.unit_price / 100,
+    }));
+    registerLiberPayTransaction(spPix.transactionId, "PENDING", {
+      code,
+      email: parsed.data.customer.email,
+      name: parsed.data.customer.name,
+      amount,
+      items: spItems,
+      sourceUrl: `${origin}/checkout`,
+      twclid: parsed.data.tracking?.["twclid"],
+    });
+    recordOrder(spPix.transactionId, "PENDING");
+    await sendTikTokEvent(
+      readEnv("TIKTOK_ACCESS_TOKEN"),
+      buildTikTokPayload("Purchase", `pix-${spPix.transactionId}`, { currency: "BRL", value: amount, contents: tikTokContents }, `${origin}/checkout`, tikTokUser),
+    );
+    return json({
+      transaction: spPix.transactionId,
+      code,
+      amount,
+      status: "PENDING",
+      pix: spPix.pixCode,
+      qrSvg: buildQrSvg(spPix.pixCode),
+      expiresAt: null,
+      provider: spProvider,
+    });
+  }
+
   const { publicKey, secretKey } = activeGateway;
   const callbackUrl = isPublicHttps ? `${origin}/api/public/vizzionpay-webhook` : undefined;
   const body = isCard && card
@@ -479,6 +552,17 @@ async function handlePaymentPost(request: Request): Promise<Response> {
   return json({ transaction, code, amount, status: pixScreenStatus, pix, qrSvg, expiresAt, provider });
 }
 
+// Transações registradas no mapa em memória: SyncPay quando ela é o gateway ativo, senão LiberPay.
+function activeTrackedProvider(): PaymentProvider {
+  try {
+    const cfg = getPaymentGatewayConfig(undefined, { overrideProvider: getRuntimePaymentProviderOverride() });
+    if (cfg?.provider === "syncpay") return "syncpay";
+  } catch {
+    /* cai no padrão */
+  }
+  return "liberpay";
+}
+
 async function handlePaymentStatusGet(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const id = url.searchParams.get("id") || "";
@@ -486,7 +570,7 @@ async function handlePaymentStatusGet(request: Request): Promise<Response> {
 
   const requestedProvider =
     parseProviderParam(url.searchParams.get("provider")) ??
-    (getTrackedLiberPayOrder(id) ? "liberpay" : null);
+    (getTrackedLiberPayOrder(id) ? activeTrackedProvider() : null);
 
   let gateway: PaymentGatewayConfig | null = null;
   try {
@@ -589,6 +673,52 @@ async function handlePaymentStatusGet(request: Request): Promise<Response> {
         await fireLiberPayPaidSideEffects(inner);
       }
       return json({ status });
+    }
+
+    if (gateway.provider === "syncpay") {
+      const spTracked = getTrackedLiberPayStatus(id);
+      const spOrder = getTrackedLiberPayOrder(id);
+      const fireSyncPaid = async () => {
+        const amt = spOrder?.amount ?? 0;
+        await Promise.all([
+          sendOrderEmail({
+            to: spOrder?.email || "",
+            name: spOrder?.name,
+            code: spOrder?.code || id.slice(0, 40),
+            transactionId: id,
+            amount: amt,
+            items: spOrder?.items ?? [],
+            method: "pix",
+          }),
+          sendXPurchase({
+            conversionId: id,
+            value: amt > 0 ? amt : 0,
+            contents: [],
+            sourceUrl: spOrder?.sourceUrl || `${url.origin}/checkout`,
+            identifiers: { twclid: validTw || spOrder?.twclid, email: spOrder?.email || undefined, ip: clientIp, userAgent },
+          }),
+        ]);
+      };
+      if (spTracked && spTracked !== "PENDING") {
+        markAttributedOrderStatus(id, spTracked);
+        if (spTracked === "PAID") await fireSyncPaid();
+        return json({ status: spTracked });
+      }
+      // A SyncPay limita a 5 consultas por transação; o webhook é o caminho principal.
+      if (!allowSyncPayStatusPoll(id)) return json({ status: spTracked ?? "PENDING" });
+      try {
+        const res = await fetch(`${gateway.apiBaseUrl}/transaction/${encodeURIComponent(id)}`, {
+          headers: { accept: "application/json", ...(await syncPayAuthHeaders(gateway)) },
+        });
+        if (!res.ok) return json({ status: spTracked ?? "PENDING" });
+        const st = parseSyncPayStatusResponse(await res.json().catch(() => ({})));
+        registerLiberPayTransaction(id, st);
+        if (st !== "PENDING") markAttributedOrderStatus(id, st);
+        if (st === "PAID") await fireSyncPaid();
+        return json({ status: st });
+      } catch {
+        return json({ status: spTracked ?? "PENDING" });
+      }
     }
 
     const res = await fetch(`${VIZZIONPAY_API}/transactions?id=${encodeURIComponent(id)}`, {
@@ -699,6 +829,53 @@ async function handleLiberPayWebhookPost(request: Request): Promise<Response> {
   return okText();
 }
 
+async function handleSyncPayWebhookPost(request: Request): Promise<Response> {
+  const secret = readEnv("SYNCPAY_WEBHOOK_SECRET");
+  const rawBody = await request.text().catch(() => "");
+  if (!secret || !verifySyncPaySignature(request.headers.get("x-syncpay-signature"), rawBody, secret)) {
+    return new Response("invalid signature", { status: 401 });
+  }
+  let body: any;
+  try {
+    body = JSON.parse(rawBody);
+  } catch {
+    return okText();
+  }
+  const tx = body?.transaction ?? {};
+  const txId = String(tx.reference_id ?? "");
+  if (!/^[A-Za-z0-9_-]{4,120}$/.test(txId)) return okText();
+  const mapped = mapSyncPayStatus(tx.status);
+  const outcome = recordLiberPayWebhookDelivery(typeof body?.event_id === "string" ? `sp-${body.event_id}`.slice(0, 120) : null, txId, mapped);
+  if (outcome.updated && mapped !== "PENDING") {
+    markAttributedOrderStatus(txId, mapped);
+    if (mapped === "PAID") {
+      const tracked = getTrackedLiberPayOrder(txId);
+      if (tracked) {
+        const amount = tracked.amount ?? Number(tx.amount) ?? 0;
+        await Promise.all([
+          sendOrderEmail({
+            to: tracked.email || "",
+            name: tracked.name,
+            code: tracked.code || txId.slice(0, 40),
+            transactionId: txId,
+            amount,
+            items: tracked.items ?? [],
+            method: "pix",
+          }),
+          sendXPurchase({
+            conversionId: txId,
+            value: Number.isFinite(amount) && amount > 0 ? amount : 0,
+            contents: [],
+            sourceUrl: tracked.sourceUrl || `${new URL(request.url).origin}/checkout`,
+            identifiers: { twclid: tracked.twclid, email: tracked.email || undefined },
+          }),
+        ]);
+      }
+    }
+  }
+  return okText();
+}
+
 export async function handlePaymentRouter(request: Request): Promise<Response | null> {
   const pathname = new URL(request.url).pathname;
   if (pathname === "/api/public/payment") {
@@ -708,6 +885,9 @@ export async function handlePaymentRouter(request: Request): Promise<Response | 
   }
   if (pathname === "/api/public/payment-status" && request.method === "GET") {
     return handlePaymentStatusGet(request);
+  }
+  if (pathname === "/api/public/syncpay-webhook" && request.method === "POST") {
+    return handleSyncPayWebhookPost(request);
   }
   if (pathname === "/api/public/liberpay-webhook" && request.method === "POST") {
     return handleLiberPayWebhookPost(request);
