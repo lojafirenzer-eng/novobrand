@@ -380,8 +380,9 @@ async function handlePaymentPost(request: Request): Promise<Response> {
       twclid: parsed.data.tracking?.["twclid"],
     });
     recordOrder(parsedPix.transactionId, pixScreenStatus);
-    // X Purchase do Pix vai só quando o pagamento é confirmado (webhook ou payment-status).
+    // X Purchase do Pix vai já na geração (pedido do lojista); a confirmação depois reenvia o mesmo conversion_id.
     await Promise.all([
+      firePurchase(parsedPix.transactionId),
       sendTikTokEvent(
         readEnv("TIKTOK_ACCESS_TOKEN"),
         buildTikTokPayload("Purchase", `pix-${parsedPix.transactionId}`, { currency: "BRL", value: amount, contents: tikTokContents }, `${origin}/checkout`, tikTokUser),
@@ -447,6 +448,7 @@ async function handlePaymentPost(request: Request): Promise<Response> {
       twclid: parsed.data.tracking?.["twclid"],
     });
     recordOrder(spPix.transactionId, "PENDING");
+    await firePurchase(spPix.transactionId);
     await sendTikTokEvent(
       readEnv("TIKTOK_ACCESS_TOKEN"),
       buildTikTokPayload("Purchase", `pix-${spPix.transactionId}`, { currency: "BRL", value: amount, contents: tikTokContents }, `${origin}/checkout`, tikTokUser),
