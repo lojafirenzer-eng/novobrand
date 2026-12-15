@@ -27,6 +27,7 @@ import {
   MAX_INSTALLMENTS,
   SHIPPING_METHODS,
   addItem,
+  consolidatePacks,
   formatBRL,
   isValidCep,
   loadCart,
@@ -312,7 +313,7 @@ function NovidasFunnelPage() {
   const mixCartItems = useMemo(() => {
     let items: CartItem[] = [];
     for (const id of mixSlots) items = addItem(items, id, 1);
-    return items;
+    return consolidatePacks(items);
   }, [mixSlots]);
 
   const mixSummary = useMemo(() => summarize(mixCartItems, { coupon: null }), [mixCartItems]);
