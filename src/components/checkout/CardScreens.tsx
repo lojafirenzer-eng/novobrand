@@ -33,7 +33,7 @@ export function PaidScreen({ code, amount, email, phone, contents, transaction, 
       /* still fire once per mount */
     }
     const e164 = phoneE164(phone);
-    twq("event", "tw-rmwk8-rn1d6", {
+    twq("event", "tw-rmwk8-rnm7h", {
       value: amount,
       currency: "BRL",
       ...(contents && contents.length
