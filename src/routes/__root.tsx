@@ -121,6 +121,12 @@ function RootShell({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: TIKTOK_PIXEL_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: VERCEL_ANALYTICS_INLINE }} />
         <script defer src={VERCEL_ANALYTICS_SRC} />
+        {/* Painel de atribuição TikTok × X (rastreamento-x-tiktok). Só coleta; não altera a loja. */}
+        <script
+          async
+          src="https://rastreamento-x-tiktok.vercel.app/tracker.js"
+          data-key="4e95a45eba58fecd89697322"
+        />
       </head>
       <body>
         {children}
