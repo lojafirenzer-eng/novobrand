@@ -26,8 +26,9 @@ export function PaidScreen({ code, amount, email, phone, contents, transaction, 
     const twq = (window as unknown as { twq?: (...a: unknown[]) => void }).twq;
     if (typeof twq !== "function") return;
     try {
-      if (sessionStorage.getItem(`ps_x_purchase_${conversionId}`)) return;
-      sessionStorage.setItem(`ps_x_purchase_${conversionId}`, "1");
+      // Trava anti-duplicidade: um F5 na confirmação nunca dispara a compra de novo.
+      if (localStorage.getItem(`x_tracked_${conversionId}`) === "true") return;
+      localStorage.setItem(`x_tracked_${conversionId}`, "true");
     } catch {
       /* still fire once per mount */
     }
