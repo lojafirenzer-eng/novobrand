@@ -32,6 +32,7 @@ import {
   verifySyncPaySignature,
 } from "@/lib/syncpay";
 import { VIZZIONPAY_API, cardOutcome, cardReceiveBody, pixReceiveBody, screenStatus, vizzionHeaders } from "@/lib/vizzionpay";
+import { markVizzionChecked, recordVizzionCreated, vizzionNextStep, type ScreenStatus } from "@/lib/vizzionpay-status";
 import { readEnv } from "@/lib/recovery/edge-crypto";
 import { markAttributedOrderStatus, recordAttributedOrder, redeemRecoveryToken, validateRecoveryToken } from "@/lib/recovery/store";
 import type { RecoveryCycleId } from "@/lib/recovery/types";
@@ -502,6 +503,8 @@ async function handlePaymentPost(request: Request): Promise<Response> {
 
   const transaction = String(data.transactionId);
   const provider: PaymentProvider = "vizzionpay";
+  // Webhook-first status record (VizzionPay blocks frequent status polling).
+  recordVizzionCreated(transaction, isCard && cardOutcome(data) === "PAID" ? "PAID" : "PENDING");
 
   if (isCard) {
     const outcome = cardOutcome(data);
@@ -725,14 +728,24 @@ async function handlePaymentStatusGet(request: Request): Promise<Response> {
       }
     }
 
+    // VizzionPay: answer from the webhook/cache; query only to confirm a webhook or on a slow, capped
+    // schedule (VizzionPay blocks frequent polling). Paid side effects run once, on the confirming query.
+    const step = vizzionNextStep(id);
+    if ("answer" in step) return json({ status: step.answer });
     const res = await fetch(`${VIZZIONPAY_API}/transactions?id=${encodeURIComponent(id)}`, {
       headers: { accept: "application/json", ...vizzionHeaders(gateway.publicKey, gateway.secretKey) },
     });
     const data = await res.json().catch(() => ({}));
-    if (res.status === 429 || data?.error?.code === "TOO_MANY_REQUESTS") return json({ status: "PENDING" });
-    if (!res.ok) return json({ error: "Não encontrado." }, res.status === 404 ? 404 : 424);
+    if (res.status === 429 || data?.error?.code === "TOO_MANY_REQUESTS") {
+      markVizzionChecked(id, null);
+      return json({ status: "PENDING" });
+    }
+    if (!res.ok) {
+      markVizzionChecked(id, null);
+      return res.status === 404 ? json({ error: "Não encontrado." }, 404) : json({ status: "PENDING" });
+    }
     const t = Array.isArray(data) ? data[0] : data?.data && typeof data.data === "object" ? data.data : data;
-    const status = screenStatus(t?.status);
+    const status = markVizzionChecked(id, screenStatus(t?.status) as ScreenStatus);
     if (status !== "PENDING") {
       markAttributedOrderStatus(id, status);
     }

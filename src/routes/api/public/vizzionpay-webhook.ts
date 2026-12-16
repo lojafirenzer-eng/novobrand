@@ -1,12 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { recordVizzionWebhook } from "@/lib/vizzionpay-status";
 
-// VizzionPay posts status changes here (callbackUrl). The store has no order database yet and the
-// checkout screens confirm payments by asking VizzionPay directly (payment-status), so this only
-// acknowledges quickly. Never trust this body to mark an order as paid.
+// VizzionPay posts status changes here (callbackUrl). The body is stored only as a hint: the status
+// route confirms it with one query to VizzionPay before telling the checkout the order was paid.
+// If VIZZIONPAY_WEBHOOK_TOKEN is set (the webhookToken VizzionPay returns), other tokens are refused.
+const reply = (status: number) => new Response(status === 200 ? "ok" : "refused", { status, headers: { "cache-control": "no-store" } });
+
 export const Route = createFileRoute("/api/public/vizzionpay-webhook")({
   server: {
     handlers: {
-      POST: async () => new Response("ok", { status: 200, headers: { "cache-control": "no-store" } }),
+      POST: async ({ request }) => {
+        const body = await request.json().catch(() => null);
+        const expected = (typeof process !== "undefined" ? process.env["VIZZIONPAY_WEBHOOK_TOKEN"] : "")?.trim() || undefined;
+        const result = recordVizzionWebhook(body, expected);
+        if (!result.ok && result.reason === "token") return reply(401);
+        // Unknown shapes (other events) are acknowledged so VizzionPay does not keep retrying them.
+        return reply(200);
+      },
     },
   },
 });
