@@ -187,10 +187,20 @@
   $$("a", mobileNav || document.createElement("div")).forEach((a) => a.addEventListener("click", () => mobileNav.classList.remove("is-open")));
 
   // Always-visible sticky buy bar on mobile so cold TikTok visitors have a 1-tap thumb CTA immediately.
+  // Barra fixa de compra (celular): só aparece quando o botão principal "Comprar agora" sai da tela,
+  // para não cobrir a escolha de sabor logo no topo.
   const buybar = $("[data-buybar]");
   if (buybar) {
     document.body.classList.add("has-buybar");
-    buybar.classList.add("is-visible");
+    const mainBuy = $("[data-main-buy]");
+    if (mainBuy && "IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => {
+        const past = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+        buybar.classList.toggle("is-visible", past);
+      }).observe(mainBuy);
+    } else {
+      buybar.classList.add("is-visible");
+    }
   }
 
   // ---------------------------------------------------------------------------

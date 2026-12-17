@@ -1296,3 +1296,27 @@
   .cm-hero-video__caption { left: 10px; right: 98px; bottom: 10px; padding: 7px 10px; font-size: .72rem; line-height: 1.3; }
   .cm-hero-video__sound { right: 10px; bottom: 10px; padding: 7px 11px; font-size: .74rem; min-height: 34px; }
 }
+
+/* Celular: combos e kits presente em fileira deslizante (o próximo cartão aparece pela metade),
+   em vez de cartões empilhados. */
+@media (max-width: 560px) {
+  .cm-combo-grid,
+  .cm-gift-grid {
+    display: flex; grid-template-columns: none; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+    margin-left: -14px; margin-right: -14px; padding: 4px 14px 14px; scroll-padding-left: 14px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+  }
+  .cm-combo-grid::-webkit-scrollbar,
+  .cm-gift-grid::-webkit-scrollbar { display: none; }
+  .cm-combo-grid > *,
+  .cm-gift-grid > * { flex: 0 0 80%; scroll-snap-align: start; min-width: 0; }
+  /* A grade de combos é ela mesma o .wrap: ocupa a largura toda com o respiro lateral por dentro. */
+  .cm-combo-grid.wrap { width: 100%; margin-left: 0; margin-right: 0; }
+  .cm-combo-card__media,
+  .cm-gift-card__media { aspect-ratio: 4 / 3; }
+  /* Cartões da fileira com altura parecida: descrição em até 3 linhas e sabores numa linha só. */
+  .cm-combo-grid .cm-combo-card__desc,
+  .cm-gift-grid .cm-combo-card__desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .cm-combo-grid .cm-combo-card__thumbs { flex-wrap: nowrap; overflow: hidden; mask-image: linear-gradient(90deg, #000 85%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  .cm-combo-grid .cm-combo-card__chip { flex: none; }
+}

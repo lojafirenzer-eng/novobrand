@@ -115,15 +115,16 @@ function ProdutosPage() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end">
+          {/* Celular: preço numa linha e botão na largura toda, sem o preço quebrar em pedaços. */}
+          <div className="flex shrink-0 flex-col items-stretch gap-3 sm:items-end">
             <div className="text-left tabular-nums sm:text-right">
-              <span className="text-xl font-extrabold text-[#C21A35]">{STRAWBERRY_CLASSIC.pixPriceLabel}</span>
+              <span className="whitespace-nowrap text-xl font-extrabold text-[#C21A35]">{STRAWBERRY_CLASSIC.pixPriceLabel}</span>
               <span className="ml-1 text-xs font-semibold text-[#6E5650]">o pacote</span>
               <span className="block text-[11px] text-[#7D6660]">{STRAWBERRY_CLASSIC.couponNote}</span>
             </div>
             <a
               href={STRAWBERRY_CLASSIC.href}
-              className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full bg-[#3A1D18] px-5 text-sm font-bold text-white transition-colors hover:bg-[#C21A35]"
+              className="inline-flex h-12 w-full items-center justify-center whitespace-nowrap rounded-full bg-[#3A1D18] px-5 text-sm font-bold text-white transition-colors hover:bg-[#C21A35] sm:h-11 sm:w-auto"
             >
               Escolher sabor de morango
             </a>

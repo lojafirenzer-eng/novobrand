@@ -347,7 +347,7 @@ p { margin: 0 0 var(--sp-4); }
   .footer { padding: 40px 0 28px; }
   .footer__grid { grid-template-columns: 1fr; gap: 24px; }
   .footer__grid > :first-child { grid-column: auto; }
-  .buybar { display: flex; transform: translateY(0); }
+  .buybar { display: flex; }
   body.has-buybar { padding-bottom: 76px; }
   .section { padding: 44px 0; }
   .section--tight { padding: 36px 0; }
@@ -531,7 +531,20 @@ p { margin: 0 0 var(--sp-4); }
 .kitpick label { display: flex; flex-direction: column; gap: 3px; font-size: .72rem; color: var(--color-muted); }
 .kitpick select { min-height: 38px; border: 1px solid #e6d7cb; border-radius: var(--radius-sm); background: #fff; font: inherit; font-size: .84rem; color: var(--color-text, #2b1712); padding: 0 8px; }
 @media (max-width: 1080px) { .kits { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 560px) { .kits { grid-template-columns: 1fr; } }
+/* Celular: os kits viram uma fileira deslizante (o próximo cartão aparece pela metade),
+   em vez de 7 cartões empilhados que alongavam demais a página. */
+@media (max-width: 560px) {
+  .kits {
+    display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+    margin-left: -14px; margin-right: -14px; padding: 4px 14px 14px; scroll-padding-left: 14px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+  }
+  .kits::-webkit-scrollbar { display: none; }
+  .kits { align-items: flex-start; }
+  .kits > .kitcard { flex: 0 0 78%; scroll-snap-align: start; }
+  .kits .kitcard__media img { aspect-ratio: 4 / 3; object-fit: contain; }
+  .kits > .kitcard[data-reveal] { opacity: 1; transform: none; }
+}
 
 
 /* Takes de vídeo curtos (sensações e "Veja de perto") */
