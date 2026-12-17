@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { MobileSummary, OrderSummary, type ValidatedRecoveryDisplay } from "@/components/checkout/OrderSummary";
 import { CheckoutFooter, CheckoutHeader, Field, PixIcon, StepCard, type StepState } from "@/components/checkout/parts";
 import { PaidScreen, ThreeDSScreen, type PaidContent, type ThreeDS } from "@/components/checkout/CardScreens";
-import { PixScreen } from "@/components/checkout/PixScreen";
 import { threeDsParams } from "@/lib/vizzionpay";
 import { trackFunil } from "@/lib/vercel-analytics";
 import { identifyTikTokBrowser, tikTokClickId, trackCardPaid, trackPixGenerated, trackTikTokBrowser } from "@/lib/tiktok-tracking";
@@ -101,6 +100,11 @@ function CheckoutPage() {
   useEffect(() => {
     if (cart) saveCart(cart);
   }, [cart]);
+
+  // Pix já gerado e ainda em aberto: o cliente fica na URL /pix-gerado.
+  useEffect(() => {
+    if (cart?.pix && cart.items.length === 0 && !done && !threeDS) window.location.replace("/pix-gerado");
+  }, [cart, done, threeDS]);
 
   // Server-side validation of recovery promo token whenever cart items or token change.
   const recoveryTokenKey = cart?.recovery?.token ?? "";
@@ -328,15 +332,12 @@ function CheckoutPage() {
   }
 
   if (cart && cart.pix && cart.items.length === 0) {
+    // Pix em aberto: a tela do QR mora em /pix-gerado (o efeito acima redireciona).
     return (
       <Shell>
-        <PixScreen
-          pix={cart.pix}
-          onDone={() => {
-            saveCart({ ...cart, pix: null });
-            window.location.href = "/";
-          }}
-        />
+        <div className="flex justify-center py-16">
+          <Loader2 className="size-8 animate-spin text-primary" aria-hidden="true" />
+        </div>
       </Shell>
     );
   }
@@ -576,8 +577,11 @@ function CheckoutPage() {
       trackPixGenerated(data, { currency: "BRL", value: data.amount, contents: pixContents });
       markPurchaseCompletedLocally(data.code);
       setValidatedRecovery(null);
-      setCart({ items: [], coupon: null, cep: "", pix: { ...data, email: form.email.trim(), contents: pixContents, createdAt: Date.now() }, recovery: null });
-      window.scrollTo({ top: 0 });
+      const pixCart: CartState = { items: [], coupon: null, cep: "", pix: { ...data, email: form.email.trim(), contents: pixContents, createdAt: Date.now() }, recovery: null };
+      saveCart(pixCart);
+      // O efeito "Pix em aberto" leva o cliente para /pix-gerado (navegação completa, para os
+      // pixels registrarem a URL nova).
+      setCart(pixCart);
     } catch (err) {
       setPayError(err instanceof Error ? err.message : "Não foi possível concluir o pagamento agora. Tente novamente.");
     } finally {

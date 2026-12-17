@@ -21,6 +21,7 @@ import { Route as GarantiaRouteImport } from './routes/garantia'
 import { Route as NovidasRouteImport } from './routes/novidas'
 import { Route as ObrigadoRouteImport } from './routes/obrigado'
 import { Route as PerguntasFrequentesRouteImport } from './routes/perguntas-frequentes'
+import { Route as PixGeradoRouteImport } from './routes/pix-gerado'
 import { Route as PoliticaDePrivacidadeRouteImport } from './routes/politica-de-privacidade'
 import { Route as PoliticasDePrivacidadeRouteImport } from './routes/politicas-de-privacidade'
 import { Route as ProdutosRouteImport } from './routes/produtos'
@@ -102,6 +103,11 @@ const ObrigadoRoute = ObrigadoRouteImport.update({
 const PerguntasFrequentesRoute = PerguntasFrequentesRouteImport.update({
   id: '/perguntas-frequentes',
   path: '/perguntas-frequentes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PixGeradoRoute = PixGeradoRouteImport.update({
+  id: '/pix-gerado',
+  path: '/pix-gerado',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PoliticaDePrivacidadeRoute = PoliticaDePrivacidadeRouteImport.update({
@@ -231,6 +237,7 @@ export interface FileRoutesByFullPath {
   '/novidas': typeof NovidasRoute
   '/obrigado': typeof ObrigadoRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
+  '/pix-gerado': typeof PixGeradoRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
   '/produtos': typeof ProdutosRoute
@@ -267,6 +274,7 @@ export interface FileRoutesByTo {
   '/novidas': typeof NovidasRoute
   '/obrigado': typeof ObrigadoRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
+  '/pix-gerado': typeof PixGeradoRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
   '/produtos': typeof ProdutosRoute
@@ -304,6 +312,7 @@ export interface FileRoutesById {
   '/novidas': typeof NovidasRoute
   '/obrigado': typeof ObrigadoRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
+  '/pix-gerado': typeof PixGeradoRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
   '/produtos': typeof ProdutosRoute
@@ -342,6 +351,7 @@ export interface FileRouteTypes {
     | '/novidas'
     | '/obrigado'
     | '/perguntas-frequentes'
+    | '/pix-gerado'
     | '/politica-de-privacidade'
     | '/politicas-de-privacidade'
     | '/produtos'
@@ -378,6 +388,7 @@ export interface FileRouteTypes {
     | '/novidas'
     | '/obrigado'
     | '/perguntas-frequentes'
+    | '/pix-gerado'
     | '/politica-de-privacidade'
     | '/politicas-de-privacidade'
     | '/produtos'
@@ -414,6 +425,7 @@ export interface FileRouteTypes {
     | '/novidas'
     | '/obrigado'
     | '/perguntas-frequentes'
+    | '/pix-gerado'
     | '/politica-de-privacidade'
     | '/politicas-de-privacidade'
     | '/produtos'
@@ -451,6 +463,7 @@ export interface RootRouteChildren {
   NovidasRoute: typeof NovidasRoute
   ObrigadoRoute: typeof ObrigadoRoute
   PerguntasFrequentesRoute: typeof PerguntasFrequentesRoute
+  PixGeradoRoute: typeof PixGeradoRoute
   PoliticaDePrivacidadeRoute: typeof PoliticaDePrivacidadeRoute
   PoliticasDePrivacidadeRoute: typeof PoliticasDePrivacidadeRoute
   ProdutosRoute: typeof ProdutosRoute
@@ -559,6 +572,13 @@ declare module '@tanstack/react-router' {
       path: '/perguntas-frequentes'
       fullPath: '/perguntas-frequentes'
       preLoaderRoute: typeof PerguntasFrequentesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pix-gerado': {
+      id: '/pix-gerado'
+      path: '/pix-gerado'
+      fullPath: '/pix-gerado'
+      preLoaderRoute: typeof PixGeradoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/politica-de-privacidade': {
@@ -731,6 +751,7 @@ const rootRouteChildren: RootRouteChildren = {
   NovidasRoute: NovidasRoute,
   ObrigadoRoute: ObrigadoRoute,
   PerguntasFrequentesRoute: PerguntasFrequentesRoute,
+  PixGeradoRoute: PixGeradoRoute,
   PoliticaDePrivacidadeRoute: PoliticaDePrivacidadeRoute,
   PoliticasDePrivacidadeRoute: PoliticasDePrivacidadeRoute,
   ProdutosRoute: ProdutosRoute,
