@@ -1,9 +1,12 @@
 // Injects the isolated commercial modules (kits, combos, progressive offers,
 // recommendations, and cart add-on offers) without modifying any original HTML page.
-// Os pop-ups de saída (recovery-engine) foram desligados: não são mais carregados nas páginas.
+// O motor antigo de 8 ciclos (recovery-engine) segue desligado; o funil de saída atual é
+// /croca/exit/exit-offer.js (oferta 1 -> downsell -> carrinho com cupom -> checkout).
+
+export const EXIT_OFFER_SRC = "/croca/exit/exit-offer.js";
 
 const COMMERCIAL_TAGS =
-  '<link rel="stylesheet" href="/croca/commercial/commercial.css"><script type="module" src="/croca/commercial/index.js"></script>';
+  `<link rel="stylesheet" href="/croca/commercial/commercial.css"><script type="module" src="/croca/commercial/index.js"></script><script defer src="${EXIT_OFFER_SRC}"></script>`;
 
 export function injectCommercialModules(html: string): string {
   if (html.includes("/croca/commercial/index.js")) return html;

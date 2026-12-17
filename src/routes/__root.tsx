@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { X_PIXEL_SCRIPT } from "../lib/x-pixel";
+import { EXIT_OFFER_SRC } from "../lib/commercial-modules";
 import { TIKTOK_PIXEL_SCRIPT } from "../lib/tiktok-pixel";
 import { GA_INLINE_SCRIPT, GA_SCRIPT_SRC } from "../lib/google-tag";
 import { VERCEL_ANALYTICS_INLINE, VERCEL_ANALYTICS_SRC } from "../lib/vercel-analytics";
@@ -121,6 +122,8 @@ function RootShell({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: TIKTOK_PIXEL_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: VERCEL_ANALYTICS_INLINE }} />
         <script defer src={VERCEL_ANALYTICS_SRC} />
+        {/* Funil de saída: oferta 1 (10%) -> downsell (15%) -> carrinho com cupom -> checkout. */}
+        <script defer src={EXIT_OFFER_SRC} />
         {/* Painel de atribuição TikTok × X (rastreamento-x-tiktok). Só coleta; não altera a loja. */}
         <script
           async
