@@ -7,6 +7,8 @@ import { CheckoutFooter, CheckoutHeader, Field, PixIcon, StepCard, type StepStat
 import { PaidScreen, ThreeDSScreen, type PaidContent, type ThreeDS } from "@/components/checkout/CardScreens";
 import { threeDsParams } from "@/lib/vizzionpay";
 import { trackFunil } from "@/lib/vercel-analytics";
+// @ts-expect-error plain browser module without type declarations
+import { X_EVENTS } from "../../public/x/x-core.js";
 import { identifyTikTokBrowser, tikTokClickId, trackCardPaid, trackPixGenerated, trackTikTokBrowser } from "@/lib/tiktok-tracking";
 import { Button } from "@/components/ui/button";
 import { BUMP, DISPATCH_ORIGIN, MAX_INSTALLMENTS, SHIPPING_METHODS, findShippingMethod, formatBRL, getRecoveryVisitorId, isValidCep, loadCart, markPurchaseCompletedLocally, readTracking, saveCart, setQtyLimited, consolidatePacks, exceedsOrderLimit, summarize, thumb, type CartState, type PaymentMethod, type ShippingMethodId } from "@/lib/cart";
@@ -221,6 +223,35 @@ function CheckoutPage() {
       }),
     }).catch(() => { /* tracking must never interrupt checkout */ });
   }, [cart, shippingMethod]);
+
+  // X "Adição de informações de pagamento": uma vez por visita ao checkout, só quando o cliente
+  // realmente preencheu o pagamento (cartão completo e válido, ou clique para gerar o Pix).
+  const xPaymentInfoFired = useRef(false);
+  const fireXPaymentInfo = useCallback(
+    (via: "card" | "pix") => {
+      const eventId = (X_EVENTS as { addPaymentInfo?: string }).addPaymentInfo || "";
+      if (xPaymentInfoFired.current || !eventId || eventId.startsWith("__") || !cart) return;
+      const twq = (window as unknown as { twq?: (...a: unknown[]) => void }).twq;
+      if (typeof twq !== "function") return;
+      xPaymentInfoFired.current = true;
+      const s = summarize(cart.items, { coupon: via === "pix" ? cart.coupon : null, cep: cart.cep, method: via, shippingMethod });
+      try {
+        twq("event", eventId, {
+          ...(s.total > 0 ? { value: s.total, currency: "BRL" } : {}),
+          contents: s.lines.map((l) => ({ content_type: "product", content_id: l.id, num_items: l.qty })),
+          conversion_id: `pi-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+        });
+      } catch {
+        /* tracking must never interrupt checkout */
+      }
+    },
+    [cart, shippingMethod],
+  );
+  useEffect(() => {
+    if (method !== "card" || xPaymentInfoFired.current) return;
+    if (!card.number || !card.holder || !card.expiry || !card.cvv) return;
+    if (Object.keys(validateCard(card)).length === 0) fireXPaymentInfo("card");
+  }, [method, card, fireXPaymentInfo]);
 
   const xFired = useRef(false);
   useEffect(() => {
@@ -502,6 +533,7 @@ function CheckoutPage() {
         return;
       }
     }
+    if (method === "pix") fireXPaymentInfo("pix");
     setSubmitting(true);
     setPayError("");
     try {

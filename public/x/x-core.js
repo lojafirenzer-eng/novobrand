@@ -6,6 +6,9 @@ export const X_EVENTS = {
   siteVisit: "", // "Site visits": every page view
   landingPageView: "", // "Landing page views": first page of each visit
   purchase: "tw-rmwk8-rnm7h", // "compra croca" (tipo Purchase) do pixel rmwk8 (navegador + Conversion API no servidor, mesmo conversion_id)
+  // "Adição de informações de pagamento" (personalizado, pixel rmwk8): dispara quando o cliente termina de
+  // preencher o pagamento — cartão com número, nome, validade e CVV válidos, ou clique para gerar o Pix.
+  addPaymentInfo: "tw-rmwk8-ro1dn",
 };
 // Version of the checkout notice the customer agreed to before email/phone are shared for matching.
 export const X_MATCH_NOTICE = "checkout-x-match-v1";
