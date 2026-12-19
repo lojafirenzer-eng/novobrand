@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { handleChatConversao, melhoresCorrespondencias, pontuar, quebrar, responderPelaBase, SCORE_MINIMO, tokens } from "@/lib/agente/chat";
+import { handleChatConversao, melhoresCorrespondencias, pontuar, quebrar, resolverAcoes, responderPelaBase, SCORE_MINIMO, tokens } from "@/lib/agente/chat";
 import { handleAgenteAdmin } from "@/lib/agente/admin-router";
-import { KB_LOCAL, limparCacheKb } from "@/lib/agente/store";
+import { agruparSessoes, KB_LOCAL, limparCacheKb, type ConversaRow } from "@/lib/agente/store";
 
 const chamar = (body: unknown) =>
   handleChatConversao(
@@ -13,9 +13,19 @@ const chamar = (body: unknown) =>
   );
 
 describe("base local da Camila", () => {
-  it("tem mais de 100 conversas e nenhuma promete o que a loja não tem", () => {
-    expect(KB_LOCAL.length).toBeGreaterThanOrEqual(102);
-    for (const c of KB_LOCAL) expect(c.resposta_camila).not.toMatch(/meio amargo|acima de R\$ ?97|saindo direto hoje/i);
+  it("tem mais de 600 conversas e nenhuma promete o que a loja não tem", () => {
+    expect(KB_LOCAL.length).toBeGreaterThanOrEqual(600);
+    for (const c of KB_LOCAL) {
+      expect(c.resposta_camila).not.toMatch(/meio amargo|acima de R\$ ?97|97,00|107,67|saindo direto hoje|Mega Kit|Coleção Completa|1,25 kg/i);
+    }
+  });
+
+  it("toda ação da base vira botão válido (kit que existe no carrinho)", () => {
+    for (const c of KB_LOCAL) {
+      if (!c.acao_sugerida) continue;
+      const partes = c.acao_sugerida.split("|").length;
+      expect(resolverAcoes(c.acao_sugerida), `${c.pergunta_cliente} -> ${c.acao_sugerida}`).toHaveLength(partes);
+    }
   });
 });
 
@@ -54,6 +64,17 @@ describe("motor interno de correspondência", () => {
     expect(r.respostas[0]).toMatch(/^Oi!/);
   });
 
+  it("monta o pedido: pedido de sabor traz botão de carrinho com preço real", () => {
+    const r = responderPelaBase("adiciona Rubi no meu pedido", KB_LOCAL);
+    const acoes = resolverAcoes(r.acao);
+    expect(acoes[0]).toMatchObject({ tipo: "carrinho", id: "croca-rubi", preco: 35.89 });
+    const t = responderPelaBase("quero montar um presente para amigo secreto", KB_LOCAL);
+    expect(resolverAcoes(t.acao)[0]).toMatchObject({ tipo: "carrinho", id: "kit-presente", preco: 96.9 });
+    const e = responderPelaBase("me ajuda a preencher o endereço?", KB_LOCAL);
+    expect(resolverAcoes(e.acao).map((a) => a.tipo)).toContain("endereco");
+    expect(resolverAcoes("carrinho:kit-que-nao-existe")).toEqual([]);
+  });
+
   it("quebra respostas longas em até 2 balões", () => {
     expect(quebrar("Curta.")).toEqual(["Curta."]);
     expect(quebrar("Primeira. || Segunda.")).toEqual(["Primeira.", "Segunda."]);
@@ -76,7 +97,7 @@ describe("POST /api/chat-conversao com Supabase", () => {
         if (url.includes("/agente_kb?select=*&ativo=eq.true")) {
           return new Response(
             JSON.stringify([
-              { id: "11111111-1111-4111-8111-111111111111", categoria: "frete_rastreamento", desejo_primitivo: "Livre do medo e da dor", pergunta_cliente: "Qual o valor do frete?", resposta_camila: "Correios Grátis em qualquer pedido!", ativo: true, usos: 3 },
+              { id: "11111111-1111-4111-8111-111111111111", categoria: "frete_rastreamento", desejo_primitivo: "Livre do medo e da dor", pergunta_cliente: "Qual o valor do frete?", resposta_camila: "Correios Grátis em qualquer pedido!", acao_sugerida: "carrinho:kit-trio-favoritos|checkout", ativo: true, usos: 3, origem: "aprovada_admin" },
             ]),
             { status: 200 },
           );
@@ -95,11 +116,15 @@ describe("POST /api/chat-conversao com Supabase", () => {
     const res = await chamar({ mensagem: "qual o valor do frete?", paginaAtual: "/produto/ao-leite", gatilhoAtivo: "inatividade", sessionId: "sessao_teste_1" });
     const data = await res.json();
     expect(data.respostas).toEqual(["Correios Grátis em qualquer pedido!"]);
+    expect(data.acoes).toEqual([
+      { tipo: "carrinho", id: "kit-trio-favoritos", rotulo: "Adicionar Trio Favoritos (R$ 96,90)", preco: 96.9 },
+      { tipo: "checkout", rotulo: "Ir para o pagamento" },
+    ]);
     expect(data.score).toBeGreaterThanOrEqual(SCORE_MINIMO);
     const uso = chamadas.find((c) => c.url.endsWith("/rpc/agente_kb_incrementar_uso"));
     expect(uso?.body).toEqual({ kb: "11111111-1111-4111-8111-111111111111" });
     const salva = chamadas.find((c) => c.url.endsWith("/chat_conversas") && c.method === "POST");
-    expect(salva?.body).toMatchObject({ session_id: "sessao_teste_1", pagina_atual: "/produto/ao-leite", gatilho_ativo: "inatividade", kb_id_usado: "11111111-1111-4111-8111-111111111111" });
+    expect(salva?.body).toMatchObject({ session_id: "sessao_teste_1", pagina_atual: "/produto/ao-leite", gatilho_ativo: "inatividade", kb_id_usado: "11111111-1111-4111-8111-111111111111", acao_exibida: "carrinho:kit-trio-favoritos|checkout" });
   });
 
   it("pergunta fora do padrão é salva com nota baixa e sem frase usada", async () => {
@@ -124,6 +149,18 @@ describe("POST /api/chat-conversao com Supabase", () => {
 });
 
 describe("admin da Camila", () => {
+  it("agrupa as conversas por sessão com status, gatilho e menor nota", () => {
+    const agora = Date.parse("2026-12-19T20:00:00Z");
+    const linha = (id: string, sessao: string, min: number, score: number, extra: Partial<ConversaRow> = {}): ConversaRow => ({
+      id, session_id: sessao, pagina_atual: "/", gatilho_ativo: null, mensagem_cliente: `msg ${id}`, resposta_camila: "ok", acao_exibida: null,
+      kb_id_usado: null, score_confianca: score, virou_conversa_ativa: true, revisado: false, entrou_na_kb: false,
+      created_at: new Date(agora - min * 60_000).toISOString(), ...extra,
+    });
+    const s = agruparSessoes([linha("a", "s1", 2, 90, { gatilho_ativo: "inatividade" }), linha("b", "s1", 1, 20), linha("c", "s2", 30, 80, { revisado: true, entrou_na_kb: true })], agora);
+    expect(s[0]).toMatchObject({ session_id: "s1", ativa: true, mensagens: 2, menor_score: 20, gatilho: "inatividade", ultima_mensagem: "msg b" });
+    expect(s[1]).toMatchObject({ session_id: "s2", ativa: false, revisada: true, na_base: true });
+  });
+
   it("exige o login do painel", async () => {
     const res = await handleAgenteAdmin(new Request("https://www.croca.shop/api/admin/agente/resumo"));
     expect(res?.status).toBe(401);

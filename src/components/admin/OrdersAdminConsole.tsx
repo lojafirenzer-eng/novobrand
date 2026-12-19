@@ -937,7 +937,7 @@ export function OrdersAdminConsole() {
               href="/admin/chat"
               className="inline-flex min-h-[38px] items-center whitespace-nowrap rounded-lg border border-[#E3D5CC] bg-white px-3 py-1.5 text-xs font-bold text-[#3A1D18] transition-colors hover:bg-[#FFF8F1]"
             >
-              Chat / IA
+              Conversas & IA
             </a>
             <a
               href="/admin/recuperacao"

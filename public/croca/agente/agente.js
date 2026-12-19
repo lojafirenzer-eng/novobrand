@@ -99,6 +99,14 @@
     ".cag-send{border:0;border-radius:999px;background:#C21A35;color:#fff;font-weight:700;font-size:14px;padding:0 16px;cursor:pointer}" +
     ".cag-send:disabled{opacity:.5;cursor:default}" +
     ".cag-note{font-size:11px;color:#a08478;text-align:center;padding:0 10px 8px;background:#fff}" +
+    ".cag-acts{align-self:flex-start;display:flex;flex-direction:column;gap:6px;max-width:90%}" +
+    ".cag-act{border:1.5px solid #C21A35;background:#fff;color:#C21A35;border-radius:12px;padding:8px 12px;font:inherit;font-size:13.5px;font-weight:700;text-align:left;cursor:pointer;line-height:1.3}" +
+    ".cag-act:hover{background:#fff1f2}.cag-act.pri{background:#C21A35;color:#fff}.cag-act:disabled{opacity:.55;cursor:default}" +
+    ".cag-addr{align-self:stretch;background:#fff;border:1px solid #f0e2d8;border-radius:14px;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}" +
+    ".cag-addr label{display:block;font-size:12px;font-weight:700;color:#5e4037;margin-bottom:3px}" +
+    ".cag-addr input{width:100%;border:1px solid #e6d3c8;border-radius:10px;padding:8px 10px;font:inherit;font-size:15px;color:#2A1512;background:#fffdfb}" +
+    ".cag-addr input:focus{outline:none;border-color:#C21A35}.cag-addr .full{grid-column:1/-1}" +
+    ".cag-addr small{grid-column:1/-1;font-size:11.5px;color:#8a6a5e}.cag-addr .err{color:#b4232f}" +
     "@keyframes cagu{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}" +
     "@media (max-width:640px){.cag{right:12px}.cag-btn{width:52px;height:52px}.cag-peek{bottom:62px;font-size:14px;padding:10px 28px 10px 12px}.cag-win{bottom:62px;height:min(500px,calc(100vh - 100px))}}" +
     "@media (prefers-reduced-motion:reduce){.cag *{animation:none!important}}";
@@ -202,6 +210,16 @@
   async function send() {
     var text = (input && input.value || "").trim();
     if (!text || busy) return;
+    var soCep = text.match(/^\D{0,40}(\d{5})-?(\d{3})\D{0,10}$/);
+    if (soCep && (/cep/i.test(text) || text.replace(/\D/g, "").length === 8)) {
+      input.value = "";
+      state.engaged = true;
+      addBubble(text.replace(/\d{5}-?\d{3}/, "•••••-•••"), "cliente");
+      state.msgs.push({ autor: "cliente", texto: "(CEP informado)" }); save();
+      await camilaDiz("Anotei seu CEP! Confere o endereço aqui e completa o número:");
+      formEndereco(soCep[1] + soCep[2]);
+      return;
+    }
     busy = true; sendBtn.disabled = true; input.value = "";
     state.engaged = true;
     var historico = state.msgs.slice(-8);
@@ -228,7 +246,145 @@
       if (i < respostas.length - 1) { await wait(TEMPOS.entreBaloes * 1000); typing = showTyping(); }
     }
     if (typing.parentNode) typing.remove();
+    if (data && Array.isArray(data.acoes) && data.acoes.length) renderAcoes(data.acoes);
     busy = false; if (sendBtn) sendBtn.disabled = false; if (input && !isMobile()) input.focus();
+  }
+
+  // ---------- Montagem do pedido ----------
+  async function camilaDiz(texto, acoes) {
+    var t = showTyping();
+    await wait(Math.min(2600, Math.max(1200, texto.length * 30)));
+    if (t.parentNode) t.remove();
+    addBubble(texto, "camila");
+    state.msgs.push({ autor: "camila", texto: texto }); save();
+    if (acoes && acoes.length) renderAcoes(acoes);
+  }
+
+  function adicionarAoCarrinho(id) {
+    try {
+      if (window.__crocaCart && typeof window.__crocaCart.add === "function") return window.__crocaCart.add(id, 1, false) !== false;
+      var c = JSON.parse(localStorage.getItem("ps-cart-v1") || "{}");
+      var items = Array.isArray(c.items) ? c.items : [];
+      var it = items.filter(function (x) { return x.id === id; })[0];
+      if (it) it.qty = (Number(it.qty) || 0) + 1; else items.push({ id: id, qty: 1 });
+      c.items = items;
+      localStorage.setItem("ps-cart-v1", JSON.stringify(c));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function renderAcoes(acoes) {
+    if (!msgsEl) return;
+    var box = el("div", "cag-acts");
+    acoes.slice(0, 4).forEach(function (a, i) {
+      var b = el("button", "cag-act" + (i === 0 ? " pri" : ""));
+      b.type = "button";
+      b.textContent = a.rotulo;
+      b.addEventListener("click", function () { executarAcao(a, box); });
+      box.appendChild(b);
+    });
+    msgsEl.appendChild(box);
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+
+  function executarAcao(a, box) {
+    if (box) box.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+    state.engaged = true; save();
+    if (a.tipo === "carrinho") {
+      var nome = String(a.rotulo || "").replace(/^Adicionar\s+/, "").replace(/\s*\(R\$[^)]*\)\s*$/, "");
+      if (adicionarAoCarrinho(a.id)) {
+        log("carrinho:" + a.id);
+        camilaDiz("Pronto! Coloquei " + nome + " no seu carrinho 🛒 Quer que eu te ajude com o endereço agora ou prefere ir direto pro pagamento?", [
+          { tipo: "endereco", rotulo: "Preencher endereço aqui" },
+          { tipo: "checkout", rotulo: "Ir para o pagamento" },
+          { tipo: "abrir_carrinho", rotulo: "Ver meu carrinho" },
+        ]);
+      } else {
+        camilaDiz("Não consegui colocar esse item agora 😕 Tenta pelo botão Comprar da página, ou me fala outro sabor.");
+      }
+      return;
+    }
+    if (a.tipo === "endereco") { formEndereco(); return; }
+    if (a.tipo === "abrir_carrinho") {
+      if (window.__crocaCart && typeof window.__crocaCart.open === "function") { closeChat(false); window.__crocaCart.open(); }
+      else location.href = "/checkout";
+      return;
+    }
+    if (a.tipo === "checkout") { closeChat(false); location.href = "/checkout"; }
+  }
+
+  var FORM_KEY = "ps-checkout-form-v1";
+  function formSalvo() { try { return JSON.parse(sessionStorage.getItem(FORM_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  var maskCep = function (v) { var d = String(v || "").replace(/\D/g, "").slice(0, 8); return d.length > 5 ? d.slice(0, 5) + "-" + d.slice(5) : d; };
+
+  // Endereço preenchido aqui fica só neste navegador (o mesmo lugar que o checkout usa) e não vai para o histórico do chat.
+  function formEndereco(cepInicial) {
+    if (!msgsEl) return;
+    var f = formSalvo();
+    var box = el("form", "cag-addr");
+    box.setAttribute("novalidate", "");
+    box.innerHTML =
+      '<div><label for="cag-cep">CEP</label><input id="cag-cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"></div>' +
+      '<div><label for="cag-num">Número</label><input id="cag-num" autocomplete="address-line2" placeholder="123"></div>' +
+      '<div class="full"><label for="cag-rua">Rua / Avenida</label><input id="cag-rua" autocomplete="address-line1"></div>' +
+      '<div><label for="cag-bairro">Bairro</label><input id="cag-bairro"></div>' +
+      '<div><label for="cag-comp">Complemento</label><input id="cag-comp" placeholder="Opcional"></div>' +
+      '<div><label for="cag-cidade">Cidade</label><input id="cag-cidade" autocomplete="address-level2"></div>' +
+      '<div><label for="cag-uf">UF</label><input id="cag-uf" maxlength="2" autocomplete="address-level1"></div>' +
+      '<small class="cag-msg">Digite o CEP que eu completo a rua pra você.</small>' +
+      '<button type="submit" class="cag-act pri full">Salvar endereço</button>';
+    msgsEl.appendChild(box);
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+    var $ = function (id) { return box.querySelector("#" + id); };
+    $("cag-cep").value = maskCep(cepInicial || f.zipcode || "");
+    $("cag-num").value = f.number || ""; $("cag-rua").value = f.street || ""; $("cag-bairro").value = f.district || "";
+    $("cag-comp").value = f.complement || ""; $("cag-cidade").value = f.city || ""; $("cag-uf").value = f.state || "";
+    var msg = box.querySelector(".cag-msg");
+    var ultimo = "";
+    async function buscar() {
+      var d = $("cag-cep").value.replace(/\D/g, "");
+      if (d.length !== 8 || d === ultimo) return;
+      ultimo = d;
+      msg.className = "cag-msg"; msg.textContent = "Buscando seu CEP…";
+      try {
+        var r = await fetch("https://viacep.com.br/ws/" + d + "/json/").then(function (x) { return x.json(); });
+        if (!r || r.erro) { msg.className = "cag-msg err"; msg.textContent = "Não achei esse CEP. Confere os números ou preenche a rua à mão."; return; }
+        if (r.logradouro) $("cag-rua").value = r.logradouro;
+        if (r.bairro) $("cag-bairro").value = r.bairro;
+        $("cag-cidade").value = r.localidade || ""; $("cag-uf").value = r.uf || "";
+        msg.className = "cag-msg"; msg.textContent = "Achei! Agora só falta o número.";
+        (r.logradouro ? $("cag-num") : $("cag-rua")).focus();
+      } catch (e) { msg.className = "cag-msg"; msg.textContent = "Não consegui buscar agora, mas pode preencher à mão."; }
+    }
+    $("cag-cep").addEventListener("input", function () { this.value = maskCep(this.value); buscar(); });
+    if ($("cag-cep").value.length === 9) buscar(); else setTimeout(function () { $("cag-cep").focus(); }, 30);
+    box.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var dados = { zipcode: maskCep($("cag-cep").value), street: $("cag-rua").value.trim(), number: $("cag-num").value.trim(), complement: $("cag-comp").value.trim(), district: $("cag-bairro").value.trim(), city: $("cag-cidade").value.trim(), state: $("cag-uf").value.trim().toUpperCase().slice(0, 2) };
+      var falta = [];
+      if (dados.zipcode.length !== 9) falta.push("CEP");
+      if (!dados.street) falta.push("rua");
+      if (!dados.number) falta.push("número");
+      if (!dados.city || !dados.state) falta.push("cidade/UF");
+      if (falta.length) { msg.className = "cag-msg err"; msg.textContent = "Falta: " + falta.join(", ") + "."; return; }
+      try {
+        sessionStorage.setItem(FORM_KEY, JSON.stringify(Object.assign(formSalvo(), dados)));
+        var c = JSON.parse(localStorage.getItem("ps-cart-v1") || "{}");
+        c.cep = dados.zipcode.replace(/\D/g, "");
+        localStorage.setItem("ps-cart-v1", JSON.stringify(c));
+      } catch (err) {}
+      box.querySelectorAll("input,button").forEach(function (x) { x.disabled = true; });
+      log("endereco_salvo");
+      var temItens = cart().count > 0;
+      camilaDiz(
+        temItens
+          ? "Endereço salvo ✅ No pagamento já vai estar tudo preenchido, só falta seu nome, e-mail, CPF e celular. Aí é escolher Pix ou cartão."
+          : "Endereço salvo ✅ Agora me diz o que você quer levar que eu monto o carrinho, ou escolhe um kit:",
+        temItens
+          ? [{ tipo: "checkout", rotulo: "Ir para o pagamento" }]
+          : [{ tipo: "carrinho", id: "kit-trio-favoritos", rotulo: "Adicionar Trio Favoritos (R$ 96,90)" }, { tipo: "carrinho", id: "kit-presente", rotulo: "Adicionar Kit Presente (R$ 96,90)" }]
+      );
+    });
   }
 
   // ---------- Gatilhos ----------

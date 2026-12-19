@@ -1,31 +1,74 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
-// Aba "Chat / IA" do /admin: conversas reais da Camila, revisão e base de conhecimento viva.
+// Aba "Conversas & IA" do /admin: sessões reais da Camila, revisão, base de conhecimento viva e insights.
 // Usa o mesmo login do painel (ADMIN_PASSWORD). O token fica só na memória da página.
 
-type Conversa = {
+type Mensagem = {
   id: string;
   session_id: string;
   pagina_atual: string | null;
   gatilho_ativo: string | null;
   mensagem_cliente: string;
   resposta_camila: string;
+  acao_exibida: string | null;
   kb_id_usado: string | null;
   score_confianca: number;
   revisado: boolean;
+  entrou_na_kb: boolean;
   created_at: string;
 };
-type Kb = { id: string; categoria: string; desejo_primitivo: string; pergunta_cliente: string; resposta_camila: string; ativo: boolean; usos: number };
-type Resumo = { totalConversas: number; baixaConfianca: number; revisadas: number; kbAtivas: number; kbTotal: number };
-type Edicao = { id?: string; conversa_id?: string; categoria: string; desejo_primitivo: string; pergunta_cliente: string; resposta_camila: string; ativo: boolean };
+type Sessao = {
+  session_id: string;
+  ativa: boolean;
+  ultima: string;
+  primeira: string;
+  pagina: string | null;
+  gatilho: string | null;
+  mensagens: number;
+  menor_score: number;
+  revisada: boolean;
+  na_base: boolean;
+  ultima_mensagem: string;
+};
+type Kb = {
+  id: string;
+  categoria: string;
+  desejo_primitivo: string;
+  pergunta_cliente: string;
+  resposta_camila: string;
+  acao_sugerida: string | null;
+  ativo: boolean;
+  usos: number;
+  origem: "seed_1000" | "aprovada_admin";
+};
+type Resumo = { totalSessoes: number; sessoesAtivas: number; totalMensagens: number; baixaConfianca: number; kbAtivas: number; kbAprovadas: number; kbTotal: number };
+type Insights = { perguntas: { texto: string; n: number }[]; categorias: { categoria: string; n: number }[]; gatilhos: { gatilho: string; sessoes: number }[] };
+type Edicao = {
+  id?: string;
+  conversa_id?: string;
+  categoria: string;
+  desejo_primitivo: string;
+  pergunta_cliente: string;
+  resposta_camila: string;
+  acao_sugerida: string;
+  ativo: boolean;
+};
+type FiltroSessao = "todas" | "ativas" | "baixa" | "fora_base" | "revisadas";
 
 const CATEGORIAS: [string, string][] = [
-  ["sabor_primeira_compra", "Escolha de sabor e primeira compra"],
+  ["diagnostico_montagem_ao_vivo", "Montagem de pedido ao vivo"],
+  ["recomendacao_sabor", "Recomendação de sabor"],
+  ["presente_ocasioes", "Presente e ocasiões"],
+  ["quebra_objecoes", "Quebra de objeções"],
+  ["upsell_kits_maiores", "Kits maiores"],
+  ["zero_vegano_saude", "Zero, vegano e saúde"],
+  ["fechamento_ao_vivo", "Fechamento e endereço"],
+  ["sabor_primeira_compra", "Sabor e primeira compra"],
   ["presente_surpresa", "Presente e surpresa"],
-  ["confianca_seguranca", "Confiança, golpe e entrega"],
+  ["confianca_seguranca", "Confiança e segurança"],
   ["comparacao_diferencial", "Comparação com doce comum"],
   ["textura_liofilizacao", "Textura e liofilização"],
-  ["ingredientes_saude", "Ingredientes, qualidade e leveza"],
+  ["ingredientes_saude", "Ingredientes e leveza"],
   ["preco_objecoes", "Preço e cupom"],
   ["frete_rastreamento", "Frete, prazo e rastreio"],
   ["prova_social", "Prova social"],
@@ -33,7 +76,34 @@ const CATEGORIAS: [string, string][] = [
   ["geral", "Geral"],
 ];
 const DESEJOS = ["Atração", "Status", "Proteger quem ama", "Livre do medo e da dor", "Vida confortável", "Aprovação social", "Comida e bebida", "Vida e saúde"];
-const nomeCategoria = (c: string) => CATEGORIAS.find(([k]) => k === c)?.[1] ?? c;
+const ACOES_EXEMPLO = [
+  "carrinho:kit-trio-favoritos",
+  "carrinho:kit-presente",
+  "carrinho:kit-trio-zero",
+  "carrinho:kit-degustacao",
+  "carrinho:kit-dupla-classica",
+  "carrinho:kit-dupla-frutada",
+  "carrinho:croca-leite",
+  "carrinho:croca-rubi",
+  "carrinho:leve2:leite.70",
+  "carrinho:leve5:leite.branco.rubi.limao.70",
+  "endereco",
+  "checkout",
+  "abrir_carrinho",
+  "endereco|checkout",
+];
+const GATILHOS: Record<string, string> = {
+  saida_rapida: "Saída rápida",
+  inatividade: "Inatividade",
+  rolagem_profunda: "Rolagem profunda",
+  indecisao_sabores: "Indecisão entre sabores",
+  abandono_carrinho: "Carrinho parado",
+  saida_checkout: "Saída no checkout",
+  pix_pendente: "Pix pendente",
+  retorno_aba: "Voltou para a aba",
+};
+const nomeCategoria = (c: string) => (c === "sem_resposta_exata" ? "Sem resposta exata" : CATEGORIAS.find(([k]) => k === c)?.[1] ?? c);
+const nomeGatilho = (g: string | null) => (g ? GATILHOS[g] ?? g : "Cliente abriu o chat");
 const LIMITE = 45;
 
 const card = "rounded-2xl border border-[#F0E3DA] bg-white p-4 shadow-sm";
@@ -50,18 +120,28 @@ function quando(iso: string) {
   }
 }
 
+function Selo({ score }: { score: number }) {
+  const baixa = score < LIMITE;
+  return <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${baixa ? "bg-[#FDECEE] text-[#9E1B2A]" : "bg-[#E9F7EE] text-[#1C6B3A]"}`}>Confiança {Math.round(score)}</span>;
+}
+
 export function AgenteAdminConsole() {
   const [token, setToken] = useState<string | null>(null);
   const [senha, setSenha] = useState("");
   const [erroLogin, setErroLogin] = useState("");
   const [entrando, setEntrando] = useState(false);
 
-  const [aba, setAba] = useState<"conversas" | "base">("conversas");
+  const [aba, setAba] = useState<"conversas" | "base" | "insights">("conversas");
   const [resumo, setResumo] = useState<Resumo | null>(null);
-  const [filtro, setFiltro] = useState<"todas" | "baixa" | "revisadas">("baixa");
-  const [conversas, setConversas] = useState<Conversa[]>([]);
+  const [filtro, setFiltro] = useState<FiltroSessao>("todas");
+  const [sessoes, setSessoes] = useState<Sessao[]>([]);
+  const [sessaoAberta, setSessaoAberta] = useState<string | null>(null);
+  const [mensagens, setMensagens] = useState<Mensagem[]>([]);
   const [kb, setKb] = useState<Kb[]>([]);
   const [busca, setBusca] = useState("");
+  const [filtroCategoria, setFiltroCategoria] = useState("");
+  const [filtroOrigem, setFiltroOrigem] = useState("");
+  const [insights, setInsights] = useState<Insights | null>(null);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [edicao, setEdicao] = useState<Edicao | null>(null);
@@ -81,49 +161,83 @@ export function AgenteAdminConsole() {
     },
     [token],
   );
+  const erro = (e: unknown, padrao: string) => setAviso({ tipo: "erro", texto: e instanceof Error ? e.message : padrao });
 
   const carregarResumo = useCallback(async () => {
     try {
       setResumo(await api<Resumo>("/api/admin/agente/resumo"));
     } catch (e) {
-      setAviso({ tipo: "erro", texto: e instanceof Error ? e.message : "Erro ao carregar o resumo." });
+      erro(e, "Erro ao carregar o resumo.");
     }
   }, [api]);
 
-  const carregarConversas = useCallback(async () => {
+  const carregarSessoes = useCallback(async () => {
     setCarregando(true);
     try {
-      setConversas((await api<{ conversas: Conversa[] }>(`/api/admin/agente/conversas?filtro=${filtro}`)).conversas);
+      setSessoes((await api<{ sessoes: Sessao[] }>(`/api/admin/agente/sessoes?filtro=${filtro}`)).sessoes);
     } catch (e) {
-      setAviso({ tipo: "erro", texto: e instanceof Error ? e.message : "Erro ao carregar as conversas." });
+      erro(e, "Erro ao carregar as conversas.");
     } finally {
       setCarregando(false);
     }
   }, [api, filtro]);
 
+  const abrirSessao = useCallback(
+    async (id: string) => {
+      setSessaoAberta(id);
+      setMensagens([]);
+      try {
+        setMensagens((await api<{ mensagens: Mensagem[] }>(`/api/admin/agente/sessao?id=${encodeURIComponent(id)}`)).mensagens);
+      } catch (e) {
+        erro(e, "Erro ao abrir a conversa.");
+      }
+    },
+    [api],
+  );
+
   const carregarKb = useCallback(async () => {
     setCarregando(true);
     try {
-      setKb((await api<{ itens: Kb[] }>(`/api/admin/agente/kb?q=${encodeURIComponent(busca)}`)).itens);
+      const p = new URLSearchParams({ q: busca, categoria: filtroCategoria, origem: filtroOrigem });
+      setKb((await api<{ itens: Kb[] }>(`/api/admin/agente/kb?${p.toString()}`)).itens);
     } catch (e) {
-      setAviso({ tipo: "erro", texto: e instanceof Error ? e.message : "Erro ao carregar a base." });
+      erro(e, "Erro ao carregar a base.");
     } finally {
       setCarregando(false);
     }
-  }, [api, busca]);
+  }, [api, busca, filtroCategoria, filtroOrigem]);
+
+  const carregarInsights = useCallback(async () => {
+    try {
+      setInsights(await api<Insights>("/api/admin/agente/insights"));
+    } catch (e) {
+      erro(e, "Erro ao carregar os insights.");
+    }
+  }, [api]);
 
   useEffect(() => {
-    if (!token) return;
-    void carregarResumo();
+    if (token) void carregarResumo();
   }, [token, carregarResumo]);
   useEffect(() => {
-    if (token && aba === "conversas") void carregarConversas();
-  }, [token, aba, carregarConversas]);
+    if (token && aba === "conversas") void carregarSessoes();
+  }, [token, aba, carregarSessoes]);
   useEffect(() => {
     if (token && aba === "base") void carregarKb();
-    // a busca roda pelo botão/Enter, não a cada tecla
+    // a busca de texto roda pelo botão/Enter; categoria e origem recarregam na hora
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, aba]);
+  }, [token, aba, filtroCategoria, filtroOrigem]);
+  useEffect(() => {
+    if (token && aba === "insights") void carregarInsights();
+  }, [token, aba, carregarInsights]);
+  // Atualiza o resumo e as sessões a cada 30 s para mostrar quem está conversando agora.
+  useEffect(() => {
+    if (!token) return;
+    const t = setInterval(() => {
+      void carregarResumo();
+      if (aba === "conversas") void carregarSessoes();
+    }, 30_000);
+    return () => clearInterval(t);
+  }, [token, aba, carregarResumo, carregarSessoes]);
 
   async function entrar(e: FormEvent) {
     e.preventDefault();
@@ -153,7 +267,7 @@ export function AgenteAdminConsole() {
       void carregarResumo();
       if (aba === "base") void carregarKb();
     } catch (e) {
-      setAviso({ tipo: "erro", texto: e instanceof Error ? e.message : "Erro na carga inicial." });
+      erro(e, "Erro na carga inicial.");
     }
   }
 
@@ -163,13 +277,15 @@ export function AgenteAdminConsole() {
     setSalvando(true);
     try {
       await api("/api/admin/agente/kb", { method: "POST", body: edicao });
-      setAviso({ tipo: "ok", texto: edicao.conversa_id ? "Resposta salva na base e conversa marcada como revisada." : "Frase salva na base." });
+      setAviso({ tipo: "ok", texto: edicao.conversa_id ? "Aprovada: a resposta entrou na base e a conversa ficou marcada como revisada." : "Frase salva na base." });
       setEdicao(null);
       void carregarResumo();
-      if (aba === "conversas") void carregarConversas();
-      else void carregarKb();
+      if (aba === "conversas") {
+        void carregarSessoes();
+        if (sessaoAberta) void abrirSessao(sessaoAberta);
+      } else void carregarKb();
     } catch (err) {
-      setAviso({ tipo: "erro", texto: err instanceof Error ? err.message : "Erro ao salvar." });
+      erro(err, "Erro ao salvar.");
     } finally {
       setSalvando(false);
     }
@@ -181,17 +297,29 @@ export function AgenteAdminConsole() {
       setKb((lista) => lista.map((k) => (k.id === item.id ? { ...k, ativo: !k.ativo } : k)));
       void carregarResumo();
     } catch (e) {
-      setAviso({ tipo: "erro", texto: e instanceof Error ? e.message : "Erro ao atualizar." });
+      erro(e, "Erro ao atualizar.");
     }
   }
 
-  async function marcarRevisada(c: Conversa) {
+  async function excluir(item: Kb) {
+    if (!window.confirm(`Excluir esta frase da base de vez?\n\n"${item.pergunta_cliente}"\n\nSe quiser só pausar, use Desativar.`)) return;
     try {
-      await api("/api/admin/agente/conversa/revisada", { method: "POST", body: { id: c.id } });
-      void carregarConversas();
+      await api("/api/admin/agente/kb/excluir", { method: "POST", body: { id: item.id } });
+      setKb((lista) => lista.filter((k) => k.id !== item.id));
       void carregarResumo();
     } catch (e) {
-      setAviso({ tipo: "erro", texto: e instanceof Error ? e.message : "Erro ao atualizar." });
+      erro(e, "Erro ao excluir.");
+    }
+  }
+
+  async function marcarRevisada(m: Mensagem) {
+    try {
+      await api("/api/admin/agente/conversa/revisada", { method: "POST", body: { id: m.id } });
+      if (sessaoAberta) void abrirSessao(sessaoAberta);
+      void carregarSessoes();
+      void carregarResumo();
+    } catch (e) {
+      erro(e, "Erro ao atualizar.");
     }
   }
 
@@ -199,7 +327,7 @@ export function AgenteAdminConsole() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#FFF8F1] p-4 text-[#2A1512]">
         <form onSubmit={entrar} className={`${card} w-full max-w-sm p-6`}>
-          <h1 className="text-xl font-black">Chat / IA da Camila</h1>
+          <h1 className="text-xl font-black">Conversas & IA da Camila</h1>
           <p className="mt-1 text-sm text-[#7D6660]">Entre com a mesma senha do painel de pedidos.</p>
           <label className="mt-5 block text-sm font-semibold" htmlFor="ag-senha">
             Senha do painel
@@ -222,8 +350,8 @@ export function AgenteAdminConsole() {
       <div className="mx-auto max-w-6xl">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-black">Chat / IA · Camila</h1>
-            <p className="text-sm text-[#7D6660]">Conversas reais, revisão e a base que a Camila usa para responder.</p>
+            <h1 className="text-2xl font-black">Conversas & IA · Camila</h1>
+            <p className="text-sm text-[#7D6660]">Quem conversou, o que perguntou, e a base que a Camila usa para responder e montar pedidos.</p>
           </div>
           <nav className="flex flex-wrap gap-2">
             <a href="/admin/pedidos" className={btnSec}>
@@ -232,9 +360,6 @@ export function AgenteAdminConsole() {
             <a href="/admin/recuperacao" className={btnSec}>
               Recuperação & Gateways
             </a>
-            <button type="button" onClick={cargaInicial} className={btnSec}>
-              Carga inicial das conversas
-            </button>
           </nav>
         </header>
 
@@ -247,45 +372,56 @@ export function AgenteAdminConsole() {
           </div>
         )}
 
-        <section className="mt-5 grid gap-3 sm:grid-cols-3" aria-label="Resumo">
+        <section className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Resumo">
           <div className={card}>
-            <p className="text-sm text-[#7D6660]">Conversas salvas</p>
-            <p className="mt-1 text-3xl font-black">{resumo?.totalConversas ?? "—"}</p>
-            <p className="text-xs text-[#7D6660]">{resumo ? `${resumo.revisadas} já revisadas` : ""}</p>
+            <p className="text-sm text-[#7D6660]">Sessões que conversaram</p>
+            <p className="mt-1 text-3xl font-black">{resumo?.totalSessoes ?? "—"}</p>
+            <p className="text-xs text-[#7D6660]">{resumo ? `${resumo.totalMensagens} mensagens` : ""}</p>
           </div>
+          <button type="button" onClick={() => { setAba("conversas"); setFiltro("ativas"); }} className={`${card} text-left hover:border-[#C21A35]`}>
+            <p className="text-sm text-[#7D6660]">Ativas agora</p>
+            <p className={`mt-1 text-3xl font-black ${resumo && resumo.sessoesAtivas > 0 ? "text-[#1C6B3A]" : ""}`}>{resumo?.sessoesAtivas ?? "—"}</p>
+            <p className="text-xs text-[#7D6660]">Mensagem nos últimos 5 minutos</p>
+          </button>
           <button type="button" onClick={() => { setAba("conversas"); setFiltro("baixa"); }} className={`${card} text-left hover:border-[#C21A35]`}>
             <p className="text-sm text-[#7D6660]">Precisam de revisão</p>
             <p className={`mt-1 text-3xl font-black ${resumo && resumo.baixaConfianca > 0 ? "text-[#C21A35]" : ""}`}>{resumo?.baixaConfianca ?? "—"}</p>
-            <p className="text-xs text-[#7D6660]">Confiança abaixo de {LIMITE}, ainda não revisadas</p>
+            <p className="text-xs text-[#7D6660]">Confiança abaixo de {LIMITE}</p>
           </button>
           <button type="button" onClick={() => setAba("base")} className={`${card} text-left hover:border-[#C21A35]`}>
             <p className="text-sm text-[#7D6660]">Frases ativas na base</p>
             <p className="mt-1 text-3xl font-black">{resumo?.kbAtivas ?? "—"}</p>
-            <p className="text-xs text-[#7D6660]">{resumo ? (resumo.kbTotal === 0 ? "Base vazia: use a carga inicial" : `${resumo.kbTotal} no total`) : ""}</p>
+            <p className="text-xs text-[#7D6660]">{resumo ? (resumo.kbTotal === 0 ? "Base vazia: carregue as conversas do arquivo" : `${resumo.kbAprovadas} vieram de conversas reais`) : ""}</p>
           </button>
         </section>
 
-        <div className="mt-6 flex gap-1 border-b border-[#F0E3DA]" role="tablist">
-          {(["conversas", "base"] as const).map((a) => (
+        <div className="mt-6 flex gap-1 overflow-x-auto border-b border-[#F0E3DA]" role="tablist">
+          {([
+            ["conversas", "Conversas reais"],
+            ["base", "Base de conhecimento"],
+            ["insights", "Insights"],
+          ] as const).map(([k, rotulo]) => (
             <button
-              key={a}
+              key={k}
               type="button"
               role="tab"
-              aria-selected={aba === a}
-              onClick={() => setAba(a)}
-              className={`-mb-px border-b-2 px-4 py-2 text-sm font-bold ${aba === a ? "border-[#C21A35] text-[#C21A35]" : "border-transparent text-[#7D6660] hover:text-[#2A1512]"}`}
+              aria-selected={aba === k}
+              onClick={() => setAba(k)}
+              className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2 text-sm font-bold ${aba === k ? "border-[#C21A35] text-[#C21A35]" : "border-transparent text-[#7D6660] hover:text-[#2A1512]"}`}
             >
-              {a === "conversas" ? "Conversas reais" : "Base de conhecimento"}
+              {rotulo}
             </button>
           ))}
         </div>
 
-        {aba === "conversas" ? (
+        {aba === "conversas" && (
           <section className="mt-4">
             <div className="flex flex-wrap gap-2">
               {([
-                ["baixa", "Baixa confiança / sem resposta exata"],
                 ["todas", "Todas"],
+                ["ativas", "Ativas agora"],
+                ["baixa", "Baixa confiança (< 45)"],
+                ["fora_base", "Ainda não na base"],
                 ["revisadas", "Já revisadas"],
               ] as const).map(([k, rotulo]) => (
                 <button key={k} type="button" onClick={() => setFiltro(k)} className={filtro === k ? btnPrim : btnSec}>
@@ -293,57 +429,96 @@ export function AgenteAdminConsole() {
                 </button>
               ))}
             </div>
-            {carregando && <p className="mt-4 text-sm text-[#7D6660]">Carregando…</p>}
-            {!carregando && conversas.length === 0 && <p className={`${card} mt-4 text-sm text-[#7D6660]`}>Nenhuma conversa neste filtro ainda.</p>}
-            <ul className="mt-4 space-y-3">
-              {conversas.map((c) => {
-                const baixa = c.score_confianca < LIMITE;
-                return (
-                  <li key={c.id} className={card}>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#7D6660]">
-                      <span className={`rounded-full px-2 py-0.5 font-bold ${baixa ? "bg-[#FDECEE] text-[#9E1B2A]" : "bg-[#E9F7EE] text-[#1C6B3A]"}`}>
-                        Confiança {Math.round(c.score_confianca)}
-                      </span>
-                      {c.revisado && <span className="rounded-full bg-[#EEF0FB] px-2 py-0.5 font-bold text-[#3341A0]">Revisada</span>}
-                      <span>{quando(c.created_at)}</span>
-                      <span>· {c.pagina_atual || "/"}</span>
-                      {c.gatilho_ativo && <span>· gatilho: {c.gatilho_ativo}</span>}
-                    </div>
-                    <p className="mt-2 text-sm">
-                      <strong>Cliente:</strong> {c.mensagem_cliente}
-                    </p>
-                    <p className="mt-1 whitespace-pre-line text-sm text-[#5E4037]">
-                      <strong className="text-[#2A1512]">Camila:</strong> {c.resposta_camila}
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+              <div>
+                {carregando && <p className="text-sm text-[#7D6660]">Carregando…</p>}
+                {!carregando && sessoes.length === 0 && <p className={`${card} text-sm text-[#7D6660]`}>Nenhuma conversa neste filtro ainda.</p>}
+                <ul className="space-y-2">
+                  {sessoes.map((s) => (
+                    <li key={s.session_id}>
                       <button
                         type="button"
-                        className={btnPrim}
-                        onClick={() =>
-                          setEdicao({
-                            conversa_id: c.id,
-                            categoria: "geral",
-                            desejo_primitivo: "",
-                            pergunta_cliente: c.mensagem_cliente,
-                            resposta_camila: baixa ? "" : c.resposta_camila,
-                            ativo: true,
-                          })
-                        }
+                        onClick={() => abrirSessao(s.session_id)}
+                        className={`${card} w-full text-left hover:border-[#C21A35] ${sessaoAberta === s.session_id ? "border-[#C21A35]" : ""}`}
                       >
-                        Melhorar e Salvar na Base
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#7D6660]">
+                          {s.ativa ? <span className="rounded-full bg-[#E9F7EE] px-2 py-0.5 font-bold text-[#1C6B3A]">Ativa agora</span> : <span>{quando(s.ultima)}</span>}
+                          <Selo score={s.menor_score} />
+                          {s.na_base && <span className="rounded-full bg-[#EEF0FB] px-2 py-0.5 font-bold text-[#3341A0]">Na base</span>}
+                          {s.revisada && <span className="font-bold">· revisada</span>}
+                        </div>
+                        <p className="mt-2 line-clamp-2 text-sm font-semibold">{s.ultima_mensagem}</p>
+                        <p className="mt-1 text-xs text-[#7D6660]">
+                          {s.mensagens} {s.mensagens === 1 ? "mensagem" : "mensagens"} · {s.pagina || "/"} · {nomeGatilho(s.gatilho)}
+                        </p>
                       </button>
-                      {!c.revisado && (
-                        <button type="button" className={btnSec} onClick={() => marcarRevisada(c)}>
-                          Marcar como revisada
-                        </button>
-                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="lg:sticky lg:top-4 lg:self-start">
+                {!sessaoAberta ? (
+                  <p className={`${card} text-sm text-[#7D6660]`}>Clique numa conversa para ver o histórico completo.</p>
+                ) : (
+                  <div className={card}>
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-base font-black">Histórico da conversa</h2>
+                      <button type="button" className="text-xs font-bold text-[#7D6660] hover:text-[#C21A35]" onClick={() => setSessaoAberta(null)}>
+                        Fechar
+                      </button>
                     </div>
-                  </li>
-                );
-              })}
-            </ul>
+                    {mensagens.length === 0 && <p className="mt-3 text-sm text-[#7D6660]">Carregando…</p>}
+                    <ol className="mt-3 max-h-[70vh] space-y-3 overflow-y-auto pr-1">
+                      {mensagens.map((m) => (
+                        <li key={m.id} className="space-y-2">
+                          <div className="flex justify-end">
+                            <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-[#C21A35] px-3 py-2 text-sm text-white">{m.mensagem_cliente}</div>
+                          </div>
+                          <div className="flex">
+                            <div className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-bl-sm bg-[#FFF8F1] px-3 py-2 text-sm">{m.resposta_camila}</div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-[#7D6660]">
+                            <Selo score={m.score_confianca} />
+                            <span>{quando(m.created_at)}</span>
+                            {m.acao_exibida && <span>· botões: {m.acao_exibida}</span>}
+                            {m.entrou_na_kb && <span className="font-bold text-[#3341A0]">· na base</span>}
+                            {m.revisado && !m.entrou_na_kb && <span className="font-bold">· revisada</span>}
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              className={`${btnPrim} min-h-[34px] text-xs`}
+                              onClick={() =>
+                                setEdicao({
+                                  conversa_id: m.id,
+                                  categoria: "geral",
+                                  desejo_primitivo: "",
+                                  pergunta_cliente: m.mensagem_cliente,
+                                  resposta_camila: m.score_confianca < LIMITE ? "" : m.resposta_camila,
+                                  acao_sugerida: m.acao_exibida ?? "",
+                                  ativo: true,
+                                })
+                              }
+                            >
+                              Aprovar / Melhorar e Enviar para a Base
+                            </button>
+                            {!m.revisado && (
+                              <button type="button" className={`${btnSec} min-h-[34px] text-xs`} onClick={() => marcarRevisada(m)}>
+                                Marcar como revisada
+                              </button>
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+              </div>
+            </div>
           </section>
-        ) : (
+        )}
+
+        {aba === "base" && (
           <section className="mt-4">
             <form
               className="flex flex-wrap gap-2"
@@ -352,29 +527,49 @@ export function AgenteAdminConsole() {
                 void carregarKb();
               }}
             >
-              <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Pesquisar pergunta, resposta ou categoria" className={`${campo} max-w-md flex-1`} aria-label="Pesquisar na base" />
+              <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Pesquisar pergunta ou resposta" className={`${campo} min-w-[200px] max-w-sm flex-1`} aria-label="Pesquisar na base" />
+              <select value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)} className={`${campo} w-auto`} aria-label="Filtrar por categoria">
+                <option value="">Todas as categorias</option>
+                {CATEGORIAS.map(([k, rotulo]) => (
+                  <option key={k} value={k}>
+                    {rotulo}
+                  </option>
+                ))}
+              </select>
+              <select value={filtroOrigem} onChange={(e) => setFiltroOrigem(e.target.value)} className={`${campo} w-auto`} aria-label="Filtrar por origem">
+                <option value="">Todas as origens</option>
+                <option value="seed_1000">Arquivo de conversas</option>
+                <option value="aprovada_admin">Aprovadas no admin</option>
+              </select>
               <button type="submit" className={btnSec}>
                 Pesquisar
               </button>
               <button
                 type="button"
                 className={btnPrim}
-                onClick={() => setEdicao({ categoria: "sabor_primeira_compra", desejo_primitivo: "", pergunta_cliente: "", resposta_camila: "", ativo: true })}
+                onClick={() => setEdicao({ categoria: "fechamento_ao_vivo", desejo_primitivo: "", pergunta_cliente: "", resposta_camila: "", acao_sugerida: "", ativo: true })}
               >
                 Adicionar frase
               </button>
+              <button type="button" className={btnSec} onClick={cargaInicial}>
+                Carregar 1.000 conversas do arquivo
+              </button>
             </form>
+            <p className="mt-2 text-xs text-[#7D6660]">{kb.length} frases nesta lista.</p>
             {carregando && <p className="mt-4 text-sm text-[#7D6660]">Carregando…</p>}
             {!carregando && kb.length === 0 && (
               <p className={`${card} mt-4 text-sm text-[#7D6660]`}>
-                Nenhuma frase encontrada. Se a base estiver vazia, clique em <strong>Carga inicial das conversas</strong>.
+                Nenhuma frase encontrada. Se a base estiver vazia, clique em <strong>Carregar 1.000 conversas do arquivo</strong>.
               </p>
             )}
-            <ul className="mt-4 space-y-3">
+            <ul className="mt-3 space-y-3">
               {kb.map((k) => (
                 <li key={k.id} className={`${card} ${k.ativo ? "" : "opacity-60"}`}>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-[#7D6660]">
                     <span className="rounded-full bg-[#FFF1E8] px-2 py-0.5 font-bold text-[#8A3B1F]">{nomeCategoria(k.categoria)}</span>
+                    <span className={`rounded-full px-2 py-0.5 font-bold ${k.origem === "aprovada_admin" ? "bg-[#EEF0FB] text-[#3341A0]" : "bg-[#F3EEE9] text-[#6B5048]"}`}>
+                      {k.origem === "aprovada_admin" ? "Aprovada no admin" : "Arquivo"}
+                    </span>
                     {k.desejo_primitivo && <span>{k.desejo_primitivo}</span>}
                     <span>· usada {k.usos}×</span>
                     {!k.ativo && <span className="font-bold text-[#9E1B2A]">· desativada</span>}
@@ -385,12 +580,16 @@ export function AgenteAdminConsole() {
                   <p className="mt-1 text-sm text-[#5E4037]">
                     <strong className="text-[#2A1512]">Camila:</strong> {k.resposta_camila}
                   </p>
+                  {k.acao_sugerida && <p className="mt-1 break-all text-xs text-[#7D6660]">Botões: {k.acao_sugerida}</p>}
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" className={btnSec} onClick={() => setEdicao({ ...k })}>
+                    <button type="button" className={btnSec} onClick={() => setEdicao({ ...k, acao_sugerida: k.acao_sugerida ?? "" })}>
                       Editar
                     </button>
                     <button type="button" className={btnSec} onClick={() => alternarAtivo(k)}>
                       {k.ativo ? "Desativar" : "Ativar"}
+                    </button>
+                    <button type="button" className={`${btnSec} text-[#9E1B2A]`} onClick={() => excluir(k)}>
+                      Excluir
                     </button>
                   </div>
                 </li>
@@ -398,12 +597,60 @@ export function AgenteAdminConsole() {
             </ul>
           </section>
         )}
+
+        {aba === "insights" && (
+          <section className="mt-4 grid gap-4 lg:grid-cols-3">
+            {!insights && <p className="text-sm text-[#7D6660]">Carregando…</p>}
+            {insights && (
+              <>
+                <div className={card}>
+                  <h2 className="text-base font-black">Perguntas mais frequentes</h2>
+                  {insights.perguntas.length === 0 && <p className="mt-2 text-sm text-[#7D6660]">Ainda sem conversas.</p>}
+                  <ol className="mt-3 space-y-2 text-sm">
+                    {insights.perguntas.map((p, i) => (
+                      <li key={i} className="flex justify-between gap-3">
+                        <span>{p.texto}</span>
+                        <strong className="shrink-0">{p.n}×</strong>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                <div className={card}>
+                  <h2 className="text-base font-black">Categorias mais procuradas</h2>
+                  {insights.categorias.length === 0 && <p className="mt-2 text-sm text-[#7D6660]">Ainda sem conversas.</p>}
+                  <ol className="mt-3 space-y-2 text-sm">
+                    {insights.categorias.map((c) => (
+                      <li key={c.categoria} className="flex justify-between gap-3">
+                        <span>{nomeCategoria(c.categoria)}</span>
+                        <strong className="shrink-0">{c.n}</strong>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                <div className={card}>
+                  <h2 className="text-base font-black">Gatilhos que mais viraram conversa</h2>
+                  {insights.gatilhos.length === 0 && <p className="mt-2 text-sm text-[#7D6660]">Nenhum gatilho respondido ainda.</p>}
+                  <ol className="mt-3 space-y-2 text-sm">
+                    {insights.gatilhos.map((g) => (
+                      <li key={g.gatilho} className="flex justify-between gap-3">
+                        <span>{nomeGatilho(g.gatilho)}</span>
+                        <strong className="shrink-0">
+                          {g.sessoes} {g.sessoes === 1 ? "sessão" : "sessões"}
+                        </strong>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </>
+            )}
+          </section>
+        )}
       </div>
 
       {edicao && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(20,10,8,.55)] p-4" role="dialog" aria-modal="true" aria-label="Editar frase da Camila">
           <form onSubmit={salvarEdicao} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-xl">
-            <h2 className="text-lg font-black">{edicao.conversa_id ? "Melhorar e salvar na base" : edicao.id ? "Editar frase" : "Nova frase"}</h2>
+            <h2 className="text-lg font-black">{edicao.conversa_id ? "Aprovar e enviar para a base" : edicao.id ? "Editar frase" : "Nova frase"}</h2>
             <label className="mt-4 block text-sm font-semibold" htmlFor="ag-pergunta">
               Pergunta do cliente
             </label>
@@ -438,6 +685,18 @@ export function AgenteAdminConsole() {
                 </datalist>
               </div>
             </div>
+            <label className="mt-3 block text-sm font-semibold" htmlFor="ag-acao">
+              Ação sugerida (opcional)
+            </label>
+            <input id="ag-acao" list="ag-acoes" value={edicao.acao_sugerida} onChange={(e) => setEdicao({ ...edicao, acao_sugerida: e.target.value })} className={`${campo} mt-1`} placeholder="Ex.: carrinho:kit-presente|endereco" />
+            <datalist id="ag-acoes">
+              {ACOES_EXEMPLO.map((a) => (
+                <option key={a} value={a} />
+              ))}
+            </datalist>
+            <p className="mt-1 text-xs text-[#7D6660]">
+              Vira botão no chat. <strong>carrinho:id-do-kit</strong> adiciona ao carrinho, <strong>endereco</strong> abre o formulário de CEP, <strong>checkout</strong> leva ao pagamento. Separe vários com |
+            </p>
             <label className="mt-3 flex items-center gap-2 text-sm">
               <input type="checkbox" checked={edicao.ativo} onChange={(e) => setEdicao({ ...edicao, ativo: e.target.checked })} />
               Frase ativa (a Camila pode usar)

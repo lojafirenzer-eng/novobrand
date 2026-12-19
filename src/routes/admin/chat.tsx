@@ -4,7 +4,7 @@ import { AgenteAdminConsole } from "@/components/admin/AgenteAdminConsole";
 export const Route = createFileRoute("/admin/chat")({
   head: () => ({
     meta: [
-      { title: "Painel Admin — Chat / IA da Camila | Crocá" },
+      { title: "Painel Admin — Conversas & IA da Camila | Crocá" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),

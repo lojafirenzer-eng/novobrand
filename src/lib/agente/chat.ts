@@ -1,12 +1,41 @@
 // Cérebro da Camila (assistente virtual da Crocá). POST /api/chat-conversao
 // Modo padrão, sem chave de IA: motor interno de correspondência sobre a base viva (Supabase agente_kb,
-// com plano B no arquivo src/data/croca_agente_100_conversas.json). Cada troca é salva em chat_conversas.
+// com plano B no arquivo src/data/croca_agente_1000_conversas.json). Cada troca é salva em chat_conversas.
 // Opcional: com GEMINI_API_KEY, o Gemini escreve a resposta usando as frases mais parecidas como exemplo.
+// @ts-expect-error plain browser module without type declarations
+import { findKit, isSellableKit } from "../../../public/cart/cart-core.js";
 import { carregarKbAtiva, KB_LOCAL, registrarUso, salvarConversa, type KbItem } from "./store";
 
 export type Mensagem = { autor: "cliente" | "camila"; texto: string };
 export type PedidoChat = { mensagem: string; historico?: Mensagem[]; paginaAtual?: string; gatilhoAtivo?: string | null; sessionId?: string };
-export type RespostaChat = { respostas: string[]; fonte: "base" | "gemini" | "acolhimento"; score: number; categoria?: string };
+export type Acao =
+  | { tipo: "carrinho"; id: string; rotulo: string; preco: number }
+  | { tipo: "checkout"; rotulo: string }
+  | { tipo: "endereco"; rotulo: string }
+  | { tipo: "abrir_carrinho"; rotulo: string };
+export type RespostaChat = { respostas: string[]; fonte: "base" | "gemini" | "acolhimento"; score: number; categoria?: string; acao?: string | null; acoes?: Acao[] };
+
+const brl = (n: number) => `R$ ${n.toFixed(2).replace(".", ",")}`;
+
+/**
+ * Transforma a ação da base em botões do chat. Formatos (separados por "|"):
+ *   carrinho:<id do kit>  (ex.: carrinho:kit-trio-favoritos, carrinho:croca-rubi, carrinho:leve2:leite.70)
+ *   checkout · endereco · abrir_carrinho
+ * Ids que não existem no carrinho são ignorados, então uma ação errada na base nunca vira botão quebrado.
+ */
+export function resolverAcoes(acao: string | null | undefined): Acao[] {
+  if (!acao) return [];
+  const out: Acao[] = [];
+  for (const parte of acao.split("|").map((x) => x.trim()).filter(Boolean).slice(0, 4)) {
+    if (parte.startsWith("carrinho:")) {
+      const kit = findKit(parte.slice(9)) as { id: string; title: string; price: number } | null;
+      if (kit && isSellableKit(kit)) out.push({ tipo: "carrinho", id: kit.id, rotulo: `Adicionar ${kit.title.replace(/^Leve \d+ · /, "")} (${brl(kit.price)})`, preco: kit.price });
+    } else if (parte === "checkout") out.push({ tipo: "checkout", rotulo: "Ir para o pagamento" });
+    else if (parte === "endereco") out.push({ tipo: "endereco", rotulo: "Preencher endereço aqui" });
+    else if (parte === "abrir_carrinho") out.push({ tipo: "abrir_carrinho", rotulo: "Abrir meu carrinho" });
+  }
+  return out;
+}
 
 // Nota mínima (0 a 100) para usar a resposta da base. Abaixo disso a Camila acolhe e a conversa vai para revisão.
 export const SCORE_MINIMO = 45;
@@ -133,7 +162,7 @@ export function responderPelaBase(mensagem: string, kb: KbItem[], gatilho?: stri
   if (!top || top.score < SCORE_MINIMO) {
     return { respostas: quebrar(RESPOSTA_ACOLHIMENTO), fonte: "acolhimento", score: top?.score ?? 0, kbId: null };
   }
-  return { respostas: quebrar(top.item.resposta_camila), fonte: "base", score: top.score, categoria: top.item.categoria, kbId: top.item.id };
+  return { respostas: quebrar(top.item.resposta_camila), fonte: "base", score: top.score, categoria: top.item.categoria, kbId: top.item.id, acao: top.item.acao_sugerida };
 }
 
 export function montarSystemInstruction(exemplos: KbItem[], paginaAtual?: string, gatilho?: string | null): string {
@@ -149,9 +178,11 @@ MENTALIDADE (8 desejos primitivos): principais Atração e Status; apoio: Proteg
 FATOS DA LOJA (use só estes; se não souber, diga que confirma com a equipe em vendas@croca.shop):
 - Morango inteiro liofilizado coberto de chocolate. Pacote de 250 g por R$ 35,89. Mesmo preço no Pix e no cartão (até 5x).
 - 7 sabores: Ao Leite, Branco, Rubi, Limão Siciliano, 70% Cacau, Preto Zero Açúcar & Vegano, Branco Zero Açúcar & Vegano.
-- Kits: 2 pacotes 5% de desconto, 3 pacotes 10%, 5 pacotes 15%, 7 pacotes 20%.
+- Kits: 2 pacotes R$ 68,19 (5%), 3 pacotes R$ 96,90 (10%), Leve 5 R$ 152,53 (15%), Degustação 7 sabores R$ 200,98 (20%). Prontos: Dupla Clássica, Dupla Frutada, Trio Favoritos, Trio Intenso & Zero, Kit Presente.
 - Frete: Correios Grátis para todo o Brasil em qualquer pedido (11 a 14 dias úteis); SEDEX R$ 25,45 (9 a 12) e Expresso R$ 27,36 (6 a 8). Despacho em até 24 h úteis.
 - Código de rastreio por e-mail quando o pedido é postado; consulta em /rastreio. Arrependimento: 7 dias após receber. Suporte: vendas@croca.shop.
+
+PEDIDO: você pode montar o pedido pelos botões do chat (adicionar kit ao carrinho, preencher o endereço pelo CEP e levar ao pagamento). O pagamento, CPF e dados do cartão são preenchidos pelo cliente no checkout, nunca no chat.
 
 PROIBIDO: inventar códigos de rastreio, prazos, estoque, números de vendas, avaliações, cupons ou promoções. Não peça CPF ou cartão no chat.
 
@@ -212,7 +243,7 @@ export async function responder(pedido: PedidoChat): Promise<RespostaChat & { kb
   if (chave) {
     const exemplos = melhoresCorrespondencias(pedido.mensagem, kb, 7, pedido.gatilhoAtivo).map((x) => x.item);
     const texto = await perguntarGemini(chave, pedido, limparHistorico(pedido.historico), exemplos);
-    if (texto) return { respostas: quebrar(texto), fonte: "gemini", score: pelaBase.score, kbId: pelaBase.kbId };
+    if (texto) return { respostas: quebrar(texto), fonte: "gemini", score: pelaBase.score, kbId: pelaBase.kbId, acao: pelaBase.acao ?? null };
   }
   return pelaBase;
 }
@@ -252,10 +283,11 @@ export async function handleChatConversao(request: Request): Promise<Response> {
       gatilho_ativo: gatilho,
       mensagem_cliente: mensagem,
       resposta_camila: r.respostas.join("\n"),
+      acao_exibida: r.acao ?? null,
       kb_id_usado: r.kbId,
       score_confianca: Math.max(0, Math.min(100, r.score)),
     }),
   ]);
-  const { kbId: _kb, ...publico } = r;
-  return json(publico);
+  const { kbId: _kb, acao, ...publico } = r;
+  return json({ ...publico, acoes: resolverAcoes(acao) });
 }
