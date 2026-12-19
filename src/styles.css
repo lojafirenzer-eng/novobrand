@@ -237,3 +237,12 @@ html, body { max-width: 100%; }
 @supports (overflow-x: clip) { html, body { overflow-x: clip; } }
 @supports not (overflow-x: clip) { body { overflow-x: hidden; } }
 /* /GoIDE zoom */
+
+/* Zoom do site 10% menor em telas de computador/tablet (celular fica 100% para leitura e campos do checkout). */
+@media (min-width: 768px) {
+  html { zoom: 0.9; }
+  html .psc-drawer { height: auto; max-height: none; }
+  /* Páginas com "altura da tela" (checkout, admin) voltam a ocupar a tela toda com o zoom. */
+  html .min-h-screen { min-height: calc(100dvh / 0.9); }
+  html .h-screen { height: calc(100dvh / 0.9); }
+}

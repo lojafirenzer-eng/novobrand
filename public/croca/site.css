@@ -563,3 +563,10 @@ p { margin: 0 0 var(--sp-4); }
 @media (max-width: 1180px) { .header__buy { display: none; } }
 .footer address { font-style: normal; display: flex; flex-direction: column; gap: 4px; }
 .footer__meta a { text-decoration: underline; }
+
+/* Zoom do site 10% menor em telas de computador/tablet (celular fica 100% para leitura e campos do checkout). */
+@media (min-width: 768px) {
+  html { zoom: .9; }
+  /* A gaveta do carrinho usa 100dvh; com o zoom ela ficaria curta, então ocupa a altura pelas bordas. */
+  html .psc-drawer { height: auto; max-height: none; }
+}
