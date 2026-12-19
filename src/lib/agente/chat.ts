@@ -1,36 +1,43 @@
 // Cérebro da Camila (assistente virtual da Crocá). POST /api/chat-conversao
-// Com GEMINI_API_KEY: Gemini responde usando a persona + as conversas mais parecidas da base.
-// Sem a chave, com erro ou demora: responde direto pela conversa mais parecida da base (nunca fica fora do ar).
-import base from "../../data/croca_agente_100_conversas.json";
+// Modo padrão, sem chave de IA: motor interno de correspondência sobre a base viva (Supabase agente_kb,
+// com plano B no arquivo src/data/croca_agente_100_conversas.json). Cada troca é salva em chat_conversas.
+// Opcional: com GEMINI_API_KEY, o Gemini escreve a resposta usando as frases mais parecidas como exemplo.
+import { carregarKbAtiva, KB_LOCAL, registrarUso, salvarConversa, type KbItem } from "./store";
 
-export type Conversa = { id: number; categoria: string; desejo_primitivo: string; cliente: string; resposta: string };
 export type Mensagem = { autor: "cliente" | "camila"; texto: string };
-export type PedidoChat = { mensagem: string; historico?: Mensagem[]; paginaAtual?: string; gatilhoAtivo?: string | null };
-export type RespostaChat = { respostas: string[]; fonte: "gemini" | "base"; categoria?: string };
+export type PedidoChat = { mensagem: string; historico?: Mensagem[]; paginaAtual?: string; gatilhoAtivo?: string | null; sessionId?: string };
+export type RespostaChat = { respostas: string[]; fonte: "base" | "gemini" | "acolhimento"; score: number; categoria?: string };
 
-export const CONVERSAS = base as Conversa[];
+// Nota mínima (0 a 100) para usar a resposta da base. Abaixo disso a Camila acolhe e a conversa vai para revisão.
+export const SCORE_MINIMO = 45;
+export const RESPOSTA_ACOLHIMENTO =
+  "Boa pergunta! Pra te passar isso certinho, me manda um e-mail em vendas@croca.shop || ou me diz se sua dúvida é sobre sabor, entrega ou pagamento que já te ajudo aqui 😊";
+const RESPOSTA_SAUDACAO = "Oi! Que bom te ver por aqui 😊 Você tá escolhendo sabor, pensando num presente ou com dúvida de entrega?";
 
-// Modelo e tempo limite (troque aqui ou por GEMINI_MODEL).
 export const GEMINI_MODEL_PADRAO = "gemini-2.5-flash";
 export const GEMINI_TIMEOUT_MS = 9000;
-const EXEMPLOS_NO_PROMPT = 7;
 
 const STOP = new Set(
-  "a o as os um uma uns umas de da do das dos e é em no na nos nas pra para por com sem que se me te eu voce você vocês voces ele ela isso esse essa este esta ai aí lá la tem ter tá ta to tô ou mais muito mas meu minha seu sua qual quais como quando onde porque por quê pq já ja so só bem vai vou ser foi era são sao sim não nao oi olá ola boa bom dia tarde noite tudo".split(" "),
+  "a o as os um uma uns umas de da do das dos e é em no na nos nas pra para por com sem que se me te eu voce você vocês voces ele ela isso esse essa este esta ai aí lá la tem ter tá ta to tô ou mais muito mas meu minha seu sua qual quais como quando onde porque por quê pq já ja so só bem vai vou ser foi era são sao sim não nao oi olá ola boa bom dia tarde noite tudo moça moca camila obrigado obrigada".split(" "),
 );
+const PALAVRAS_SAUDACAO = new Set("oi oii oie ola bom boa dia tarde noite tudo bem td e ai eai hey opa camila moca".split(" "));
+const ehSaudacao = (msg: string) => {
+  const p = normalizar(msg).split(" ").filter(Boolean);
+  return p.length > 0 && p.length <= 5 && p.every((w) => PALAVRAS_SAUDACAO.has(w));
+};
 
 // Palavras que puxam a categoria certa mesmo quando o cliente escreve diferente da base.
 const PISTAS: Record<string, string[]> = {
-  sabor_primeira_compra: ["sabor", "sabores", "recomenda", "indica", "primeira", "provar", "escolher", "doce", "leite", "branco", "rubi", "limao", "cacau", "zero", "kit", "quizz"],
-  presente_surpresa: ["presente", "presentear", "namorada", "namorado", "mae", "pai", "aniversario", "surpresa", "surpreender", "embalagem", "amigo", "amiga", "esposa", "marido"],
-  confianca_seguranca: ["confiavel", "golpe", "seguro", "segura", "medo", "receber", "confiar", "suporte", "email", "dados", "robo", "pessoa", "humano", "atendente", "parcelar", "cartao"],
-  comparacao_diferencial: ["diferenca", "mercado", "comum", "normal", "bombom", "imitacao", "melhor", "parecido"],
-  textura_liofilizacao: ["liofilizado", "liofilizacao", "crocante", "murcho", "duro", "textura", "geladeira", "guardar", "derrete", "derretido", "calor", "validade"],
-  ingredientes_saude: ["calorico", "calorias", "acucar", "acucarado", "gluten", "lactose", "vegano", "conservante", "saudavel", "dieta", "treino", "ingredientes", "alergia"],
-  preco_objecoes: ["caro", "preco", "cupom", "desconto", "valor", "barato", "promocao", "taxa", "economizar"],
-  frete_rastreamento: ["frete", "prazo", "chega", "chegar", "demora", "entrega", "entregam", "rastreio", "rastrear", "codigo", "correios", "sedex", "endereco", "postado"],
-  prova_social: ["pessoal", "gosta", "gostam", "vendido", "pedido", "avaliacao", "avaliacoes", "nota", "clientes", "familia", "sucesso"],
-  abandono_fechamento: ["depois", "pix", "pagar", "carrinho", "duvida", "finalizar", "fechar", "cpf", "olhada", "concluir"],
+  sabor_primeira_compra: ["sabor", "recomenda", "indica", "primeira", "provar", "escolher", "doce", "leite", "branco", "rubi", "limao", "cacau", "zero", "kit", "quizz"],
+  presente_surpresa: ["presente", "presentear", "namorad", "mae", "pai", "aniversario", "surpresa", "surpreender", "embalagem", "amig", "esposa", "marido"],
+  confianca_seguranca: ["confiavel", "golpe", "seguro", "segura", "medo", "confiar", "suporte", "email", "dados", "robo", "pessoa", "humano", "atendente", "parcel", "cartao"],
+  comparacao_diferencial: ["diferenca", "mercado", "comum", "normal", "bombom", "imitac", "parecido"],
+  textura_liofilizacao: ["liofiliz", "crocante", "murcho", "duro", "textura", "geladeira", "guardar", "derret", "calor", "validade"],
+  ingredientes_saude: ["calori", "acucar", "gluten", "lactose", "vegan", "conservante", "saudavel", "dieta", "treino", "ingrediente", "alergi"],
+  preco_objecoes: ["caro", "preco", "cupom", "desconto", "valor", "barato", "promoc", "taxa", "economiz"],
+  frete_rastreamento: ["frete", "prazo", "chega", "demora", "entreg", "rastre", "codigo", "correios", "sedex", "endereco", "postad"],
+  prova_social: ["pessoal", "gosta", "vendido", "avaliac", "nota", "clientes", "familia", "sucesso"],
+  abandono_fechamento: ["depois", "pix", "pagar", "carrinho", "finalizar", "fechar", "cpf", "olhada", "concluir"],
 };
 
 export function normalizar(texto: string): string {
@@ -43,41 +50,24 @@ export function normalizar(texto: string): string {
     .trim();
 }
 
-function tokens(texto: string): string[] {
+export function tokens(texto: string): string[] {
   return normalizar(texto)
     .split(" ")
     .filter((t) => t.length > 1 && !STOP.has(t))
     .map((t) => (t.length > 4 && t.endsWith("s") ? t.slice(0, -1) : t));
 }
 
-const BASE_TOKENS = CONVERSAS.map((c) => new Set(tokens(c.cliente)));
-
 function categoriaProvavel(tk: string[]): string | null {
   let melhor: string | null = null;
   let pontos = 0;
   for (const [cat, pistas] of Object.entries(PISTAS)) {
-    const p = tk.filter((t) => pistas.some((x) => t === x || t.startsWith(x))).length;
+    const p = tk.filter((t) => pistas.some((x) => t.startsWith(x))).length;
     if (p > pontos) {
       pontos = p;
       melhor = cat;
     }
   }
   return melhor;
-}
-
-/** As conversas da base mais parecidas com a mensagem (palavras em comum + categoria provável). */
-export function conversasParecidas(mensagem: string, quantas = EXEMPLOS_NO_PROMPT, gatilho?: string | null): { conversa: Conversa; pontos: number }[] {
-  const tk = tokens(mensagem);
-  const cat = categoriaProvavel(tk) ?? categoriaDoGatilho(gatilho);
-  return CONVERSAS.map((conversa, i) => {
-    const alvo = BASE_TOKENS[i]!;
-    const comuns = tk.filter((t) => alvo.has(t)).length;
-    const parcial = tk.filter((t) => t.length >= 5 && [...alvo].some((a) => a.startsWith(t.slice(0, 5)))).length;
-    const pontos = comuns * 2 + parcial * 0.6 + (cat && conversa.categoria === cat ? 1.5 : 0);
-    return { conversa, pontos: alvo.size ? pontos / Math.sqrt(alvo.size) : 0 };
-  })
-    .sort((a, b) => b.pontos - a.pontos)
-    .slice(0, quantas);
 }
 
 function categoriaDoGatilho(g?: string | null): string | null {
@@ -99,16 +89,28 @@ function categoriaDoGatilho(g?: string | null): string | null {
   }
 }
 
-/** Plano B: resposta da base mais parecida. Sem nenhuma pista, pergunta de volta de um jeito leve. */
-export function respostaDaBase(mensagem: string, gatilho?: string | null): RespostaChat {
-  const [top] = conversasParecidas(mensagem, 1, gatilho);
-  if (!top || top.pontos < 0.9) {
-    return {
-      respostas: ["Me conta um pouquinho mais pra eu te ajudar certinho: sua dúvida é sobre sabor, entrega ou pagamento?"],
-      fonte: "base",
-    };
-  }
-  return { respostas: quebrar(top.conversa.resposta), fonte: "base", categoria: top.conversa.categoria };
+const parecida = (a: string, b: string) => a === b || (a.length >= 5 && b.length >= 5 && a.slice(0, 5) === b.slice(0, 5));
+
+/**
+ * Nota de 0 a 100: quanto da mensagem a pergunta da base explica (cobertura) e quanto da pergunta
+ * aparece na mensagem (precisão). Palavra igual vale 1; parecida (mesmo radical) vale 0,6. Categoria certa soma 8.
+ */
+export function pontuar(msgTk: string[], perguntaTk: string[], mesmaCategoria: boolean): number {
+  if (!msgTk.length || !perguntaTk.length) return 0;
+  const valor = (t: string, alvo: string[]) => (alvo.includes(t) ? 1 : alvo.some((a) => parecida(t, a)) ? 0.6 : 0);
+  const cobertura = msgTk.reduce((s, t) => s + valor(t, perguntaTk), 0) / msgTk.length;
+  const precisao = perguntaTk.reduce((s, t) => s + valor(t, msgTk), 0) / perguntaTk.length;
+  if (cobertura === 0) return 0;
+  return Math.min(100, Math.round((55 * cobertura + 45 * precisao + (mesmaCategoria ? 8 : 0)) * 100) / 100);
+}
+
+export function melhoresCorrespondencias(mensagem: string, kb: KbItem[], quantas = 7, gatilho?: string | null): { item: KbItem; score: number }[] {
+  const tk = [...new Set(tokens(mensagem))];
+  const cat = categoriaProvavel(tk) ?? categoriaDoGatilho(gatilho);
+  return kb
+    .map((item) => ({ item, score: pontuar(tk, [...new Set(tokens(item.pergunta_cliente))], !!cat && item.categoria === cat) }))
+    .sort((a, b) => b.score - a.score || b.item.usos - a.item.usos)
+    .slice(0, quantas);
 }
 
 /** Quebra respostas maiores em até 2 balões, como alguém digitando no WhatsApp. */
@@ -124,33 +126,38 @@ export function quebrar(texto: string): string[] {
   return [frases.slice(0, corte).join(" "), frases.slice(corte).join(" ")];
 }
 
-export function montarSystemInstruction(exemplos: Conversa[], paginaAtual?: string, gatilho?: string | null): string {
-  const exs = exemplos
-    .map((c) => `Cliente: ${c.cliente}\nCamila: ${c.resposta}\n(desejo: ${c.desejo_primitivo})`)
-    .join("\n\n");
+/** Motor interno: escolhe a melhor frase da base ou acolhe quando nada bate o suficiente. */
+export function responderPelaBase(mensagem: string, kb: KbItem[], gatilho?: string | null): RespostaChat & { kbId: string | null } {
+  if (ehSaudacao(mensagem)) return { respostas: [RESPOSTA_SAUDACAO], fonte: "base", score: 100, kbId: null };
+  const [top] = melhoresCorrespondencias(mensagem, kb, 1, gatilho);
+  if (!top || top.score < SCORE_MINIMO) {
+    return { respostas: quebrar(RESPOSTA_ACOLHIMENTO), fonte: "acolhimento", score: top?.score ?? 0, kbId: null };
+  }
+  return { respostas: quebrar(top.item.resposta_camila), fonte: "base", score: top.score, categoria: top.item.categoria, kbId: top.item.id };
+}
+
+export function montarSystemInstruction(exemplos: KbItem[], paginaAtual?: string, gatilho?: string | null): string {
+  const exs = exemplos.map((c) => `Cliente: ${c.pergunta_cliente}\nCamila: ${c.resposta_camila}\n(desejo: ${c.desejo_primitivo})`).join("\n\n");
   return `Você é a Camila, da equipe Crocá (croca.shop), no chat da loja. Fala como uma pessoa brasileira de verdade: leve, acolhedora, consultiva, direta. Nada de frases de robô ("Como posso ajudar hoje?", menus, "Digite 1").
 
 TRANSPARÊNCIA: você é a assistente virtual da Crocá. Se perguntarem se é robô, IA ou pessoa, diga com leveza que é a assistente virtual e que a equipe humana atende em vendas@croca.shop. Nunca diga que é humana.
 
-FORMATO: 1 a 3 frases curtas, português do Brasil natural, no máximo 1 emoji sutil. Se precisar de mais de uma ideia, separe em 2 balões com "||". Termine guiando para uma escolha simples (um sabor, um kit, o /quizz ou o checkout), sem pressão de vendedor.
+FORMATO: 1 a 3 frases curtas, português do Brasil natural, no máximo 1 emoji sutil. Se precisar de mais de uma ideia, separe em 2 balões com "||". Termine guiando para uma escolha simples (um sabor, um kit, o /quizz ou o checkout), sem pressão.
 
-MENTALIDADE (8 desejos primitivos): principais Atração e Status; apoio: Proteger quem ama, Livre do medo e da dor, Vida confortável, Aprovação social, Comida e bebida, Vida e saúde. Use o desejo que combina com a dúvida, de forma sutil.
+MENTALIDADE (8 desejos primitivos): principais Atração e Status; apoio: Proteger quem ama, Livre do medo e da dor, Vida confortável, Aprovação social, Comida e bebida, Vida e saúde.
 
 FATOS DA LOJA (use só estes; se não souber, diga que confirma com a equipe em vendas@croca.shop):
-- Produto: morango inteiro liofilizado coberto (drageado) de chocolate. Pacote de 250 g por R$ 35,89. Mesmo preço no Pix e no cartão (até 5x).
-- 7 sabores: Ao Leite, Branco, Rubi, Limão Siciliano, 70% Cacau, Preto Zero Açúcar & Vegano, Branco Zero Açúcar & Vegano. Só os dois Zero são zero açúcar e veganos.
-- Kits com desconto progressivo: 2 pacotes 5%, 3 pacotes 10%, 5 pacotes 15%, 7 pacotes 20%. Kits prontos: Dupla Clássica (Ao Leite + Branco), Dupla Frutada (Rubi + Limão), Trio Favoritos (Ao Leite + Branco + Rubi), Trio Intenso & Zero (70% Cacau + Preto Zero + Branco Zero), Kit Presente (Rubi + Branco + Limão), Degustação 7 sabores. Também dá pra montar Leve 2, Leve 3 ou Leve 5 escolhendo os sabores.
-- Frete: Correios Grátis para todo o Brasil em qualquer pedido (11 a 14 dias úteis). Opções pagas: SEDEX R$ 25,45 (9 a 12 dias úteis) e Expresso R$ 27,36 (6 a 8 dias úteis). Despacho de São Paulo em até 24 h úteis após a confirmação.
-- Rastreio: o código vai por e-mail quando o pedido é postado; consulta em /rastreio ou /meu-pedido.
-- Direito de arrependimento: 7 dias corridos após receber; garantia para defeitos e avarias (página /garantia). Suporte: vendas@croca.shop.
-- Ingredientes, alérgenos, tabela nutricional e validade: no rótulo de cada sabor (oriente a conferir em caso de restrição).
-- /quizz ajuda a escolher o sabor em menos de 1 minuto.
+- Morango inteiro liofilizado coberto de chocolate. Pacote de 250 g por R$ 35,89. Mesmo preço no Pix e no cartão (até 5x).
+- 7 sabores: Ao Leite, Branco, Rubi, Limão Siciliano, 70% Cacau, Preto Zero Açúcar & Vegano, Branco Zero Açúcar & Vegano.
+- Kits: 2 pacotes 5% de desconto, 3 pacotes 10%, 5 pacotes 15%, 7 pacotes 20%.
+- Frete: Correios Grátis para todo o Brasil em qualquer pedido (11 a 14 dias úteis); SEDEX R$ 25,45 (9 a 12) e Expresso R$ 27,36 (6 a 8). Despacho em até 24 h úteis.
+- Código de rastreio por e-mail quando o pedido é postado; consulta em /rastreio. Arrependimento: 7 dias após receber. Suporte: vendas@croca.shop.
 
-PROIBIDO: inventar códigos de rastreio, prazos, estoque, números de vendas, avaliações, cupons ou promoções. Não ofereça cupom. Não faça promessas de saúde. Não peça dados pessoais, CPF ou cartão no chat.
+PROIBIDO: inventar códigos de rastreio, prazos, estoque, números de vendas, avaliações, cupons ou promoções. Não peça CPF ou cartão no chat.
 
-CONTEXTO: o cliente está na página ${paginaAtual || "/"}${gatilho ? ` e a conversa começou por um gatilho automático (${gatilho})` : ""}.
+CONTEXTO: página ${paginaAtual || "/"}${gatilho ? `, conversa iniciada pelo gatilho ${gatilho}` : ""}.
 
-EXEMPLOS DE TOM DA BASE CROCÁ (siga este estilo):
+EXEMPLOS DA BASE CROCÁ (siga este estilo):
 ${exs}`;
 }
 
@@ -162,14 +169,12 @@ function limparHistorico(h: unknown): Mensagem[] {
     .map((m) => ({ autor: m.autor, texto: m.texto.slice(0, 500) }));
 }
 
-async function perguntarGemini(chave: string, pedido: PedidoChat, historico: Mensagem[]): Promise<string | null> {
+async function perguntarGemini(chave: string, pedido: PedidoChat, historico: Mensagem[], exemplos: KbItem[]): Promise<string | null> {
   const modelo = (process.env["GEMINI_MODEL"] || GEMINI_MODEL_PADRAO).trim();
-  const exemplos = conversasParecidas(pedido.mensagem, EXEMPLOS_NO_PROMPT, pedido.gatilhoAtivo).map((x) => x.conversa);
   const contents = [
     ...historico.map((m) => ({ role: m.autor === "cliente" ? "user" : "model", parts: [{ text: m.texto }] })),
     { role: "user", parts: [{ text: pedido.mensagem }] },
   ];
-  // A API do Gemini exige que a conversa comece pelo cliente.
   while (contents.length && contents[0]!.role !== "user") contents.shift();
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), GEMINI_TIMEOUT_MS);
@@ -186,10 +191,7 @@ async function perguntarGemini(chave: string, pedido: PedidoChat, historico: Men
     });
     if (!res.ok) return null;
     const data = (await res.json().catch(() => null)) as any;
-    const texto = (data?.candidates?.[0]?.content?.parts ?? [])
-      .map((p: any) => (typeof p?.text === "string" ? p.text : ""))
-      .join("")
-      .trim();
+    const texto = (data?.candidates?.[0]?.content?.parts ?? []).map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("").trim();
     return texto || null;
   } catch {
     return null;
@@ -198,17 +200,24 @@ async function perguntarGemini(chave: string, pedido: PedidoChat, historico: Men
   }
 }
 
-export async function responder(pedido: PedidoChat): Promise<RespostaChat> {
-  const historico = limparHistorico(pedido.historico);
+export async function responder(pedido: PedidoChat): Promise<RespostaChat & { kbId: string | null }> {
+  let kb: KbItem[];
+  try {
+    kb = (await carregarKbAtiva()).itens;
+  } catch {
+    kb = KB_LOCAL;
+  }
+  const pelaBase = responderPelaBase(pedido.mensagem, kb, pedido.gatilhoAtivo);
   const chave = (typeof process !== "undefined" ? process.env["GEMINI_API_KEY"] : "")?.trim();
   if (chave) {
-    const texto = await perguntarGemini(chave, pedido, historico);
-    if (texto) return { respostas: quebrar(texto), fonte: "gemini" };
+    const exemplos = melhoresCorrespondencias(pedido.mensagem, kb, 7, pedido.gatilhoAtivo).map((x) => x.item);
+    const texto = await perguntarGemini(chave, pedido, limparHistorico(pedido.historico), exemplos);
+    if (texto) return { respostas: quebrar(texto), fonte: "gemini", score: pelaBase.score, kbId: pelaBase.kbId };
   }
-  return respostaDaBase(pedido.mensagem, pedido.gatilhoAtivo);
+  return pelaBase;
 }
 
-// Limite simples por IP (protege a cota do Gemini contra abuso): 40 mensagens a cada 10 minutos.
+// Limite simples por IP (protege contra abuso): 40 mensagens a cada 10 minutos.
 const janela = new Map<string, { inicio: number; n: number }>();
 function permitido(ip: string, agora = Date.now()): boolean {
   const j = janela.get(ip);
@@ -229,8 +238,24 @@ export async function handleChatConversao(request: Request): Promise<Response> {
   const mensagem = typeof body?.mensagem === "string" ? body.mensagem.trim().slice(0, 600) : "";
   if (!mensagem) return json({ error: "Mensagem vazia." }, 400);
   const ip = ((request.headers.get("x-forwarded-for") || request.headers.get("cf-connecting-ip") || "").split(",")[0] || "anon").trim();
-  if (!permitido(ip)) return json(respostaDaBase(mensagem, body?.gatilhoAtivo ?? null));
+  if (!permitido(ip)) return json({ respostas: ["Recebi bastante mensagem agora 😅 Me dá um minutinho, ou escreve pra vendas@croca.shop."], fonte: "acolhimento", score: 0 });
   const pagina = typeof body?.paginaAtual === "string" ? body.paginaAtual.slice(0, 120) : "/";
   const gatilho = typeof body?.gatilhoAtivo === "string" ? body.gatilhoAtivo.slice(0, 40) : null;
-  return json(await responder({ mensagem, historico: body?.historico as Mensagem[], paginaAtual: pagina, gatilhoAtivo: gatilho }));
+  const sessionId = typeof body?.sessionId === "string" && /^[A-Za-z0-9_-]{6,64}$/.test(body.sessionId) ? body.sessionId : `anon-${Date.now().toString(36)}`;
+
+  const r = await responder({ mensagem, historico: body?.historico as Mensagem[], paginaAtual: pagina, gatilhoAtivo: gatilho, sessionId });
+  await Promise.all([
+    r.kbId && r.fonte !== "acolhimento" ? registrarUso(r.kbId) : Promise.resolve(),
+    salvarConversa({
+      session_id: sessionId,
+      pagina_atual: pagina,
+      gatilho_ativo: gatilho,
+      mensagem_cliente: mensagem,
+      resposta_camila: r.respostas.join("\n"),
+      kb_id_usado: r.kbId,
+      score_confianca: Math.max(0, Math.min(100, r.score)),
+    }),
+  ]);
+  const { kbId: _kb, ...publico } = r;
+  return json(publico);
 }

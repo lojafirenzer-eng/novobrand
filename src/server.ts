@@ -6,6 +6,7 @@ import { handleOrdersApiRouter } from "./lib/orders/router";
 import { handlePaymentRouter } from "./lib/payment-router";
 import { handleVizzionWebhookPost } from "./lib/vizzionpay-webhook";
 import { handleChatConversao } from "./lib/agente/chat";
+import { handleAgenteAdmin } from "./lib/agente/admin-router";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -60,6 +61,8 @@ export default {
       if (request.method === "POST" && new URL(request.url).pathname === "/api/chat-conversao") {
         return await handleChatConversao(request);
       }
+      const agenteAdmin = await handleAgenteAdmin(request);
+      if (agenteAdmin) return agenteAdmin;
       const paymentResponse = await handlePaymentRouter(request);
       if (paymentResponse) return paymentResponse;
       const ordersResponse = await handleOrdersApiRouter(request);

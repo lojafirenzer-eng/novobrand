@@ -1,6 +1,6 @@
 /* Camila • Equipe Crocá — chat de conversão proativo (assistente virtual).
  * Script único, sem dependências: funciona nas páginas estáticas e nas rotas React.
- * Respostas: POST /api/chat-conversao (Gemini com a base de conversas; sem chave, a própria base).
+ * Respostas: POST /api/chat-conversao (motor interno sobre a base viva do Supabase; cada troca vai para o /admin/chat).
  *
  * AJUSTE DE TEMPOS (em segundos): objeto TEMPOS logo abaixo.
  * TESTE RÁPIDO no console do navegador:
@@ -58,6 +58,7 @@
     return { fired: {}, last: 0, engaged: false, closed: false, msgs: [], open: false };
   }
   var state = load();
+  if (!state.sid) { state.sid = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   function save() { try { sessionStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
   function cart() {
@@ -210,7 +211,7 @@
     var reqP = fetch("/api/chat-conversao", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ mensagem: text, historico: historico, paginaAtual: location.pathname, gatilhoAtivo: state.ultimoGatilho || null }),
+      body: JSON.stringify({ mensagem: text, historico: historico, paginaAtual: location.pathname, gatilhoAtivo: state.ultimoGatilho || null, sessionId: state.sid }),
     }).then(function (r) { return r.json(); }).catch(function () { return null; });
     await wait(rand(TEMPOS.lendoMin, TEMPOS.lendoMax));
     var typing = showTyping();
@@ -353,7 +354,7 @@
   window.crocaAgente = {
     gatilho: function (nome) { return disparar(nome, true); },
     abrir: openChat,
-    reset: function () { state = { fired: {}, last: 0, engaged: false, closed: false, msgs: [], open: false }; save(); closeChat(false); hidePeek(); },
+    reset: function () { state = { fired: {}, last: 0, engaged: false, closed: false, msgs: [], open: false, sid: state.sid }; save(); closeChat(false); hidePeek(); },
     tempos: TEMPOS,
     estado: function () { return JSON.parse(JSON.stringify(state)); },
   };
