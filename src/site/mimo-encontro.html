@@ -16,16 +16,14 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="/">Crocá <span>Encontro</span></a>
-    <div class="progress-wrap"><div class="progress-label" id="pText">Capítulo 1 de 5</div><div class="progress-bar"><div class="progress-fill" id="pFill"></div></div></div>
+    <div class="progress-wrap"><div class="progress-label" id="pText">Capítulo 1 de 3</div><div class="progress-bar"><div class="progress-fill" id="pFill"></div></div></div>
   </div>
 </header>
 <main class="container">
   <nav class="tabs" role="tablist" aria-label="Capítulos">
     <button class="tab-btn active" type="button">1. Início</button>
     <button class="tab-btn" type="button">2. Checklist</button>
-    <button class="tab-btn" type="button">3. Jogo às cegas</button>
-    <button class="tab-btn" type="button">4. Perguntas</button>
-    <button class="tab-btn" type="button">5. Dedicatória</button>
+    <button class="tab-btn" type="button">3. Jogo & perguntas</button>
   </nav>
 
   <section class="section active">
@@ -34,7 +32,7 @@
       <div class="hero-body">
         <span class="eyebrow">Atração · Proteger quem ama</span>
         <h1>O Roteiro do Encontro Inesquecível</h1>
-        <p>Uma noite em casa que parece programa especial: um jogo divertido, boas perguntas e um mimo que ninguém esquece.</p>
+        <p>Uma noite em casa que parece programa especial: um jogo divertido e boas perguntas para a conversa render.</p>
       </div>
     </div>
     <div class="card">
@@ -43,7 +41,6 @@
         <li>Arrume o clima com o checklist (5 minutos).</li>
         <li>Jogue a prova dos sabores às cegas e marque o placar aqui.</li>
         <li>Sorteie perguntas para a conversa render.</li>
-        <li>Feche a noite com um cartão de dedicatória.</li>
       </ol>
       <button class="btn-primary" type="button" data-go="1">Começar pelo checklist</button>
     </div>
@@ -53,7 +50,7 @@
     <div class="card">
       <h2>Checklist do encontro</h2>
       <p>Marque conforme for preparando. Fica salvo neste celular.</p>
-      <div class="checklist" data-key="encontro" data-items='["Luz baixa e uma playlist tranquila","Duas taças ou xícaras separadas","Os pacotes Crocá escondidos para o jogo","Uma venda ou lenço para os olhos","Celular no silencioso","Um bilhete escrito à mão (use a aba Dedicatória)"]'></div>
+      <div class="checklist" data-key="encontro" data-items='["Luz baixa e uma playlist tranquila","Duas taças ou xícaras separadas","Os pacotes Crocá escondidos para o jogo","Uma venda ou lenço para os olhos","Celular no silencioso","Um bilhete escrito à mão para entregar no fim da noite"]'></div>
     </div>
   </section>
 
@@ -79,9 +76,6 @@
         <div class="flavor"><img src="/croca/embalagens/zero-branco.webp" alt="Branco Zero Açúcar e Vegano" loading="lazy"><b>Branco Zero</b><small>Zero açúcar e vegano</small></div>
       </div>
     </div>
-  </section>
-
-  <section class="section">
     <div class="card">
       <h2>Sorteador de perguntas</h2>
       <p>Toque para sortear. Vale responder com sinceridade.</p>
@@ -90,31 +84,8 @@
     </div>
   </section>
 
-  <section class="section">
-    <div class="card">
-      <h2>Cartão de dedicatória</h2>
-      <p>Escreva e veja como fica. Copie o texto ou mostre a tela na hora.</p>
-      <label class="field"><span>Para</span><input id="dPara" maxlength="40" placeholder="Nome de quem vai receber"></label>
-      <label class="field"><span>Mensagem</span><textarea id="dMsg" rows="3" maxlength="240" placeholder="Que essa noite seja só o começo de muitas."></textarea></label>
-      <label class="field"><span>De</span><input id="dDe" maxlength="40" placeholder="Seu nome"></label>
-      <div class="dedic" aria-live="polite"><div class="para" id="vPara">Para você</div><div class="msg" id="vMsg">Que essa noite seja só o começo de muitas.</div><div class="de" id="vDe">Com carinho</div></div>
-      <button class="btn-primary" type="button" id="copiarDedic">Copiar texto do cartão</button>
-    </div>
-  </section>
 
-  <section class="sticky-combo" aria-label="Combinação ideal" hidden>
-    <span class="combo-badge">Combinação ideal para o jogo</span>
-    <h2>Degustação 7 sabores</h2>
-    <p>Um pacote de cada sabor para o jogo às cegas: 7 × 250 g por <span class="price">R$ 200,98</span> (20% de desconto), com Correios Grátis. Para um mimo menor, o Kit Presente (Rubi, Branco e Limão) sai R$ 96,90.</p>
-    <div class="real-photos-grid">
-      <div class="real-photo-card"><img src="/croca/embalagens/rubi.webp" alt="Pacote Crocá Rubi" loading="lazy"><div class="real-photo-label">Rubi</div></div>
-      <div class="real-photo-card"><img src="/croca/embalagens/70-cacau.webp" alt="Pacote Crocá 70% Cacau" loading="lazy"><div class="real-photo-label">70% Cacau</div></div>
-      <div class="real-photo-card"><img src="/croca/embalagens/limao.webp" alt="Pacote Crocá Limão Siciliano" loading="lazy"><div class="real-photo-label">Limão</div></div>
-    </div>
-    <button class="btn-primary btn-berry" type="button" data-add-kit="kit-degustacao">Colocar a Degustação no carrinho</button>
-    <a class="btn-primary" href="/produtos">Escolher meu kit na Crocá →</a>
-    <button class="btn-back" type="button" data-inicio>Voltar ao início</button>
-  </section>
+  <section class="buy-box" aria-label="Comprar" data-produto="{&quot;tag&quot;: &quot;Combinação ideal para o jogo&quot;, &quot;variantes&quot;: [{&quot;kit&quot;: &quot;kit-degustacao&quot;, &quot;nome&quot;: &quot;Degustação 7 sabores&quot;, &quot;resumo&quot;: &quot;Um pacote de cada · 7 × 250 g&quot;, &quot;descricao&quot;: &quot;Um pacote de cada sabor, perfeito para o jogo às cegas ou para a turma toda provar: 7 pacotes de 250 g.&quot;, &quot;preco&quot;: 200.98, &quot;de&quot;: 251.23, &quot;imagem&quot;: &quot;/croca/embalagens/linha-completa.webp&quot;, &quot;sabores&quot;: [{&quot;img&quot;: &quot;/croca/embalagens/leite.webp&quot;, &quot;nome&quot;: &quot;Ao Leite&quot;}, {&quot;img&quot;: &quot;/croca/embalagens/branco.webp&quot;, &quot;nome&quot;: &quot;Branco&quot;}, {&quot;img&quot;: &quot;/croca/embalagens/rubi.webp&quot;, &quot;nome&quot;: &quot;Rubi&quot;}, {&quot;img&quot;: &quot;/croca/embalagens/limao.webp&quot;, &quot;nome&quot;: &quot;Limão&quot;}, {&quot;img&quot;: &quot;/croca/embalagens/70-cacau.webp&quot;, &quot;nome&quot;: &quot;70% Cacau&quot;}, {&quot;img&quot;: &quot;/croca/embalagens/zero-preto.webp&quot;, &quot;nome&quot;: &quot;Preto Zero&quot;}, {&quot;img&quot;: &quot;/croca/embalagens/zero-branco.webp&quot;, &quot;nome&quot;: &quot;Branco Zero&quot;}]}, {&quot;kit&quot;: &quot;kit-presente&quot;, &quot;nome&quot;: &quot;Kit Presente&quot;, &quot;resumo&quot;: &quot;Rubi, Branco e Limão · 3 × 250 g&quot;, &quot;descricao&quot;: &quot;Rubi, Branco e Limão Siciliano: visual delicado e sabores que surpreendem. 3 pacotes de 250 g.&quot;, &quot;preco&quot;: 96.9, &quot;de&quot;: 107.67, &quot;imagem&quot;: &quot;/croca/embalagens/pov-sabores.webp&quot;, &quot;sabores&quot;: [{&quot;img&quot;: &quot;/croca/embalagens/rubi.webp&quot;, &quot;nome&quot;: &quot;Rubi&quot;}, {&quot;img&quot;: &quot;/croca/embalagens/branco.webp&quot;, &quot;nome&quot;: &quot;Branco&quot;}, {&quot;img&quot;: &quot;/croca/embalagens/limao.webp&quot;, &quot;nome&quot;: &quot;Limão&quot;}]}]}" hidden></section>
 </main>
 <script src="/croca/mimo/mimo.js" defer></script>
 <script>
@@ -157,20 +128,6 @@
     ult = i; $("pergunta").textContent = perguntas[i];
   });
 
-  function cartao() {
-    $("vPara").textContent = s.dPara ? "Para " + s.dPara : "Para você";
-    $("vMsg").textContent = s.dMsg || "Que essa noite seja só o começo de muitas.";
-    $("vDe").textContent = s.dDe ? "Com carinho, " + s.dDe : "Com carinho";
-  }
-  [["dPara", "dPara"], ["dMsg", "dMsg"], ["dDe", "dDe"]].forEach(function (p) {
-    $(p[0]).value = s[p[1]] || "";
-    $(p[0]).addEventListener("input", function () { s[p[1]] = this.value; save(); cartao(); });
-  });
-  cartao();
-  $("copiarDedic").addEventListener("click", function () {
-    var txt = $("vPara").textContent + "\n\n" + $("vMsg").textContent + "\n\n" + $("vDe").textContent;
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { window.mimoToast && window.mimoToast("Cartão copiado 💌"); });
-  });
 })();
 </script>
 </body>
