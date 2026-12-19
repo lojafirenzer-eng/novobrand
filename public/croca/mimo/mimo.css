@@ -120,3 +120,11 @@ body.mimo { font-family:'Plus Jakarta Sans',system-ui,sans-serif; background:var
 .buy-trust { list-style:none; display:grid; gap:6px; margin:14px 0 4px; padding:12px; background:var(--bg-cream); border:1px solid var(--border); border-radius:14px; font-size:.8rem; color:var(--choco-soft); }
 .buy-trust li { display:flex; gap:8px; align-items:flex-start; }
 .buy-trust li::before { content:"✓"; color:var(--ok); font-weight:800; }
+
+/* Fotos de cena (geradas por IA em public/mimo/img/) com aviso de imagem ilustrativa */
+.hero-media { position:relative; }
+.ilustrativa { position:absolute; right:8px; bottom:8px; font-size:.64rem; font-weight:600; color:#FFF; background:rgba(46,26,18,.55); padding:2px 8px; border-radius:99px; }
+.scene { margin:0 0 14px; border-radius:var(--radius); overflow:hidden; border:1px solid var(--border); background:var(--bg-soft); position:relative; }
+.scene img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; }
+.scene figcaption { position:absolute; right:8px; bottom:8px; font-size:.64rem; font-weight:600; color:#FFF; background:rgba(46,26,18,.55); padding:2px 8px; border-radius:99px; }
+.scene[hidden] { display:none; }

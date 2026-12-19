@@ -20,6 +20,24 @@
   }
   window.mimoToast = toast;
 
+  // Fotos de cena: se a imagem gerada ainda não existe, o topo volta para a foto real e a cena do meio some.
+  function semFoto(img) {
+    var reserva = img.getAttribute("data-fallback");
+    if (reserva) {
+      img.removeAttribute("data-fallback");
+      img.src = reserva;
+      var aviso = img.parentNode && img.parentNode.querySelector(".ilustrativa");
+      if (aviso) aviso.remove();
+      return;
+    }
+    var fig = img.closest && img.closest("[data-opcional]");
+    if (fig) fig.hidden = true;
+  }
+  [].slice.call(document.querySelectorAll("img[data-fallback], [data-opcional] img")).forEach(function (img) {
+    if (img.complete && img.naturalWidth === 0) semFoto(img);
+    else img.addEventListener("error", function () { semFoto(img); });
+  });
+
   // Abas
   var tabs = [].slice.call(document.querySelectorAll(".tab-btn"));
   var sections = [].slice.call(document.querySelectorAll(".section"));
