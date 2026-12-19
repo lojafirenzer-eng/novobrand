@@ -26,8 +26,9 @@
     pixPendente: 90, // 7. Pix gerado e não pago
     retornoAbaFora: 15, // 8. tempo mínimo fora da aba
     intervaloEntreGatilhos: 45, // trava: mínimo entre dois gatilhos
-    lendoMin: 1.2, lendoMax: 2.5, // delay "lendo a mensagem"
-    digitandoMin: 2.0, digitandoMax: 4.5, // "Camila está digitando..." nas respostas
+    respostaMin: 7, respostaMax: 15, // tempo total até a 1ª resposta aparecer (lendo + digitando), cresce com o tamanho do texto
+    lendoMin: 2.0, lendoMax: 4.0, // parte "lendo a mensagem" (sem indicador), dentro do tempo total
+    digitandoMin: 2.0, digitandoMax: 4.5, // "Camila está digitando..." no 2º balão e nas mensagens curtas da montagem do pedido
     digitandoGatilhoMin: 1.8, digitandoGatilhoMax: 2.8, // ...nos gatilhos automáticos
     entreBaloes: 1.5, // intervalo entre 2 balões seguidos
   };
@@ -235,11 +236,15 @@
     var typing = showTyping();
     var data = await reqP;
     var respostas = (data && Array.isArray(data.respostas) && data.respostas.length) ? data.respostas : ["Ops, minha conexão oscilou aqui. Pode mandar de novo? Se preferir, a equipe responde em vendas@croca.shop."];
+    // Tempo total da 1ª resposta entre respostaMin e respostaMax: texto curto perto de 7 s, longo perto de 15 s.
+    var len1 = String(respostas[0]).length;
+    var alvo = TEMPOS.respostaMin + Math.min(1, len1 / 220) * (TEMPOS.respostaMax - TEMPOS.respostaMin - 1.5) + Math.random() * 1.5;
+    alvo = Math.min(TEMPOS.respostaMax, Math.max(TEMPOS.respostaMin, alvo)) * 1000;
     for (var i = 0; i < respostas.length; i++) {
       var r = String(respostas[i]);
       var tempo = Math.min(TEMPOS.digitandoMax * 1000, Math.max(TEMPOS.digitandoMin * 1000, r.length * 38));
-      var jaFoi = i === 0 ? Date.now() - started - TEMPOS.lendoMin * 1000 : 0;
-      await wait(Math.max(400, tempo - Math.max(0, jaFoi)));
+      if (i === 0) await wait(Math.max(400, alvo - (Date.now() - started)));
+      else await wait(tempo);
       if (typing.parentNode) typing.remove();
       addBubble(r, "camila");
       state.msgs.push({ autor: "camila", texto: r }); save();
