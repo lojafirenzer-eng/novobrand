@@ -4,9 +4,11 @@
 // /croca/exit/exit-offer.js (oferta 1 -> downsell -> carrinho com cupom -> checkout).
 
 export const EXIT_OFFER_SRC = "/croca/exit/exit-offer.js";
+// Camila • Equipe Crocá: chat de conversão proativo (public/croca/agente/agente.js).
+export const AGENTE_SRC = "/croca/agente/agente.js";
 
 const COMMERCIAL_TAGS =
-  `<link rel="stylesheet" href="/croca/commercial/commercial.css"><script type="module" src="/croca/commercial/index.js"></script><script defer src="${EXIT_OFFER_SRC}"></script>`;
+  `<link rel="stylesheet" href="/croca/commercial/commercial.css"><script type="module" src="/croca/commercial/index.js"></script><script defer src="${EXIT_OFFER_SRC}"></script><script defer src="${AGENTE_SRC}"></script>`;
 
 export function injectCommercialModules(html: string): string {
   if (html.includes("/croca/commercial/index.js")) return html;
