@@ -4,6 +4,7 @@ import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { handleOrdersApiRouter } from "./lib/orders/router";
 import { handlePaymentRouter } from "./lib/payment-router";
+import { handleVizzionWebhookPost } from "./lib/vizzionpay-webhook";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -52,6 +53,9 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      if (request.method === "POST" && new URL(request.url).pathname === "/api/public/vizzionpay-webhook") {
+        return await handleVizzionWebhookPost(request);
+      }
       const paymentResponse = await handlePaymentRouter(request);
       if (paymentResponse) return paymentResponse;
       const ordersResponse = await handleOrdersApiRouter(request);
