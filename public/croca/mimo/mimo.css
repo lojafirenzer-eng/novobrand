@@ -138,3 +138,7 @@ body.mimo { font-family:'Plus Jakarta Sans',system-ui,sans-serif; background:var
 .quiz-cta-body p { font-size:.92rem; color:var(--choco-soft); margin-bottom:10px; }
 .quiz-steps { margin:0 0 14px; padding-left:20px; color:var(--choco); font-size:.9rem; font-weight:600; }
 .quiz-steps li { margin-bottom:4px; }
+
+/* Mesmo zoom do resto do site: 15% menor no celular, 10% menor no computador. */
+@media (max-width: 767px) { html { zoom: .85; } html .psc-drawer { height: auto; max-height: none; } }
+@media (min-width: 768px) { html { zoom: .9; } html .psc-drawer { height: auto; max-height: none; } }

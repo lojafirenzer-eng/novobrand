@@ -143,22 +143,21 @@
 
   // No celular, sobe o botão se houver algo clicável no canto (barra de comprar, "Finalizar pedido"...).
   function placeAboveButtons() {
-    if (!root) return;
-    var base = 18, x = window.innerWidth - 40, off = base;
+    if (!root || !btn) return;
+    var off = 18;
     if (isMobile()) {
-      // Confere a borda de baixo e o meio do botão; sobe até nenhum dos dois cair em algo clicável.
-      var ocupado = function (y) {
-        var hit = (document.elementsFromPoint ? document.elementsFromPoint(x, y) : []).filter(function (n) { return !root.contains(n); })[0];
-        return !!(hit && hit.closest && hit.closest("a,button,input,select,textarea,label,[role=button],[data-buybar],.buybar,.psc-footer"));
-      };
-      for (var tries = 0; tries < 16; tries++) {
-        var baixo = window.innerHeight - off - 3;
-        if (!ocupado(baixo) && !ocupado(baixo - 24)) break;
-        off += 20;
-      }
+      // Barras fixas no rodapé que o botão não pode cobrir (altura em px da própria página, vale com qualquer zoom).
+      var barras = [].slice.call(document.querySelectorAll(".buybar.is-visible, [data-buybar].is-visible, .psc.is-open .psc-footer, [data-sticky-cta]"));
+      barras.forEach(function (el) {
+        var cs = getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden" || !el.offsetHeight) return;
+        off = Math.max(off, el.offsetHeight + 12);
+      });
     }
     root.style.setProperty("--cag-bottom", off + "px");
   }
+
+
 
   function addBubble(text, who) {
     if (!msgsEl) return;

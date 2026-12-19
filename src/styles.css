@@ -246,3 +246,11 @@ html, body { max-width: 100%; }
   html .min-h-screen { min-height: calc(100dvh / 0.9); }
   html .h-screen { height: calc(100dvh / 0.9); }
 }
+
+/* Celular: site 15% menor (zoom .85). Campos não dão zoom ao tocar por causa do maximum-scale=1 no viewport. */
+@media (max-width: 767px) {
+  html { zoom: 0.85; }
+  html .psc-drawer { height: auto; max-height: none; }
+  html .min-h-screen { min-height: calc(100dvh / 0.85); }
+  html .h-screen { height: calc(100dvh / 0.85); }
+}
