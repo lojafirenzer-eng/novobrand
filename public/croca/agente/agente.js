@@ -72,7 +72,7 @@
     ".cag *{box-sizing:border-box}" +
     ".cag-btn{position:relative;width:58px;height:58px;border-radius:50%;border:0;padding:0;cursor:pointer;background:none;box-shadow:0 8px 22px rgba(90,31,20,.28);display:block;margin-left:auto}" +
     ".cag-btn:focus-visible,.cag-send:focus-visible,.cag-x:focus-visible{outline:3px solid #C21A35;outline-offset:3px}" +
-    ".cag-av{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden}" +
+    ".cag-av{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;object-fit:cover;background:#f6d2be}" +
     ".cag-dot{position:absolute;right:2px;bottom:3px;width:13px;height:13px;border-radius:50%;background:#22a85a;border:2px solid #fff8f1}" +
     ".cag-pulse .cag-btn{animation:cagp 1.1s ease-out 2}" +
     "@keyframes cagp{0%{box-shadow:0 0 0 0 rgba(194,26,53,.45)}100%{box-shadow:0 0 0 16px rgba(194,26,53,0)}}" +
@@ -112,11 +112,8 @@
     "@media (max-width:640px){.cag{right:12px}.cag-btn{width:52px;height:52px}.cag-peek{bottom:62px;font-size:14px;padding:10px 28px 10px 12px}.cag-win{bottom:62px;height:min(500px,calc(100vh - 100px))}}" +
     "@media (prefers-reduced-motion:reduce){.cag *{animation:none!important}}";
 
-  // Avatar ilustrado (não é foto de pessoa real).
-  var AVATAR =
-    '<svg class="cag-av" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="cagg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E2344F"/><stop offset="1" stop-color="#9E1229"/></linearGradient></defs>' +
-    '<rect width="64" height="64" fill="url(#cagg)"/><circle cx="32" cy="27" r="11" fill="#F6D2BE"/><path d="M19 26c0-9 6-14 13-14s13 5 13 14c-3-4-7-6-13-6s-10 2-13 6z" fill="#4A2417"/>' +
-    '<path d="M12 64c2-12 10-18 20-18s18 6 20 18z" fill="#FFF8F1"/><circle cx="28" cy="28" r="1.3" fill="#4A2417"/><circle cx="36" cy="28" r="1.3" fill="#4A2417"/><path d="M28.5 32.5c2 1.6 5 1.6 7 0" stroke="#B5473B" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
+  // Foto da Camila (rosto usado com autorização). Arquivo: public/croca/agente/camila.webp (192 × 192).
+  var AVATAR = '<img class="cag-av" src="/croca/agente/camila.webp" alt="" width="58" height="58" decoding="async">';
 
   var root, btn, peek, win, msgsEl, input, sendBtn, busy = false;
 
