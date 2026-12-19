@@ -49,7 +49,7 @@
     sections.forEach(function (s, x) { s.classList.toggle("active", x === i); });
     tabs.forEach(function (b, x) { b.classList.toggle("active", x === i); b.setAttribute("aria-selected", x === i ? "true" : "false"); });
     // "Combinação ideal" só aparece no último capítulo da página.
-    [].slice.call(document.querySelectorAll(".sticky-combo, .buy-box")).forEach(function (c) { c.hidden = i !== sections.length - 1; });
+    [].slice.call(document.querySelectorAll(".sticky-combo, .buy-box, .quiz-cta")).forEach(function (c) { c.hidden = i !== sections.length - 1; });
     if (pText) pText.textContent = "Capítulo " + (i + 1) + " de " + sections.length;
     if (pFill) pFill.style.width = ((i + 1) / sections.length) * 100 + "%";
     store.tab = i; save();
