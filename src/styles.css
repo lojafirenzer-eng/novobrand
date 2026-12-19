@@ -247,12 +247,36 @@ html, body { max-width: 100%; }
   html .h-screen { height: calc(100dvh / 0.9); }
 }
 
-/* Celular: site 25% menor (zoom .75). Campos não dão zoom ao tocar por causa do maximum-scale=1 no viewport. */
+/* Celular: sem zoom. Em vez de encolher tudo (deixava letras de 7–10 px e botões pequenos),
+   o celular tem letras legíveis e menos espaço vazio, para caber mais na tela. */
 @media (max-width: 767px) {
-  html { zoom: 0.75; }
-  html .psc-drawer { height: auto; max-height: none; }
-  html .min-h-screen { min-height: calc(100dvh / 0.75); }
-  html .h-screen { height: calc(100dvh / 0.75); }
+  html { zoom: 1; }
+}
+@media (max-width: 639px) {
+  /* menos espaço vazio entre blocos */
+  html .py-20 { padding-block: 2.5rem; }
+  html .py-16 { padding-block: 2.25rem; }
+  html .py-14 { padding-block: 2rem; }
+  html .py-12 { padding-block: 1.75rem; }
+  html .py-10 { padding-block: 1.5rem; }
+  html .mt-12 { margin-top: 1.75rem; }
+  html .mt-10 { margin-top: 1.5rem; }
+  html .mt-9 { margin-top: 1.25rem; }
+  html .mt-8 { margin-top: 1.25rem; }
+  html .gap-10 { gap: 1.25rem; }
+  html .gap-8 { gap: 1rem; }
+  html .space-y-8 > :not(:last-child) { margin-bottom: 1.25rem; }
+  html .p-8 { padding: 1.25rem; }
+  html .p-7, html .p-6 { padding: 1rem; }
+  html .px-6 { padding-inline: 1rem; }
+  /* títulos proporcionais à tela */
+  html .text-5xl { font-size: 2rem; line-height: 1.12; }
+  html .text-4xl { font-size: 1.75rem; line-height: 1.15; }
+  html .text-3xl { font-size: 1.5rem; line-height: 1.2; }
+  /* nada de letra menor que 12 px */
+  html .text-\[10px\], html .text-\[11px\] { font-size: 12px; }
+  /* botões pequenos ficam do tamanho do dedo */
+  html button.size-8, html button.size-7 { width: 40px; height: 40px; }
 }
 
 /* Nenhuma coluna de grade fica mais larga que a tela: sem isso um texto comprido

@@ -571,8 +571,22 @@ p { margin: 0 0 var(--sp-4); }
   html .psc-drawer { height: auto; max-height: none; }
 }
 
-/* Celular: site 25% menor (zoom .75). Campos não dão zoom ao tocar por causa do maximum-scale=1 no viewport. */
+/* Celular: sem zoom (o zoom deixava letras de 7–10 px). Letras legíveis e menos espaço vazio. */
 @media (max-width: 767px) {
-  html { zoom: .75; }
+  html { zoom: 1; }
   html .psc-drawer { height: auto; max-height: none; }
+  :root { --sp-5: 18px; --sp-6: 24px; --sp-7: 32px; --sp-8: 44px; }
+  .announce { font-size: .74rem; }
+  .gallery__tag { font-size: .7rem; }
+  .flavor__badge { font-size: .68rem; }
+  .qty button { width: 44px; height: 44px; }
+}
+
+/* Celular: nenhuma letra abaixo de 12 px (selos com 11 px no mínimo) e botões do tamanho do dedo */
+@media (max-width: 767px) {
+  /* etiquetas pequenas espalhadas em várias regras: no celular ficam todas com 12 px */
+  html body .tag, html body .gallery__tag, html body .cm-gift-preview__label { font-size: 12px; }
+  .pack__weight, .buybar__info span, .announce, .gallery__tag, .flavor, .kitcard .card__price small, .kitpick label, .tag { font-size: 12px; }
+  .flavor__badge { font-size: 11px; }
+  [data-cookie-ok] { min-height: 40px; padding: 0 16px; }
 }

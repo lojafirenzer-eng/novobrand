@@ -139,8 +139,8 @@ body.mimo { font-family:'Plus Jakarta Sans',system-ui,sans-serif; background:var
 .quiz-steps { margin:0 0 14px; padding-left:20px; color:var(--choco); font-size:.9rem; font-weight:600; }
 .quiz-steps li { margin-bottom:4px; }
 
-/* Mesmo zoom do resto do site: 25% menor no celular, 10% menor no computador. */
-@media (max-width: 767px) { html { zoom: .75; } html .psc-drawer { height: auto; max-height: none; } }
+/* Celular sem zoom (letras legíveis); computador 10% menor como o resto do site. */
+@media (max-width: 767px) { html { zoom: 1; } html .psc-drawer { height: auto; max-height: none; } }
 @media (min-width: 768px) { html { zoom: .9; } html .psc-drawer { height: auto; max-height: none; } }
 
 /* Modo embutido (guia dentro do /quizz-mimo) */
@@ -151,3 +151,9 @@ body.mimo-embed { padding-bottom:8px; background:transparent; }
 body.mimo-embed .topbar, body.mimo-embed .quiz-cta { display:none !important; }
 body.mimo-embed .tabs { position:sticky; top:0; z-index:5; background:var(--bg-cream); padding-top:10px; }
 body.mimo-embed .psc, body.mimo-embed .psc-overlay { display:none !important; }
+
+/* Celular: nenhuma letra abaixo de 12 px */
+@media (max-width: 767px) {
+  .brand span, .progress-label, .eyebrow, .flavor small, .combo-badge, .real-photo-label, .buy-thumbs figcaption,
+  .buy-tag, .ilustrativa, .scene figcaption { font-size: 12px; }
+}

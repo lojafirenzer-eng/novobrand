@@ -110,7 +110,7 @@
     ".cag-addr input:focus{outline:none;border-color:#C21A35}.cag-addr .full{grid-column:1/-1}" +
     ".cag-addr small{grid-column:1/-1;font-size:11.5px;color:#8a6a5e}.cag-addr .err{color:#b4232f}" +
     "@keyframes cagu{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}" +
-    "@media (max-width:640px){.cag{right:12px}.cag-btn{width:52px;height:52px}.cag-peek{bottom:62px;font-size:14px;padding:10px 28px 10px 12px}.cag-win{bottom:62px;height:min(500px,calc(100vh - 100px))}}" +
+    "@media (max-width:640px){.cag{right:12px}.cag-btn{width:52px;height:52px}.cag-peek{bottom:62px;width:min(250px,calc(100vw - 80px));font-size:14px;padding:10px 28px 10px 12px}.cag-win{bottom:62px;height:min(500px,calc(100vh - 100px))}}" +
     "@media (prefers-reduced-motion:reduce){.cag *{animation:none!important}}";
 
   // Foto da Camila (rosto usado com autorização). Arquivo: public/croca/agente/camila.webp (192 × 192).
@@ -417,6 +417,8 @@
     peek.querySelector(".cag-typing").outerHTML = "<span>" + fmt(texto) + "</span>";
     state.msgs.push({ autor: "camila", texto: texto }); save();
     peek.addEventListener("click", function () { openChat(); });
+    // no celular o balão some sozinho depois de um tempo para não ficar em cima da página (a mensagem continua no chat)
+    if (window.innerWidth < 640) { var este = peek; setTimeout(function () { if (peek === este) hidePeek(); }, 12000); }
     return true;
   }
 
