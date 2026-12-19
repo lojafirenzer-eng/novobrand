@@ -18,6 +18,7 @@ import { Route as ContatoRouteImport } from './routes/contato'
 import { Route as CriarContaRouteImport } from './routes/criar-conta'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as GarantiaRouteImport } from './routes/garantia'
+import { Route as MeuPedidoRouteImport } from './routes/meu-pedido'
 import { Route as NovidasRouteImport } from './routes/novidas'
 import { Route as ObrigadoRouteImport } from './routes/obrigado'
 import { Route as PerguntasFrequentesRouteImport } from './routes/perguntas-frequentes'
@@ -31,7 +32,15 @@ import { Route as SejaUmRevendedorRouteImport } from './routes/seja-um-revendedo
 import { Route as SejaUmaInfluencerRouteImport } from './routes/seja-uma-influencer'
 import { Route as SobreRouteImport } from './routes/sobre'
 import { Route as TermosECondicoesRouteImport } from './routes/termos-e-condicoes'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminChatRouteImport } from './routes/admin/chat'
+import { Route as AdminPedidosRouteImport } from './routes/admin/pedidos'
 import { Route as AdminRecuperacaoRouteImport } from './routes/admin/recuperacao'
+import { Route as MimoAnfitriaRouteImport } from './routes/mimo/anfitria'
+import { Route as MimoEncontroRouteImport } from './routes/mimo/encontro'
+import { Route as MimoPresenteRouteImport } from './routes/mimo/presente'
+import { Route as MimoRitual16hRouteImport } from './routes/mimo/ritual-16h'
+import { Route as MimoSemCulpaRouteImport } from './routes/mimo/sem-culpa'
 import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
 import { Route as QuizzSlugRouteImport } from './routes/quizz_.$slug'
 import { Route as ApiPublicPaymentRouteImport } from './routes/api/public/payment'
@@ -88,6 +97,11 @@ const EntrarRoute = EntrarRouteImport.update({
 const GarantiaRoute = GarantiaRouteImport.update({
   id: '/garantia',
   path: '/garantia',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MeuPedidoRoute = MeuPedidoRouteImport.update({
+  id: '/meu-pedido',
+  path: '/meu-pedido',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NovidasRoute = NovidasRouteImport.update({
@@ -155,9 +169,49 @@ const TermosECondicoesRoute = TermosECondicoesRouteImport.update({
   path: '/termos-e-condicoes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminChatRoute = AdminChatRouteImport.update({
+  id: '/admin/chat',
+  path: '/admin/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminPedidosRoute = AdminPedidosRouteImport.update({
+  id: '/admin/pedidos',
+  path: '/admin/pedidos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminRecuperacaoRoute = AdminRecuperacaoRouteImport.update({
   id: '/admin/recuperacao',
   path: '/admin/recuperacao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MimoAnfitriaRoute = MimoAnfitriaRouteImport.update({
+  id: '/mimo/anfitria',
+  path: '/mimo/anfitria',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MimoEncontroRoute = MimoEncontroRouteImport.update({
+  id: '/mimo/encontro',
+  path: '/mimo/encontro',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MimoPresenteRoute = MimoPresenteRouteImport.update({
+  id: '/mimo/presente',
+  path: '/mimo/presente',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MimoRitual16hRoute = MimoRitual16hRouteImport.update({
+  id: '/mimo/ritual-16h',
+  path: '/mimo/ritual-16h',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MimoSemCulpaRoute = MimoSemCulpaRouteImport.update({
+  id: '/mimo/sem-culpa',
+  path: '/mimo/sem-culpa',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProdutoSlugRoute = ProdutoSlugRouteImport.update({
@@ -234,6 +288,7 @@ export interface FileRoutesByFullPath {
   '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/garantia': typeof GarantiaRoute
+  '/meu-pedido': typeof MeuPedidoRoute
   '/novidas': typeof NovidasRoute
   '/obrigado': typeof ObrigadoRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
@@ -247,9 +302,17 @@ export interface FileRoutesByFullPath {
   '/seja-uma-influencer': typeof SejaUmaInfluencerRoute
   '/sobre': typeof SobreRoute
   '/termos-e-condicoes': typeof TermosECondicoesRoute
+  '/admin/chat': typeof AdminChatRoute
+  '/admin/pedidos': typeof AdminPedidosRoute
   '/admin/recuperacao': typeof AdminRecuperacaoRoute
+  '/mimo/anfitria': typeof MimoAnfitriaRoute
+  '/mimo/encontro': typeof MimoEncontroRoute
+  '/mimo/presente': typeof MimoPresenteRoute
+  '/mimo/ritual-16h': typeof MimoRitual16hRoute
+  '/mimo/sem-culpa': typeof MimoSemCulpaRoute
   '/produto/$slug': typeof ProdutoSlugRoute
   '/quizz/$slug': typeof QuizzSlugRoute
+  '/admin/': typeof AdminIndexRoute
   '/api/public/payment': typeof ApiPublicPaymentRoute
   '/api/public/payment-status': typeof ApiPublicPaymentStatusRoute
   '/api/public/tiktok-checkout': typeof ApiPublicTiktokCheckoutRoute
@@ -271,6 +334,7 @@ export interface FileRoutesByTo {
   '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/garantia': typeof GarantiaRoute
+  '/meu-pedido': typeof MeuPedidoRoute
   '/novidas': typeof NovidasRoute
   '/obrigado': typeof ObrigadoRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
@@ -284,9 +348,17 @@ export interface FileRoutesByTo {
   '/seja-uma-influencer': typeof SejaUmaInfluencerRoute
   '/sobre': typeof SobreRoute
   '/termos-e-condicoes': typeof TermosECondicoesRoute
+  '/admin/chat': typeof AdminChatRoute
+  '/admin/pedidos': typeof AdminPedidosRoute
   '/admin/recuperacao': typeof AdminRecuperacaoRoute
+  '/mimo/anfitria': typeof MimoAnfitriaRoute
+  '/mimo/encontro': typeof MimoEncontroRoute
+  '/mimo/presente': typeof MimoPresenteRoute
+  '/mimo/ritual-16h': typeof MimoRitual16hRoute
+  '/mimo/sem-culpa': typeof MimoSemCulpaRoute
   '/produto/$slug': typeof ProdutoSlugRoute
   '/quizz/$slug': typeof QuizzSlugRoute
+  '/admin': typeof AdminIndexRoute
   '/api/public/payment': typeof ApiPublicPaymentRoute
   '/api/public/payment-status': typeof ApiPublicPaymentStatusRoute
   '/api/public/tiktok-checkout': typeof ApiPublicTiktokCheckoutRoute
@@ -309,6 +381,7 @@ export interface FileRoutesById {
   '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/garantia': typeof GarantiaRoute
+  '/meu-pedido': typeof MeuPedidoRoute
   '/novidas': typeof NovidasRoute
   '/obrigado': typeof ObrigadoRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
@@ -322,9 +395,17 @@ export interface FileRoutesById {
   '/seja-uma-influencer': typeof SejaUmaInfluencerRoute
   '/sobre': typeof SobreRoute
   '/termos-e-condicoes': typeof TermosECondicoesRoute
+  '/admin/chat': typeof AdminChatRoute
+  '/admin/pedidos': typeof AdminPedidosRoute
   '/admin/recuperacao': typeof AdminRecuperacaoRoute
+  '/mimo/anfitria': typeof MimoAnfitriaRoute
+  '/mimo/encontro': typeof MimoEncontroRoute
+  '/mimo/presente': typeof MimoPresenteRoute
+  '/mimo/ritual-16h': typeof MimoRitual16hRoute
+  '/mimo/sem-culpa': typeof MimoSemCulpaRoute
   '/produto/$slug': typeof ProdutoSlugRoute
   '/quizz_/$slug': typeof QuizzSlugRoute
+  '/admin/': typeof AdminIndexRoute
   '/api/public/payment': typeof ApiPublicPaymentRoute
   '/api/public/payment-status': typeof ApiPublicPaymentStatusRoute
   '/api/public/tiktok-checkout': typeof ApiPublicTiktokCheckoutRoute
@@ -348,6 +429,7 @@ export interface FileRouteTypes {
     | '/criar-conta'
     | '/entrar'
     | '/garantia'
+    | '/meu-pedido'
     | '/novidas'
     | '/obrigado'
     | '/perguntas-frequentes'
@@ -361,9 +443,17 @@ export interface FileRouteTypes {
     | '/seja-uma-influencer'
     | '/sobre'
     | '/termos-e-condicoes'
+    | '/admin/chat'
+    | '/admin/pedidos'
     | '/admin/recuperacao'
+    | '/mimo/anfitria'
+    | '/mimo/encontro'
+    | '/mimo/presente'
+    | '/mimo/ritual-16h'
+    | '/mimo/sem-culpa'
     | '/produto/$slug'
     | '/quizz/$slug'
+    | '/admin/'
     | '/api/public/payment'
     | '/api/public/payment-status'
     | '/api/public/tiktok-checkout'
@@ -385,6 +475,7 @@ export interface FileRouteTypes {
     | '/criar-conta'
     | '/entrar'
     | '/garantia'
+    | '/meu-pedido'
     | '/novidas'
     | '/obrigado'
     | '/perguntas-frequentes'
@@ -398,9 +489,17 @@ export interface FileRouteTypes {
     | '/seja-uma-influencer'
     | '/sobre'
     | '/termos-e-condicoes'
+    | '/admin/chat'
+    | '/admin/pedidos'
     | '/admin/recuperacao'
+    | '/mimo/anfitria'
+    | '/mimo/encontro'
+    | '/mimo/presente'
+    | '/mimo/ritual-16h'
+    | '/mimo/sem-culpa'
     | '/produto/$slug'
     | '/quizz/$slug'
+    | '/admin'
     | '/api/public/payment'
     | '/api/public/payment-status'
     | '/api/public/tiktok-checkout'
@@ -422,6 +521,7 @@ export interface FileRouteTypes {
     | '/criar-conta'
     | '/entrar'
     | '/garantia'
+    | '/meu-pedido'
     | '/novidas'
     | '/obrigado'
     | '/perguntas-frequentes'
@@ -435,9 +535,17 @@ export interface FileRouteTypes {
     | '/seja-uma-influencer'
     | '/sobre'
     | '/termos-e-condicoes'
+    | '/admin/chat'
+    | '/admin/pedidos'
     | '/admin/recuperacao'
+    | '/mimo/anfitria'
+    | '/mimo/encontro'
+    | '/mimo/presente'
+    | '/mimo/ritual-16h'
+    | '/mimo/sem-culpa'
     | '/produto/$slug'
     | '/quizz_/$slug'
+    | '/admin/'
     | '/api/public/payment'
     | '/api/public/payment-status'
     | '/api/public/tiktok-checkout'
@@ -460,6 +568,7 @@ export interface RootRouteChildren {
   CriarContaRoute: typeof CriarContaRoute
   EntrarRoute: typeof EntrarRoute
   GarantiaRoute: typeof GarantiaRoute
+  MeuPedidoRoute: typeof MeuPedidoRoute
   NovidasRoute: typeof NovidasRoute
   ObrigadoRoute: typeof ObrigadoRoute
   PerguntasFrequentesRoute: typeof PerguntasFrequentesRoute
@@ -473,9 +582,17 @@ export interface RootRouteChildren {
   SejaUmaInfluencerRoute: typeof SejaUmaInfluencerRoute
   SobreRoute: typeof SobreRoute
   TermosECondicoesRoute: typeof TermosECondicoesRoute
+  AdminChatRoute: typeof AdminChatRoute
+  AdminPedidosRoute: typeof AdminPedidosRoute
   AdminRecuperacaoRoute: typeof AdminRecuperacaoRoute
+  MimoAnfitriaRoute: typeof MimoAnfitriaRoute
+  MimoEncontroRoute: typeof MimoEncontroRoute
+  MimoPresenteRoute: typeof MimoPresenteRoute
+  MimoRitual16hRoute: typeof MimoRitual16hRoute
+  MimoSemCulpaRoute: typeof MimoSemCulpaRoute
   ProdutoSlugRoute: typeof ProdutoSlugRoute
   QuizzSlugRoute: typeof QuizzSlugRoute
+  AdminIndexRoute: typeof AdminIndexRoute
   ApiPublicPaymentRoute: typeof ApiPublicPaymentRoute
   ApiPublicPaymentStatusRoute: typeof ApiPublicPaymentStatusRoute
   ApiPublicTiktokCheckoutRoute: typeof ApiPublicTiktokCheckoutRoute
@@ -551,6 +668,13 @@ declare module '@tanstack/react-router' {
       path: '/garantia'
       fullPath: '/garantia'
       preLoaderRoute: typeof GarantiaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/meu-pedido': {
+      id: '/meu-pedido'
+      path: '/meu-pedido'
+      fullPath: '/meu-pedido'
+      preLoaderRoute: typeof MeuPedidoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/novidas': {
@@ -644,11 +768,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermosECondicoesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/chat': {
+      id: '/admin/chat'
+      path: '/admin/chat'
+      fullPath: '/admin/chat'
+      preLoaderRoute: typeof AdminChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/pedidos': {
+      id: '/admin/pedidos'
+      path: '/admin/pedidos'
+      fullPath: '/admin/pedidos'
+      preLoaderRoute: typeof AdminPedidosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/recuperacao': {
       id: '/admin/recuperacao'
       path: '/admin/recuperacao'
       fullPath: '/admin/recuperacao'
       preLoaderRoute: typeof AdminRecuperacaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mimo/anfitria': {
+      id: '/mimo/anfitria'
+      path: '/mimo/anfitria'
+      fullPath: '/mimo/anfitria'
+      preLoaderRoute: typeof MimoAnfitriaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mimo/encontro': {
+      id: '/mimo/encontro'
+      path: '/mimo/encontro'
+      fullPath: '/mimo/encontro'
+      preLoaderRoute: typeof MimoEncontroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mimo/presente': {
+      id: '/mimo/presente'
+      path: '/mimo/presente'
+      fullPath: '/mimo/presente'
+      preLoaderRoute: typeof MimoPresenteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mimo/ritual-16h': {
+      id: '/mimo/ritual-16h'
+      path: '/mimo/ritual-16h'
+      fullPath: '/mimo/ritual-16h'
+      preLoaderRoute: typeof MimoRitual16hRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mimo/sem-culpa': {
+      id: '/mimo/sem-culpa'
+      path: '/mimo/sem-culpa'
+      fullPath: '/mimo/sem-culpa'
+      preLoaderRoute: typeof MimoSemCulpaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/produto/$slug': {
@@ -748,6 +928,7 @@ const rootRouteChildren: RootRouteChildren = {
   CriarContaRoute: CriarContaRoute,
   EntrarRoute: EntrarRoute,
   GarantiaRoute: GarantiaRoute,
+  MeuPedidoRoute: MeuPedidoRoute,
   NovidasRoute: NovidasRoute,
   ObrigadoRoute: ObrigadoRoute,
   PerguntasFrequentesRoute: PerguntasFrequentesRoute,
@@ -761,9 +942,17 @@ const rootRouteChildren: RootRouteChildren = {
   SejaUmaInfluencerRoute: SejaUmaInfluencerRoute,
   SobreRoute: SobreRoute,
   TermosECondicoesRoute: TermosECondicoesRoute,
+  AdminChatRoute: AdminChatRoute,
+  AdminPedidosRoute: AdminPedidosRoute,
   AdminRecuperacaoRoute: AdminRecuperacaoRoute,
+  MimoAnfitriaRoute: MimoAnfitriaRoute,
+  MimoEncontroRoute: MimoEncontroRoute,
+  MimoPresenteRoute: MimoPresenteRoute,
+  MimoRitual16hRoute: MimoRitual16hRoute,
+  MimoSemCulpaRoute: MimoSemCulpaRoute,
   ProdutoSlugRoute: ProdutoSlugRoute,
   QuizzSlugRoute: QuizzSlugRoute,
+  AdminIndexRoute: AdminIndexRoute,
   ApiPublicPaymentRoute: ApiPublicPaymentRoute,
   ApiPublicPaymentStatusRoute: ApiPublicPaymentStatusRoute,
   ApiPublicTiktokCheckoutRoute: ApiPublicTiktokCheckoutRoute,
