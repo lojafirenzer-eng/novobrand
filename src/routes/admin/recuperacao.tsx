@@ -390,7 +390,13 @@ function RecoveryAdminPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="/admin"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#c21a35] px-3 text-xs font-bold text-white hover:bg-[#a0152c]"
+            >
+              Pedidos &amp; Rastreio
+            </a>
             <a
               href="/"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#e7dcd2] bg-white px-3 text-xs font-semibold text-[#5c3d36] hover:bg-[#faf8f6]"

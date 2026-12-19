@@ -80,7 +80,7 @@ export function StoreChrome({
   extraBottomPadding = false,
 }: {
   children: ReactNode;
-  activeNav?: "produtos" | "sabores" | "quizz";
+  activeNav?: "produtos" | "sabores" | "quizz" | "meu-pedido";
   extraBottomPadding?: boolean;
 }) {
   const [cartCount, setCartCount] = useState(0);
@@ -113,12 +113,15 @@ export function StoreChrome({
     <div className={`flex min-h-screen flex-col bg-[#FFF8F1] text-[#2A1512] ${extraBottomPadding ? "pb-20 md:pb-0" : ""}`}>
       {/* Cabeçalho Crocá — contrato de 3 zonas */}
       <header className="sticky top-0 z-40 border-b border-[#EFDFD6] bg-[#FFF8F1]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1160px] items-center justify-between gap-8 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-[1220px] items-center justify-between gap-4 px-4 sm:px-6">
           <a href="/" className="shrink-0 whitespace-nowrap" aria-label="Crocá — página inicial">
             <img src="/croca/logo.svg" alt="Crocá" width="120" height="34" className="h-8 w-auto sm:h-[34px]" />
           </a>
 
-          <nav className="hidden items-center gap-6 text-[15px] font-medium text-[#2A1512] md:flex" aria-label="Principal">
+          <nav
+            className="hidden items-center gap-4 text-[14px] font-medium text-[#2A1512] lg:flex xl:gap-5 xl:text-[15px]"
+            aria-label="Principal"
+          >
             <a href="/" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#C21A35]">
               Início
             </a>
@@ -131,13 +134,28 @@ export function StoreChrome({
             <a href="/perguntas-frequentes" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#C21A35]">
               Dúvidas Frequentes
             </a>
+            <a href="/rastreio" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#C21A35]">
+              Acompanhar Pedido
+            </a>
+            <a
+              href="/meu-pedido"
+              aria-current={activeNav === "meu-pedido" ? "page" : undefined}
+              className={`shrink-0 whitespace-nowrap transition-colors hover:text-[#C21A35] ${
+                activeNav === "meu-pedido" ? "font-bold text-[#C21A35]" : ""
+              }`}
+            >
+              Meu Pedido
+            </a>
             <a href="/contato" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#C21A35]">
               Contato
             </a>
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
-            <a href="/#comprar" className="hidden rounded-full bg-[#C21A35] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#A0152C] lg:inline-flex">
+            <a
+              href="/#comprar"
+              className="hidden whitespace-nowrap rounded-full bg-[#C21A35] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#A0152C] xl:inline-flex"
+            >
               Comprar
             </a>
             <button
@@ -162,7 +180,7 @@ export function StoreChrome({
               aria-expanded={menuOpen}
               aria-controls="croca-mobile-nav"
               aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
-              className="inline-flex size-11 items-center justify-center rounded-full text-[#3A1D18] transition-colors hover:bg-[#FDEEF0] md:hidden"
+              className="inline-flex size-11 items-center justify-center rounded-full text-[#3A1D18] transition-colors hover:bg-[#FDEEF0] lg:hidden"
             >
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                 {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
@@ -175,7 +193,7 @@ export function StoreChrome({
           <nav
             id="croca-mobile-nav"
             aria-label="Menu mobile"
-            className="flex flex-col border-t border-[#EFDFD6] bg-[#FFF8F1] px-5 py-3 text-[15px] font-medium md:hidden"
+            className="flex flex-col border-t border-[#EFDFD6] bg-[#FFF8F1] px-5 py-3 text-[15px] font-medium lg:hidden"
           >
             <a href="/" className="py-2.5 text-[#2A1512] hover:text-[#C21A35]" onClick={() => setMenuOpen(false)}>
               Início
@@ -188,6 +206,16 @@ export function StoreChrome({
             </a>
             <a href="/perguntas-frequentes" className="py-2.5 text-[#2A1512] hover:text-[#C21A35]" onClick={() => setMenuOpen(false)}>
               Dúvidas Frequentes
+            </a>
+            <a href="/rastreio" className="py-2.5 text-[#2A1512] hover:text-[#C21A35]" onClick={() => setMenuOpen(false)}>
+              Acompanhar Pedido
+            </a>
+            <a
+              href="/meu-pedido"
+              className={`py-2.5 hover:text-[#C21A35] ${activeNav === "meu-pedido" ? "font-bold text-[#C21A35]" : "text-[#2A1512]"}`}
+              onClick={() => setMenuOpen(false)}
+            >
+              Meu Pedido
             </a>
             <a href="/contato" className="py-2.5 text-[#2A1512] hover:text-[#C21A35]" onClick={() => setMenuOpen(false)}>
               Contato
@@ -264,6 +292,11 @@ export function StoreChrome({
                 <li>
                   <a href="/rastreio" className="transition-colors hover:text-white">
                     Rastrear pedido
+                  </a>
+                </li>
+                <li>
+                  <a href="/meu-pedido" className="transition-colors hover:text-white">
+                    Meu Pedido
                   </a>
                 </li>
                 <li>

@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { handleOrdersApiRouter } from "./lib/orders/router";
 import { handlePaymentRouter } from "./lib/payment-router";
 
 type ServerEntry = {
@@ -53,6 +54,8 @@ export default {
     try {
       const paymentResponse = await handlePaymentRouter(request);
       if (paymentResponse) return paymentResponse;
+      const ordersResponse = await handleOrdersApiRouter(request);
+      if (ordersResponse) return ordersResponse;
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

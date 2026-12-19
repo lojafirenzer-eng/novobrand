@@ -92,12 +92,18 @@ function ObrigadoPage() {
             Despachamos de São Paulo em até 24 horas úteis.
           </p>
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button asChild variant="checkout" size="xl">
-              <a href="/rastreio">
+            <Button asChild variant="checkout" size="xl" className="w-full sm:w-auto">
+              <a href={order?.code ? `/rastreio?codigo=${encodeURIComponent(order.code)}` : "/rastreio"}>
                 <Truck className="mr-2 size-5" aria-hidden="true" />
                 Acompanhar meu pedido
               </a>
             </Button>
+            <a
+              href={order?.code ? `/meu-pedido?codigo=${encodeURIComponent(order.code)}` : "/meu-pedido"}
+              className="text-sm font-bold text-primary underline"
+            >
+              Ver resumo em Meu Pedido
+            </a>
             <a href="/" className="text-sm font-semibold underline">
               Voltar para a loja
             </a>

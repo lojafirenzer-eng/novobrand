@@ -6,9 +6,16 @@ const activeSessions = new Map<string, { expiresAt: number }>();
 
 export type AdminAuthMode = "env_configured" | "setup_required" | "password_configured";
 
+function getConfiguredAdminPassword(): string {
+  const primary = readEnv("ADMIN_PASSWORD")?.trim();
+  if (primary && primary.length >= 6) return primary;
+  const fallback = readEnv("RECOVERY_ADMIN_PASSCODE")?.trim();
+  if (fallback && fallback.length >= 6) return fallback;
+  return "";
+}
+
 export function getAdminAuthMode(): AdminAuthMode {
-  const envPass = readEnv("RECOVERY_ADMIN_PASSCODE")?.trim();
-  if (envPass && envPass.length >= 6) return "env_configured";
+  if (getConfiguredAdminPassword()) return "env_configured";
   return getAdminAuthRecord() ? "password_configured" : "setup_required";
 }
 
@@ -48,7 +55,7 @@ export function verifyAdminPassword(password: string): { ok: true; token: string
   }
 
   if (mode === "env_configured") {
-    const envPass = readEnv("RECOVERY_ADMIN_PASSCODE")?.trim() ?? "";
+    const envPass = getConfiguredAdminPassword();
     if (!safeEqualStrings(trimmed, envPass)) {
       return { ok: false, status: 401, error: "Senha de administrador incorreta." };
     }

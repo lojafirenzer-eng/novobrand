@@ -5,6 +5,7 @@ const CONTENT = {
   "politica-de-privacidade": ["Política de privacidade | Crocá", "Conheça como a Crocá trata e protege os seus dados pessoais."],
   "politicas-de-privacidade": ["Privacidade e proteção de dados | Crocá", "Consulte as informações sobre o tratamento de dados pessoais pela Crocá."],
   rastreio: ["Rastrear pedido | Crocá", "Acompanhe a entrega do seu pedido Crocá com seu código de rastreamento."],
+  "meu-pedido": ["Meu Pedido | Crocá", "Consulte seu pedido Crocá, a confirmação de pagamento e acompanhe o rastreamento."],
   "seja-um-revendedor": ["Seja um revendedor | Crocá", "Conheça as informações para revender Crocá na sua loja."],
   "seja-uma-influencer": ["Seja uma influencer | Crocá", "Conheça as oportunidades para criar conteúdo com os produtos Crocá."],
   "termos-e-condicoes": ["Termos de Uso | Crocá", "Termos de uso do site e condições de compra na loja Crocá."],

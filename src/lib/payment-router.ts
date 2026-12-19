@@ -1,6 +1,8 @@
 import qrcode from "qrcode-generator";
 import { z } from "zod";
 import { sendXPurchase } from "@/lib/x-conversions";
+import { sendPedidoEtapaEmail } from "@/lib/orders/email-automation";
+import { isSupabaseConfigured, upsertPedidoFromCheckout } from "@/lib/orders/store";
 import { sendOrderEmail } from "@/lib/order-email";
 import { buildTikTokPayload, sendTikTokEvent, tikTokRequestUser } from "@/lib/tiktok-events";
 import {
@@ -156,6 +158,61 @@ function parseProviderParam(raw: string | null): PaymentProvider | null {
   return null;
 }
 
+async function syncPaidOrderAndSendConfirmation(params: {
+  orderCode: string;
+  transactionId: string;
+  customerEmail: string;
+  customerName?: string | undefined;
+  customerPhone?: string | undefined;
+  customerCity?: string | undefined;
+  customerState?: string | undefined;
+  amount: number;
+  items: { name: string; quantity: number; price: number }[];
+  method: "pix" | "card";
+}): Promise<void> {
+  try {
+    const now = Date.now();
+    if (!isSupabaseConfigured()) {
+      // Fallback: still deliver the transactional Resend confirmation email if Supabase env vars are not set yet.
+      await sendOrderEmail({
+        to: params.customerEmail,
+        name: params.customerName,
+        code: params.orderCode,
+        transactionId: params.transactionId,
+        amount: params.amount,
+        items: params.items,
+        method: params.method,
+        paidAt: now,
+      });
+      return;
+    }
+
+    const saved = await upsertPedidoFromCheckout({
+      externalOrderId: params.orderCode,
+      clienteNome: params.customerName,
+      clienteEmail: params.customerEmail,
+      clienteTelefone: params.customerPhone,
+      amount: params.amount,
+      statusPagamento: "Pago",
+      dataPagamentoIso: new Date(now).toISOString(),
+    });
+    const alreadySentConfirmacao = saved.email_logs.some(
+      (l) => l.etapa === "confirmacao" && l.status === "enviado",
+    );
+    if (!alreadySentConfirmacao && saved.cliente_email) {
+      await sendPedidoEtapaEmail(saved, "confirmacao", {
+        trigger: "auto",
+        now,
+        items: params.items,
+        method: params.method,
+        idempotencyOverride: `order-${params.transactionId}`,
+      });
+    }
+  } catch (err) {
+    console.error("Order tracking sync error", err instanceof Error ? err.message : "");
+  }
+}
+
 async function handlePaymentGet(): Promise<Response> {
   let activeGateway: PaymentGatewayConfig | null = null;
   try {
@@ -273,6 +330,11 @@ async function handlePaymentPost(request: Request): Promise<Response> {
 
   const visitorId = recovery?.visitorId || `anon_${code}`;
   const itemCount = items.reduce((sum, i) => sum + i.qty, 0);
+  const mappedOrderItems = (order.products as { name: string; unit_price: number; quantity: number }[]).map((p) => ({
+    name: p.name,
+    quantity: p.quantity,
+    price: p.unit_price / 100,
+  }));
   const recordOrder = (transaction: string, status: "PENDING" | "PAID" | "CANCELLED" | "FAILED") => {
     if (validatedRecovery) {
       redeemRecoveryToken(validatedRecovery.promo.id, code, transaction);
@@ -292,6 +354,17 @@ async function handlePaymentPost(request: Request): Promise<Response> {
       netBrl: order.totals.total / 100,
       itemCount,
     });
+    if (isSupabaseConfigured()) {
+      void upsertPedidoFromCheckout({
+        externalOrderId: code,
+        clienteNome: parsed.data.customer.name,
+        clienteEmail: parsed.data.customer.email,
+        clienteTelefone: parsed.data.customer.phone,
+        amount,
+        statusPagamento: status === "PAID" ? "Pago" : "Pendente",
+        dataPagamentoIso: status === "PAID" ? new Date().toISOString() : null,
+      }).catch(() => {});
+    }
   };
 
   if (activeGateway.provider === "liberpay") {
@@ -512,17 +585,15 @@ async function handlePaymentPost(request: Request): Promise<Response> {
       recordOrder(transaction, "PAID");
       await Promise.all([
         firePurchase(transaction),
-        sendOrderEmail({
-          to: parsed.data.customer.email,
-          name: parsed.data.customer.name,
-          code,
+        syncPaidOrderAndSendConfirmation({
+          customerEmail: parsed.data.customer.email,
+          customerName: parsed.data.customer.name,
+          customerCity: address.city,
+          customerState: address.state,
+          orderCode: code,
           transactionId: transaction,
           amount,
-          items: (order.products as { name: string; unit_price: number; quantity: number }[]).map((p) => ({
-            name: p.name,
-            quantity: p.quantity,
-            price: p.unit_price / 100,
-          })),
+          items: mappedOrderItems,
           method: "card",
         }),
         sendTikTokEvent(
@@ -618,10 +689,10 @@ async function handlePaymentStatusGet(request: Request): Promise<Response> {
         const items = trackedOrder?.items ?? [];
 
         await Promise.all([
-          sendOrderEmail({
-            to: email,
-            name,
-            code,
+          syncPaidOrderAndSendConfirmation({
+            customerEmail: email,
+            customerName: name,
+            orderCode: code,
             transactionId: id,
             amount,
             items,
@@ -688,10 +759,10 @@ async function handlePaymentStatusGet(request: Request): Promise<Response> {
       const fireSyncPaid = async () => {
         const amt = spOrder?.amount ?? 0;
         await Promise.all([
-          sendOrderEmail({
-            to: spOrder?.email || "",
-            name: spOrder?.name,
-            code: spOrder?.code || id.slice(0, 40),
+          syncPaidOrderAndSendConfirmation({
+            customerEmail: spOrder?.email || "",
+            customerName: spOrder?.name,
+            orderCode: spOrder?.code || id.slice(0, 40),
             transactionId: id,
             amount: amt,
             items: spOrder?.items ?? [],
@@ -759,10 +830,10 @@ async function handlePaymentStatusGet(request: Request): Promise<Response> {
         }))
         .slice(0, 30);
       await Promise.all([
-        sendOrderEmail({
-          to: typeof t?.client?.email === "string" ? t.client.email : "",
-          name: typeof t?.client?.name === "string" ? t.client.name : undefined,
-          code: String(t?.identifier ?? t?.metadata?.orderId ?? id).slice(0, 40),
+        syncPaidOrderAndSendConfirmation({
+          customerEmail: typeof t?.client?.email === "string" ? t.client.email : "",
+          customerName: typeof t?.client?.name === "string" ? t.client.name : undefined,
+          orderCode: String(t?.identifier ?? t?.metadata?.orderId ?? id).slice(0, 40),
           transactionId: id,
           amount: Number.isFinite(value) ? value : 0,
           items,
@@ -819,10 +890,10 @@ async function handleLiberPayWebhookPost(request: Request): Promise<Response> {
       if (tracked) {
         const amount = tracked.amount ?? parsed.data.data?.amount ?? 0;
         await Promise.all([
-          sendOrderEmail({
-            to: tracked.email || "",
-            name: tracked.name,
-            code: tracked.code || txId.slice(0, 40),
+          syncPaidOrderAndSendConfirmation({
+            customerEmail: tracked.email || "",
+            customerName: tracked.name,
+            orderCode: tracked.code || txId.slice(0, 40),
             transactionId: txId,
             amount,
             items: tracked.items ?? [],
@@ -870,10 +941,10 @@ async function handleSyncPayWebhookPost(request: Request): Promise<Response> {
       if (tracked) {
         const amount = tracked.amount ?? Number(tx.amount) ?? 0;
         await Promise.all([
-          sendOrderEmail({
-            to: tracked.email || "",
-            name: tracked.name,
-            code: tracked.code || txId.slice(0, 40),
+          syncPaidOrderAndSendConfirmation({
+            customerEmail: tracked.email || "",
+            customerName: tracked.name,
+            orderCode: tracked.code || txId.slice(0, 40),
             transactionId: txId,
             amount,
             items: tracked.items ?? [],
