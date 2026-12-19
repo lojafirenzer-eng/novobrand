@@ -455,7 +455,7 @@ export const HOME_FAQS = [
 // Guias interativos /mimo/* sugeridos no resultado do quiz, pela ocasião e pela preferência de açúcar.
 export const MIMO_GUIAS = {
   anfitria: { href: "/mimo/anfitria", titulo: "O Efeito Anfitriã Magnética", resumo: "Checklist de 10 minutos para receber visitas e montar a mesa." },
-  encontro: { href: "/mimo/encontro", titulo: "O Roteiro do Encontro Inesquecível", resumo: "Jogo dos sabores às cegas, perguntas e cartão de dedicatória." },
+  encontro: { href: "/mimo/encontro", titulo: "O Roteiro do Encontro Inesquecível", resumo: "Checklist do clima, jogo dos sabores às cegas e perguntas para a conversa render." },
   presente: { href: "/mimo/presente", titulo: "A Estratégia do Presente Inesquecível", resumo: "15 dedicatórias prontas para copiar e o kit certo para cada pessoa." },
   "sem-culpa": { href: "/mimo/sem-culpa", titulo: "O Manual do Prazer Sem Culpa", resumo: "Como curtir um doce no meio da tarde com equilíbrio." },
   "ritual-16h": { href: "/mimo/ritual-16h", titulo: "O Ritual das 16h", resumo: "Uma pausa de 5 minutos com café, com timer." },
@@ -469,4 +469,38 @@ export function mimoParaRespostas(occasion: OccasionChoice | null, sugar: SugarP
   else if (occasion === "compartilhar") principal = "anfitria";
   const ordem: MimoGuia[] = occasion === "presentear" ? ["encontro", "anfitria", "ritual-16h", "sem-culpa", "presente"] : ["encontro", "presente", "anfitria", "ritual-16h", "sem-culpa"];
   return { principal, outros: ordem.filter((g) => g !== principal) };
+}
+
+// ---------- /quizz-mimo: momento -> guia interativo -> combinação ideal ----------
+export const MOMENTO_OPTIONS: { value: MimoGuia; label: string }[] = [
+  { value: "anfitria", label: "Receber visitas e impressionar" },
+  { value: "encontro", label: "Uma noite especial a dois" },
+  { value: "presente", label: "Presentear alguém com bom gosto" },
+  { value: "sem-culpa", label: "Doce sem culpa / rotina leve" },
+  { value: "ritual-16h", label: "Pausa do café / relaxar às 16h" },
+];
+
+const FOTO: Record<string, { foto: string; nome: string }> = {
+  leite: { foto: "/croca/embalagens/leite.webp?v=3", nome: "Ao Leite" },
+  branco: { foto: "/croca/embalagens/branco.webp?v=3", nome: "Branco" },
+  rubi: { foto: "/croca/embalagens/rubi.webp?v=3", nome: "Rubi" },
+  limao: { foto: "/croca/embalagens/limao.webp?v=3", nome: "Limão Siciliano" },
+  "70": { foto: "/croca/embalagens/70-cacau.webp?v=3", nome: "70% Cacau" },
+  "zero-preto": { foto: "/croca/embalagens/zero-preto.webp?v=3", nome: "Preto Zero Açúcar & Vegano" },
+  "zero-branco": { foto: "/croca/embalagens/zero-branco.webp?v=3", nome: "Branco Zero Açúcar & Vegano" },
+};
+
+const KIT_POR_MOMENTO: Record<MimoGuia, { id: string; sabores: string[]; porque: string }> = {
+  anfitria: { id: "leve3:leite.rubi.limao", sabores: ["leite", "rubi", "limao"], porque: "Um clássico, um frutado e um cítrico: agrada a mesa inteira." },
+  encontro: { id: "leve3:rubi.70.limao", sabores: ["rubi", "70", "limao"], porque: "Os três sabores do jogo às cegas, do mais doce ao mais intenso." },
+  presente: { id: "kit-presente", sabores: ["rubi", "branco", "limao"], porque: "Os sabores que mais surpreendem quem prova pela primeira vez." },
+  "sem-culpa": { id: "kit-trio-zero", sabores: ["70", "zero-preto", "zero-branco"], porque: "Intenso e Zero Açúcar & Vegano para o doce do dia a dia." },
+  "ritual-16h": { id: "leve3:leite.branco.70", sabores: ["leite", "branco", "70"], porque: "Do mais suave ao mais intenso, para acompanhar o café." },
+};
+
+/** Kit recomendado para o momento. Quem escolhe Zero Açúcar & Vegano recebe o trio com os Zero. */
+export function momentoKit(momento: MimoGuia, sugar: SugarPreference | null) {
+  const base = sugar === "zero" ? KIT_POR_MOMENTO["sem-culpa"] : KIT_POR_MOMENTO[momento];
+  const porque = sugar === "zero" && momento !== "sem-culpa" ? "Você pediu Zero Açúcar & Vegano: o trio com os dois Zero e o 70% Cacau." : base.porque;
+  return { id: base.id, porque, pacotes: base.sabores.map((s) => ({ slug: s, ...FOTO[s]! })) };
 }

@@ -27,6 +27,7 @@ import { Route as PoliticaDePrivacidadeRouteImport } from './routes/politica-de-
 import { Route as PoliticasDePrivacidadeRouteImport } from './routes/politicas-de-privacidade'
 import { Route as ProdutosRouteImport } from './routes/produtos'
 import { Route as QuizzRouteImport } from './routes/quizz'
+import { Route as QuizzMimoRouteImport } from './routes/quizz-mimo'
 import { Route as RastreioRouteImport } from './routes/rastreio'
 import { Route as SejaUmRevendedorRouteImport } from './routes/seja-um-revendedor'
 import { Route as SejaUmaInfluencerRouteImport } from './routes/seja-uma-influencer'
@@ -142,6 +143,11 @@ const ProdutosRoute = ProdutosRouteImport.update({
 const QuizzRoute = QuizzRouteImport.update({
   id: '/quizz',
   path: '/quizz',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuizzMimoRoute = QuizzMimoRouteImport.update({
+  id: '/quizz-mimo',
+  path: '/quizz-mimo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RastreioRoute = RastreioRouteImport.update({
@@ -297,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
   '/produtos': typeof ProdutosRoute
   '/quizz': typeof QuizzRoute
+  '/quizz-mimo': typeof QuizzMimoRoute
   '/rastreio': typeof RastreioRoute
   '/seja-um-revendedor': typeof SejaUmRevendedorRoute
   '/seja-uma-influencer': typeof SejaUmaInfluencerRoute
@@ -343,6 +350,7 @@ export interface FileRoutesByTo {
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
   '/produtos': typeof ProdutosRoute
   '/quizz': typeof QuizzRoute
+  '/quizz-mimo': typeof QuizzMimoRoute
   '/rastreio': typeof RastreioRoute
   '/seja-um-revendedor': typeof SejaUmRevendedorRoute
   '/seja-uma-influencer': typeof SejaUmaInfluencerRoute
@@ -390,6 +398,7 @@ export interface FileRoutesById {
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
   '/produtos': typeof ProdutosRoute
   '/quizz': typeof QuizzRoute
+  '/quizz-mimo': typeof QuizzMimoRoute
   '/rastreio': typeof RastreioRoute
   '/seja-um-revendedor': typeof SejaUmRevendedorRoute
   '/seja-uma-influencer': typeof SejaUmaInfluencerRoute
@@ -438,6 +447,7 @@ export interface FileRouteTypes {
     | '/politicas-de-privacidade'
     | '/produtos'
     | '/quizz'
+    | '/quizz-mimo'
     | '/rastreio'
     | '/seja-um-revendedor'
     | '/seja-uma-influencer'
@@ -484,6 +494,7 @@ export interface FileRouteTypes {
     | '/politicas-de-privacidade'
     | '/produtos'
     | '/quizz'
+    | '/quizz-mimo'
     | '/rastreio'
     | '/seja-um-revendedor'
     | '/seja-uma-influencer'
@@ -530,6 +541,7 @@ export interface FileRouteTypes {
     | '/politicas-de-privacidade'
     | '/produtos'
     | '/quizz'
+    | '/quizz-mimo'
     | '/rastreio'
     | '/seja-um-revendedor'
     | '/seja-uma-influencer'
@@ -577,6 +589,7 @@ export interface RootRouteChildren {
   PoliticasDePrivacidadeRoute: typeof PoliticasDePrivacidadeRoute
   ProdutosRoute: typeof ProdutosRoute
   QuizzRoute: typeof QuizzRoute
+  QuizzMimoRoute: typeof QuizzMimoRoute
   RastreioRoute: typeof RastreioRoute
   SejaUmRevendedorRoute: typeof SejaUmRevendedorRoute
   SejaUmaInfluencerRoute: typeof SejaUmaInfluencerRoute
@@ -731,6 +744,13 @@ declare module '@tanstack/react-router' {
       path: '/quizz'
       fullPath: '/quizz'
       preLoaderRoute: typeof QuizzRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quizz-mimo': {
+      id: '/quizz-mimo'
+      path: '/quizz-mimo'
+      fullPath: '/quizz-mimo'
+      preLoaderRoute: typeof QuizzMimoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rastreio': {
@@ -937,6 +957,7 @@ const rootRouteChildren: RootRouteChildren = {
   PoliticasDePrivacidadeRoute: PoliticasDePrivacidadeRoute,
   ProdutosRoute: ProdutosRoute,
   QuizzRoute: QuizzRoute,
+  QuizzMimoRoute: QuizzMimoRoute,
   RastreioRoute: RastreioRoute,
   SejaUmRevendedorRoute: SejaUmRevendedorRoute,
   SejaUmaInfluencerRoute: SejaUmaInfluencerRoute,

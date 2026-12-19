@@ -11,6 +11,7 @@
 (function () {
   "use strict";
   if (window.crocaAgente) return;
+  if (window.self !== window.top) return; // página embutida (ex.: guia dentro do /quizz-mimo): a Camila fica só na página principal
   var path = location.pathname;
   if (/^\/(admin|entrar|criar-conta)(\/|$)/.test(path)) return;
 

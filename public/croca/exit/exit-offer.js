@@ -7,6 +7,7 @@
 // Não aparece no checkout, no Pix, na página de obrigado, no admin nem depois de uma compra.
 (function () {
   if (window.__crocaExitOffer) return;
+  if (window.self !== window.top) return; // página embutida: a oferta de saída fica só na página principal
   window.__crocaExitOffer = true;
 
   var CART_KEY = "ps-cart-v1";

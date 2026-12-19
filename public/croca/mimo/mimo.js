@@ -3,6 +3,25 @@
 (function () {
   "use strict";
   var page = document.body.getAttribute("data-mimo") || "mimo";
+  // Modo embutido (dentro do /quizz-mimo): sem cabeçalho e sem o convite final para o quiz; a altura é avisada à página principal.
+  var EMBED = window.self !== window.top || /[?&]embed=1/.test(location.search);
+  var pai = null;
+  try { pai = window.self !== window.top && window.parent.location.origin === location.origin ? window.parent : null; } catch (e) { pai = null; }
+  if (EMBED) {
+    document.body.classList.add("mimo-embed");
+    var avisaAltura = function () {
+      if (window.parent && window.parent !== window) {
+        // altura real do conteúdo: posição de um marcador no fim da página
+        var marca = document.getElementById("mimo-fim");
+        if (!marca) { marca = document.createElement("div"); marca.id = "mimo-fim"; marca.style.cssText = "height:1px;clear:both"; document.body.appendChild(marca); }
+        // dentro do iframe o zoom da página principal já vale para o guia, então a altura vai em px CSS sem zoom próprio
+        window.parent.postMessage({ tipo: "mimo-altura", altura: marca.offsetTop + 16 }, location.origin);
+      }
+    };
+    if (window.ResizeObserver) new ResizeObserver(avisaAltura).observe(document.body);
+    window.addEventListener("load", avisaAltura);
+    setInterval(avisaAltura, 1500);
+  }
   var KEY = "croca-mimo-" + page;
   var store = (function () {
     try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; }
@@ -53,7 +72,10 @@
     if (pText) pText.textContent = "Capítulo " + (i + 1) + " de " + sections.length;
     if (pFill) pFill.style.width = ((i + 1) / sections.length) * 100 + "%";
     store.tab = i; save();
-    if (rolar) window.scrollTo({ top: 0, behavior: "smooth" });
+    if (rolar) {
+      if (EMBED && window.parent !== window) window.parent.postMessage({ tipo: "mimo-topo" }, location.origin);
+      else window.scrollTo({ top: 0, behavior: "smooth" });
+    }
     if (tabs[i] && tabs[i].scrollIntoView) tabs[i].scrollIntoView({ block: "nearest", inline: "center" });
   }
   window.mimoGoTab = goTab;
@@ -148,7 +170,8 @@
     var id = t.getAttribute("data-add-kit");
     var ok = false;
     try {
-      if (window.__crocaCart && typeof window.__crocaCart.add === "function") ok = window.__crocaCart.add(id, 1, true) !== false;
+      var carrinho = (pai && pai.__crocaCart) || window.__crocaCart;
+      if (carrinho && typeof carrinho.add === "function") ok = carrinho.add(id, 1, true) !== false;
       else {
         var c = JSON.parse(localStorage.getItem("ps-cart-v1") || "{}");
         var items = Array.isArray(c.items) ? c.items : [];
