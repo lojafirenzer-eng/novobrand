@@ -39,6 +39,7 @@ import {
   summarize,
   type CartItem,
   type ShippingMethodId,
+  findKit,
 } from "@/lib/cart";
 import { absUrl } from "@/lib/site-url";
 
@@ -205,6 +206,11 @@ function QuizzFunnelPage() {
     goStage("finalizacao");
   };
 
+  const handleChooseDuplaToFinish = () => {
+    setSelectedItems(duplaCartItems);
+    goStage("finalizacao");
+  };
+
   const handleChooseMixToFinish = () => {
     let nextItems: CartItem[] = [];
     for (const id of customMixIds) {
@@ -215,8 +221,15 @@ function QuizzFunnelPage() {
   };
 
   const handleUpgradeSelectionTo3Pack = () => {
-    let next = [...selectedItems];
-    const currentCount = summarize(next).count;
+    // abre os kits (ex.: Leve 2) em pacotes avulsos para completar até 3 sem passar disso
+    let next: CartItem[] = [];
+    for (const it of selectedItems) {
+      const kit = findKit(it.id);
+      const sabores: string[] | null = Array.isArray(kit?.flavors) ? kit.flavors : null;
+      if (sabores) for (let q = 0; q < it.qty; q++) for (const f of sabores) next = addItem(next, `croca-${f}`, 1);
+      else next = addItem(next, it.id, it.qty);
+    }
+    const currentCount = next.reduce((n, it) => n + it.qty, 0);
     const needed = Math.max(0, 3 - currentCount);
     const candidates = [
       ...customMixIds,
@@ -279,6 +292,20 @@ function QuizzFunnelPage() {
     return consolidatePacks(items);
   }, [customMixIds]);
 
+  // Opção do meio: 2 pacotes (os 2 primeiros sabores do mix) = Leve 2 com 5% off
+  const duplaIds = useMemo(() => {
+    const a = customMixIds[0] ?? recommendation.primary.kitId;
+    const b = customMixIds.find((id) => id !== a) ?? customMixIds[1] ?? a;
+    return [a, b] as const;
+  }, [customMixIds, recommendation.primary.kitId]);
+  const duplaCartItems = useMemo(() => {
+    let items: CartItem[] = [];
+    for (const id of duplaIds) items = addItem(items, id, 1);
+    return consolidatePacks(items);
+  }, [duplaIds]);
+  const duplaPixSummary = useMemo(() => summarize(duplaCartItems, { coupon: null }), [duplaCartItems]);
+  const duplaCardSummary = useMemo(() => summarize(duplaCartItems, { coupon: null, method: "card" }), [duplaCartItems]);
+
   const mixPixSummary = useMemo(
     () => summarize(mixCartItems, { coupon: null }),
     [mixCartItems],
@@ -286,6 +313,12 @@ function QuizzFunnelPage() {
   const mixCardSummary = useMemo(
     () => summarize(mixCartItems, { coupon: null, method: "card" }),
     [mixCartItems],
+  );
+
+  // Pacotes de verdade (um kit "Leve 2" são 2 pacotes de 250 g, não 1)
+  const totalPacotes = useMemo(
+    () => selectedItems.reduce((n, it) => n + (Number(findKit(it.id)?.packs) || 1) * it.qty, 0),
+    [selectedItems],
   );
 
   const finalPixSummary = useMemo(
@@ -820,7 +853,7 @@ function QuizzFunnelPage() {
             })()}
 
             {/* Card Principal: Sabor Recomendado (1 pacote) + Card Mix 3 Sabores (Frete Grátis) */}
-            <div className="mt-9 grid items-stretch gap-6 lg:grid-cols-2">
+            <div className="mt-9 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
               {/* Opção A: 1 Pacote do Sabor Ideal */}
               <article className="flex flex-col justify-between rounded-3xl border border-[#EFDFD6] bg-white p-6 shadow-[0_8px_24px_rgb(58_29_24_/_0.05)] sm:p-7">
                 <div>
@@ -829,7 +862,7 @@ function QuizzFunnelPage() {
                     <span>Pacote selado 250 g</span>
                   </div>
 
-                  <div className="mt-4 grid items-center gap-5 sm:grid-cols-[0.95fr_1.15fr]">
+                  <div className="mt-4 grid items-center gap-5 sm:grid-cols-[0.95fr_1.15fr] lg:grid-cols-1">
                     <div className="aspect-square w-full overflow-hidden rounded-2xl border border-[#EFDFD6] bg-[#FFF8F1] p-4">
                       <ProductImage
                         src={recommendation.primary.image}
@@ -875,6 +908,52 @@ function QuizzFunnelPage() {
                     className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full border-2 border-[#3A1D18] bg-white px-6 text-sm font-extrabold text-[#3A1D18] transition-colors hover:bg-[#3A1D18] hover:text-white"
                   >
                     Minha escolha · 1 pacote (250 g)
+                  </button>
+                </div>
+              </article>
+
+              {/* Opção do meio: Dupla · 2 pacotes (500 g) */}
+              <article className="flex flex-col justify-between rounded-3xl border border-[#E3CFC5] bg-white p-6 shadow-[0_8px_24px_rgb(58_29_24_/_0.05)] sm:p-7" data-opcao-dupla>
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-extrabold text-[#C21A35]">Meio-termo · 2 pacotes · 500 g</span>
+                    <span className="font-bold text-[#1E7A4C]">5% off</span>
+                  </div>
+                  <h2 className="mt-2.5 text-xl font-extrabold text-[#3A1D18] sm:text-2xl">
+                    Leve uma dupla de sabores
+                  </h2>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#523E39]">
+                    Dois pacotes para provar e comparar. Os sabores seguem os dois primeiros do seu mix; troque lá se quiser.
+                  </p>
+                  <div className="mt-4 grid grid-cols-2 gap-2.5">
+                    {duplaIds.map((kitId, i) => {
+                      const prof = getFlavorProfile(kitId);
+                      return (
+                        <div key={`${i}-${kitId}`} className="flex flex-col items-center rounded-2xl border border-[#EFDFD6] bg-[#FFF8F1] p-2.5 text-center">
+                          <div className="aspect-square w-full max-w-[110px]">
+                            <ProductImage src={prof.image} alt={prof.name} fallbackTitle={prof.shortName} width={160} height={160} className="size-full object-contain" />
+                          </div>
+                          <span className="mt-2 text-xs font-extrabold leading-tight text-[#3A1D18]">{prof.shortName}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mt-6 border-t border-[#F3E6DE] pt-5">
+                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 tabular-nums">
+                    <span className="text-3xl font-extrabold text-[#C21A35]">{formatBRL(duplaPixSummary.total)}</span>
+                    <span className="text-xs font-bold text-[#3A1D18]">2 pacotes · 500 g</span>
+                  </div>
+                  <p className="mt-1 text-xs text-[#6E5650] tabular-nums">
+                    Mesmo preço no Pix e no cartão · ou {MAX_INSTALLMENTS}x de {formatBRL(duplaCardSummary.installment)} no cartão
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleChooseDuplaToFinish}
+                    className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full border-2 border-[#C21A35] bg-white px-6 text-sm font-extrabold text-[#C21A35] transition-colors hover:bg-[#C21A35] hover:text-white"
+                  >
+                    Quero a dupla · 2 pacotes
                   </button>
                 </div>
               </article>
@@ -1089,15 +1168,15 @@ function QuizzFunnelPage() {
               </p>
             </div>
 
-            <div className="mt-9 grid items-start gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
+            <div className="mt-9 grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
               {/* Coluna Esquerda: Seus sabores escolhidos + Sugestão de mix com 3 sabores */}
               <div className="space-y-6">
                 <div className="rounded-3xl border border-[#EFDFD6] bg-white p-5 shadow-[0_8px_24px_rgb(58_29_24_/_0.05)] sm:p-7">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F3E6DE] pb-4">
                     <h2 className="text-lg font-extrabold text-[#3A1D18]">Seus sabores escolhidos</h2>
                     <span className="text-xs font-bold tabular-nums text-[#7D6660]">
-                      {finalPixSummary.count} {finalPixSummary.count === 1 ? "pacote" : "pacotes"} ·{" "}
-                      {finalPixSummary.count * 250} g
+                      {totalPacotes} {totalPacotes === 1 ? "pacote" : "pacotes"} ·{" "}
+                      {totalPacotes * 250} g
                     </span>
                   </div>
 
@@ -1131,7 +1210,9 @@ function QuizzFunnelPage() {
                               Crocá {line.kit.title}
                             </p>
                             <p className="text-xs text-[#7D6660] tabular-nums">
-                              Pacote 250 g · {formatBRL(line.kit.price)} un.
+                              {(Number(line.kit.packs) || 1) > 1
+                                ? `${line.kit.packs} pacotes de 250 g · ${formatBRL(line.kit.price)}`
+                                : `Pacote 250 g · ${formatBRL(line.kit.price)} un.`}
                             </p>
                           </div>
                           <div className="inline-flex items-center rounded-full border border-[#E3CFC5] bg-[#FFF8F1] p-0.5">
@@ -1179,7 +1260,7 @@ function QuizzFunnelPage() {
                 </div>
 
                 {/* Convite contextual para montar mix com 3 sabores (quando < 3 pacotes) */}
-                {finalPixSummary.count > 0 && finalPixSummary.count < 3 && (
+                {totalPacotes > 0 && totalPacotes < 3 && (
                   <div className="grid items-center gap-4 rounded-3xl border border-[#EFDFD6] bg-[#FDEEF0] p-5 sm:grid-cols-[110px_1fr] sm:p-6">
                     <div className="aspect-square w-24 overflow-hidden rounded-2xl bg-white p-2 sm:w-full">
                       <ProductImage
@@ -1283,7 +1364,7 @@ function QuizzFunnelPage() {
                 <div className="mt-6 space-y-2.5 border-t border-[#F3E6DE] pt-5 text-sm tabular-nums">
                   <div className="flex items-center justify-between text-[#523E39]">
                     <span>
-                      Subtotal ({finalPixSummary.count} {finalPixSummary.count === 1 ? "pacote" : "pacotes"})
+                      Subtotal ({totalPacotes} {totalPacotes === 1 ? "pacote" : "pacotes"})
                     </span>
                     <span>{formatBRL(finalPixSummary.subtotal)}</span>
                   </div>

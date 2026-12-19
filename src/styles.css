@@ -247,10 +247,14 @@ html, body { max-width: 100%; }
   html .h-screen { height: calc(100dvh / 0.9); }
 }
 
-/* Celular: site 15% menor (zoom .85). Campos não dão zoom ao tocar por causa do maximum-scale=1 no viewport. */
+/* Celular: site 25% menor (zoom .75). Campos não dão zoom ao tocar por causa do maximum-scale=1 no viewport. */
 @media (max-width: 767px) {
-  html { zoom: 0.85; }
+  html { zoom: 0.75; }
   html .psc-drawer { height: auto; max-height: none; }
-  html .min-h-screen { min-height: calc(100dvh / 0.85); }
-  html .h-screen { height: calc(100dvh / 0.85); }
+  html .min-h-screen { min-height: calc(100dvh / 0.75); }
+  html .h-screen { height: calc(100dvh / 0.75); }
 }
+
+/* Nenhuma coluna de grade fica mais larga que a tela: sem isso um texto comprido
+   empurrava o bloco para fora no celular (ex.: etapa 4 do quiz cortada à direita). */
+.grid > * { min-width: 0; }

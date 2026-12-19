@@ -571,8 +571,8 @@ p { margin: 0 0 var(--sp-4); }
   html .psc-drawer { height: auto; max-height: none; }
 }
 
-/* Celular: site 15% menor (zoom .85). Campos não dão zoom ao tocar por causa do maximum-scale=1 no viewport. */
+/* Celular: site 25% menor (zoom .75). Campos não dão zoom ao tocar por causa do maximum-scale=1 no viewport. */
 @media (max-width: 767px) {
-  html { zoom: .85; }
+  html { zoom: .75; }
   html .psc-drawer { height: auto; max-height: none; }
 }
