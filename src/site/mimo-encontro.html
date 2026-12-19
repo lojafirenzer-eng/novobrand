@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O Roteiro do Encontro Inesquecível · Crocá</title>
+<meta name="description" content="Roteiro da Crocá para um encontro em casa: checklist, jogo dos sabores às cegas, perguntas para a conversa e cartão de dedicatória.">
+<meta property="og:title" content="O Roteiro do Encontro Inesquecível · Crocá">
+<meta property="og:description" content="Checklist, jogo às cegas com placar, perguntas para a conversa e cartão de dedicatória.">
+<meta property="og:image" content="/croca/embalagens/pov-corte.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/croca/mimo/mimo.css">
+</head>
+<body class="mimo" data-mimo="encontro">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/">Crocá <span>Encontro</span></a>
+    <div class="progress-wrap"><div class="progress-label" id="pText">Capítulo 1 de 5</div><div class="progress-bar"><div class="progress-fill" id="pFill"></div></div></div>
+  </div>
+</header>
+<main class="container">
+  <nav class="tabs" role="tablist" aria-label="Capítulos">
+    <button class="tab-btn active" type="button">1. Início</button>
+    <button class="tab-btn" type="button">2. Checklist</button>
+    <button class="tab-btn" type="button">3. Jogo às cegas</button>
+    <button class="tab-btn" type="button">4. Perguntas</button>
+    <button class="tab-btn" type="button">5. Dedicatória</button>
+  </nav>
+
+  <section class="section active">
+    <div class="hero">
+      <img class="hero-img" src="/croca/embalagens/pov-corte.webp" alt="Morango Crocá cortado ao meio mostrando a fruta crocante">
+      <div class="hero-body">
+        <span class="eyebrow">Atração · Proteger quem ama</span>
+        <h1>O Roteiro do Encontro Inesquecível</h1>
+        <p>Uma noite em casa que parece programa especial: um jogo divertido, boas perguntas e um mimo que ninguém esquece.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Como funciona</h2>
+      <ol>
+        <li>Arrume o clima com o checklist (5 minutos).</li>
+        <li>Jogue a prova dos sabores às cegas e marque o placar aqui.</li>
+        <li>Sorteie perguntas para a conversa render.</li>
+        <li>Feche a noite com um cartão de dedicatória.</li>
+      </ol>
+      <button class="btn-primary" type="button" data-go="1">Começar pelo checklist</button>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <h2>Checklist do encontro</h2>
+      <p>Marque conforme for preparando. Fica salvo neste celular.</p>
+      <div class="checklist" data-key="encontro" data-items='["Luz baixa e uma playlist tranquila","Duas taças ou xícaras separadas","Os pacotes Crocá escondidos para o jogo","Uma venda ou lenço para os olhos","Celular no silencioso","Um bilhete escrito à mão (use a aba Dedicatória)"]'></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <h2>Jogo dos sabores às cegas</h2>
+      <p>Um venda os olhos, o outro oferece um morango. Acertou o sabor? Ponto para quem provou. Quem fizer mais pontos escolhe o filme.</p>
+      <div class="score" id="placar">
+        <div class="player"><input id="nome1" aria-label="Nome do jogador 1" placeholder="Jogador 1"><div class="pts" id="pts1">0</div><button type="button" id="mais1">+1 ponto</button></div>
+        <div class="player"><input id="nome2" aria-label="Nome do jogador 2" placeholder="Jogador 2"><div class="pts" id="pts2">0</div><button type="button" id="mais2">+1 ponto</button></div>
+      </div>
+      <button class="btn-back" type="button" id="zerar">Zerar placar</button>
+    </div>
+    <div class="card">
+      <h2>Os 7 sabores para o jogo</h2>
+      <div class="flavors">
+        <div class="flavor"><img src="/croca/embalagens/leite.webp" alt="Ao Leite" loading="lazy"><b>Ao Leite</b><small>Clássico e cremoso</small></div>
+        <div class="flavor"><img src="/croca/embalagens/branco.webp" alt="Branco" loading="lazy"><b>Branco</b><small>Docinho e aveludado</small></div>
+        <div class="flavor"><img src="/croca/embalagens/rubi.webp" alt="Rubi" loading="lazy"><b>Rubi</b><small>Delicado e frutado</small></div>
+        <div class="flavor"><img src="/croca/embalagens/limao.webp" alt="Limão Siciliano" loading="lazy"><b>Limão Siciliano</b><small>Cítrico e refrescante</small></div>
+        <div class="flavor"><img src="/croca/embalagens/70-cacau.webp" alt="70% Cacau" loading="lazy"><b>70% Cacau</b><small>Intenso, menos doce</small></div>
+        <div class="flavor"><img src="/croca/embalagens/zero-preto.webp" alt="Preto Zero Açúcar e Vegano" loading="lazy"><b>Preto Zero</b><small>Zero açúcar e vegano</small></div>
+        <div class="flavor"><img src="/croca/embalagens/zero-branco.webp" alt="Branco Zero Açúcar e Vegano" loading="lazy"><b>Branco Zero</b><small>Zero açúcar e vegano</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <h2>Sorteador de perguntas</h2>
+      <p>Toque para sortear. Vale responder com sinceridade.</p>
+      <div class="big-q" id="pergunta" aria-live="polite">Toque em “Sortear pergunta”</div>
+      <button class="btn-primary" type="button" id="sortear">Sortear pergunta</button>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <h2>Cartão de dedicatória</h2>
+      <p>Escreva e veja como fica. Copie o texto ou mostre a tela na hora.</p>
+      <label class="field"><span>Para</span><input id="dPara" maxlength="40" placeholder="Nome de quem vai receber"></label>
+      <label class="field"><span>Mensagem</span><textarea id="dMsg" rows="3" maxlength="240" placeholder="Que essa noite seja só o começo de muitas."></textarea></label>
+      <label class="field"><span>De</span><input id="dDe" maxlength="40" placeholder="Seu nome"></label>
+      <div class="dedic" aria-live="polite"><div class="para" id="vPara">Para você</div><div class="msg" id="vMsg">Que essa noite seja só o começo de muitas.</div><div class="de" id="vDe">Com carinho</div></div>
+      <button class="btn-primary" type="button" id="copiarDedic">Copiar texto do cartão</button>
+    </div>
+  </section>
+
+  <section class="sticky-combo" aria-label="Combinação ideal">
+    <span class="combo-badge">Combinação ideal para o jogo</span>
+    <h2>Degustação 7 sabores</h2>
+    <p>Um pacote de cada sabor para o jogo às cegas: 7 × 250 g por <span class="price">R$ 200,98</span> (20% de desconto), com Correios Grátis. Para um mimo menor, o Kit Presente (Rubi, Branco e Limão) sai R$ 96,90.</p>
+    <div class="real-photos-grid">
+      <div class="real-photo-card"><img src="/croca/embalagens/rubi.webp" alt="Pacote Crocá Rubi" loading="lazy"><div class="real-photo-label">Rubi</div></div>
+      <div class="real-photo-card"><img src="/croca/embalagens/70-cacau.webp" alt="Pacote Crocá 70% Cacau" loading="lazy"><div class="real-photo-label">70% Cacau</div></div>
+      <div class="real-photo-card"><img src="/croca/embalagens/limao.webp" alt="Pacote Crocá Limão Siciliano" loading="lazy"><div class="real-photo-label">Limão</div></div>
+    </div>
+    <button class="btn-primary btn-berry" type="button" data-add-kit="kit-degustacao">Colocar a Degustação no carrinho</button>
+    <a class="btn-primary" href="/produtos">Escolher meu kit na Crocá →</a>
+    <button class="btn-back" type="button" data-inicio>Voltar ao início</button>
+  </section>
+</main>
+<script src="/croca/mimo/mimo.js" defer></script>
+<script>
+(function () {
+  var KEY = "croca-mimo-encontro-extra";
+  var s; try { s = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { s = {}; }
+  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
+  var $ = function (id) { return document.getElementById(id); };
+  s.p1 = s.p1 || 0; s.p2 = s.p2 || 0;
+  function placar() { $("pts1").textContent = s.p1; $("pts2").textContent = s.p2; }
+  $("nome1").value = s.n1 || ""; $("nome2").value = s.n2 || "";
+  $("nome1").addEventListener("input", function () { s.n1 = this.value; save(); });
+  $("nome2").addEventListener("input", function () { s.n2 = this.value; save(); });
+  $("mais1").addEventListener("click", function () { s.p1++; save(); placar(); });
+  $("mais2").addEventListener("click", function () { s.p2++; save(); placar(); });
+  $("zerar").addEventListener("click", function () { s.p1 = 0; s.p2 = 0; save(); placar(); });
+  placar();
+
+  var perguntas = [
+    "Qual foi o melhor doce que você já comeu na vida?",
+    "Se a gente pudesse viajar amanhã, para onde seria?",
+    "Qual lembrança sua de infância te faz sorrir até hoje?",
+    "O que você mais gosta de fazer num domingo sem compromisso?",
+    "Qual música te leva direto para uma fase boa da vida?",
+    "Qual foi a última coisa que te fez rir de verdade?",
+    "Qual sonho você ainda quer realizar nos próximos anos?",
+    "Que hábito meu você acha mais engraçado?",
+    "Qual seria o nosso jantar perfeito?",
+    "Se você pudesse aprender qualquer coisa num estalo, o que seria?",
+    "Qual foi o momento em que você se sentiu mais orgulhoso(a) de si?",
+    "Qual filme você assistiria de novo hoje?",
+    "O que te deixa com o dia ganho?",
+    "Qual lugar te faz sentir em paz?",
+    "O que você queria que a gente fizesse mais vezes?",
+    "Qual o seu sabor de Crocá favorito até agora, e por quê?"
+  ];
+  var ult = -1;
+  $("sortear").addEventListener("click", function () {
+    var i; do { i = Math.floor(Math.random() * perguntas.length); } while (i === ult && perguntas.length > 1);
+    ult = i; $("pergunta").textContent = perguntas[i];
+  });
+
+  function cartao() {
+    $("vPara").textContent = s.dPara ? "Para " + s.dPara : "Para você";
+    $("vMsg").textContent = s.dMsg || "Que essa noite seja só o começo de muitas.";
+    $("vDe").textContent = s.dDe ? "Com carinho, " + s.dDe : "Com carinho";
+  }
+  [["dPara", "dPara"], ["dMsg", "dMsg"], ["dDe", "dDe"]].forEach(function (p) {
+    $(p[0]).value = s[p[1]] || "";
+    $(p[0]).addEventListener("input", function () { s[p[1]] = this.value; save(); cartao(); });
+  });
+  cartao();
+  $("copiarDedic").addEventListener("click", function () {
+    var txt = $("vPara").textContent + "\n\n" + $("vMsg").textContent + "\n\n" + $("vDe").textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { window.mimoToast && window.mimoToast("Cartão copiado 💌"); });
+  });
+})();
+</script>
+</body>
+</html>

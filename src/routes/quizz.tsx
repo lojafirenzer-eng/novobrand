@@ -21,6 +21,8 @@ import {
   type OccasionChoice,
   type QuizAnswers,
   type SugarPreference,
+  MIMO_GUIAS,
+  mimoParaRespostas,
 } from "@/lib/quizz";
 import { BRAND_TRANSPARENCY_PILLARS } from "@/lib/catalog";
 import {
@@ -784,6 +786,38 @@ function QuizzFunnelPage() {
                 {recommendation.occasionTip}
               </p>
             </div>
+
+            {/* Guia interativo grátis da ocasião escolhida (/mimo/*) */}
+            {(() => {
+              const guias = mimoParaRespostas(answers.occasion, answers.sugar);
+              const g = MIMO_GUIAS[guias.principal];
+              return (
+                <div className="mx-auto mt-6 max-w-2xl rounded-2xl border border-[#EFDFD6] bg-[#FFF8F1] p-4 text-left sm:p-5">
+                  <p className="text-xs font-bold text-[#C21A35]">Seu guia grátis para essa ocasião</p>
+                  <a href={g.href} className="mt-1 block text-base font-extrabold text-[#3A1D18] underline-offset-2 hover:underline sm:text-lg">
+                    {g.titulo}
+                  </a>
+                  <p className="mt-1 text-sm text-[#6E5650]">{g.resumo}</p>
+                  <a
+                    href={g.href}
+                    className="mt-3 inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#3A1D18] px-5 text-sm font-bold text-white hover:bg-[#2A1512]"
+                  >
+                    Abrir o guia
+                  </a>
+                  <p className="mt-3 text-xs text-[#6E5650]">
+                    Outros guias:{" "}
+                    {guias.outros.map((k, i) => (
+                      <span key={k}>
+                        <a href={MIMO_GUIAS[k].href} className="font-semibold text-[#3A1D18] underline underline-offset-2 hover:text-[#C21A35]">
+                          {MIMO_GUIAS[k].titulo}
+                        </a>
+                        {i < guias.outros.length - 1 ? " · " : ""}
+                      </span>
+                    ))}
+                  </p>
+                </div>
+              );
+            })()}
 
             {/* Card Principal: Sabor Recomendado (1 pacote) + Card Mix 3 Sabores (Frete Grátis) */}
             <div className="mt-9 grid items-stretch gap-6 lg:grid-cols-2">

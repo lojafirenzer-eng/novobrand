@@ -19,6 +19,12 @@ const pages = {
   contato: () => import("@/site/contato.html?raw"),
   "como-funciona": () => import("@/site/como-funciona.html?raw"),
   "aviso-legal": () => import("@/site/aviso-legal.html?raw"),
+  // Entregáveis interativos /mimo/* (guias + mini-quiz)
+  "mimo-anfitria": () => import("@/site/mimo-anfitria.html?raw"),
+  "mimo-encontro": () => import("@/site/mimo-encontro.html?raw"),
+  "mimo-presente": () => import("@/site/mimo-presente.html?raw"),
+  "mimo-sem-culpa": () => import("@/site/mimo-sem-culpa.html?raw"),
+  "mimo-ritual-16h": () => import("@/site/mimo-ritual-16h.html?raw"),
 } as const;
 
 export type PageName = keyof typeof pages;
@@ -38,7 +44,7 @@ export function injectCart(html: string): string {
 const DEFAULT_SHARE_IMAGE = "/croca/embalagens/linha-completa.webp?v=3";
 
 export function injectSeo(html: string, name: PageName): string {
-  const path = name === "index" ? "/" : `/${name}`;
+  const path = name === "index" ? "/" : name.startsWith("mimo-") ? `/mimo/${name.slice(5)}` : `/${name}`;
   const url = SITE_URL + path;
   const imgMatch = html.match(/<meta property="og:image" content="([^"]*)"\s*\/?>/);
   const image = absUrl(imgMatch?.[1] || DEFAULT_SHARE_IMAGE);

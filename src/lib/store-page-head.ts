@@ -13,6 +13,11 @@ const CONTENT = {
   contato: ["Contato | Crocá", "Canais oficiais de atendimento da Crocá: e-mail, WhatsApp, telefone e endereço."],
   "como-funciona": ["Como Funciona | Crocá", "Como é feito o Crocá e como funcionam pagamento, envio, rastreio e devolução."],
   "aviso-legal": ["Aviso Legal | Crocá", "Aviso legal do site www.croca.shop: responsável, uso do conteúdo e legislação aplicável."],
+  "mimo-anfitria": ["O Efeito Anfitriã Magnética | Crocá", "Receba visitas em 10 minutos: checklist, combinações de mesa e mini-quiz da Crocá."],
+  "mimo-encontro": ["O Roteiro do Encontro Inesquecível | Crocá", "Checklist, jogo dos sabores às cegas, perguntas para a conversa e cartão de dedicatória."],
+  "mimo-presente": ["A Estratégia do Presente Inesquecível | Crocá", "Dedicatórias prontas para copiar e quiz para escolher o presente certo."],
+  "mimo-sem-culpa": ["O Manual do Prazer Sem Culpa | Crocá", "Como curtir um doce no meio da tarde com equilíbrio, com opções zero açúcar."],
+  "mimo-ritual-16h": ["O Ritual das 16h | Crocá", "Uma pausa de 5 minutos com café e Crocá: timer e a combinação ideal."],
   fallback: ["Loja Crocá | Morango crocante com chocolate", "Explore os sabores e kits de morango crocante com chocolate da loja Crocá."],
 } as const;
 

@@ -451,3 +451,22 @@ export const HOME_FAQS = [
     a: "Pix (aprovação na hora) ou cartão de crédito em até 5x. O preço é o mesmo nas duas formas: R$ 35,89 por pacote de 250 g, com desconto progressivo nos kits.",
   },
 ];
+
+// Guias interativos /mimo/* sugeridos no resultado do quiz, pela ocasião e pela preferência de açúcar.
+export const MIMO_GUIAS = {
+  anfitria: { href: "/mimo/anfitria", titulo: "O Efeito Anfitriã Magnética", resumo: "Checklist de 10 minutos para receber visitas e montar a mesa." },
+  encontro: { href: "/mimo/encontro", titulo: "O Roteiro do Encontro Inesquecível", resumo: "Jogo dos sabores às cegas, perguntas e cartão de dedicatória." },
+  presente: { href: "/mimo/presente", titulo: "A Estratégia do Presente Inesquecível", resumo: "15 dedicatórias prontas para copiar e o kit certo para cada pessoa." },
+  "sem-culpa": { href: "/mimo/sem-culpa", titulo: "O Manual do Prazer Sem Culpa", resumo: "Como curtir um doce no meio da tarde com equilíbrio." },
+  "ritual-16h": { href: "/mimo/ritual-16h", titulo: "O Ritual das 16h", resumo: "Uma pausa de 5 minutos com café, com timer." },
+} as const;
+export type MimoGuia = keyof typeof MIMO_GUIAS;
+
+export function mimoParaRespostas(occasion: OccasionChoice | null, sugar: SugarPreference | null): { principal: MimoGuia; outros: MimoGuia[] } {
+  let principal: MimoGuia = "ritual-16h";
+  if (sugar === "zero") principal = "sem-culpa";
+  else if (occasion === "presentear") principal = "presente";
+  else if (occasion === "compartilhar") principal = "anfitria";
+  const ordem: MimoGuia[] = occasion === "presentear" ? ["encontro", "anfitria", "ritual-16h", "sem-culpa", "presente"] : ["encontro", "presente", "anfitria", "ritual-16h", "sem-culpa"];
+  return { principal, outros: ordem.filter((g) => g !== principal) };
+}
