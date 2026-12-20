@@ -7,7 +7,8 @@ export const MAX_INSTALLMENTS = 5;
 // Preço único: o mesmo valor no Pix e no cartão, sem cupom de desconto.
 // Cupons (só no Pix): RECOMPRA15 = oferta da página de obrigado (2º pedido);
 // FICA10 / FICA15 = funil de saída (public/croca/exit/exit-offer.js), 1ª e 2ª oferta.
-export const COUPONS = { RECOMPRA15: 0.15, FICA10: 0.1, FICA15: 0.15 };
+// PIX10: oferta do checkout quando o cartão é recusado (só vale no Pix).
+export const COUPONS = { RECOMPRA15: 0.15, FICA10: 0.1, FICA15: 0.15, PIX10: 0.1 };
 export const PRODUCT_NAME = "Crocá";
 
 // Crocá: morango liofilizado drageado, pacote de 250 g. Preços do anúncio original (TikTok Shop, 28/11/2026).

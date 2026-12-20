@@ -17,6 +17,18 @@ import { CARD_MASKS, MASKS, cardBrand, cardForGateway, emptyCard, emptyForm, val
 // Card charging switch: while CARD_LIVE is false the card option stays visible but only asks the buyer to use Pix,
 // and card data never leaves the browser.
 const CARD_LIVE = true;
+// Cartão recusado → oferta de Pix com 10% de desconto, uma vez por cliente (CPF) neste navegador.
+const RETRY_COUPON = "PIX10";
+const RETRY_KEY = "croca-pix-retry-v1";
+function retryUsed(cpf: string): boolean {
+  try { return (JSON.parse(localStorage.getItem(RETRY_KEY) || "[]") as string[]).includes(cpf); } catch { return false; }
+}
+function markRetryUsed(cpf: string) {
+  try {
+    const list = JSON.parse(localStorage.getItem(RETRY_KEY) || "[]") as string[];
+    if (!list.includes(cpf)) localStorage.setItem(RETRY_KEY, JSON.stringify([...list, cpf].slice(-20)));
+  } catch { /* ignore */ }
+}
 const CARD_PAUSED_MSG = "O pagamento com cartão está indisponível no momento. Escolha Pix para finalizar seu pedido, com aprovação imediata.";
 
 export const Route = createFileRoute("/checkout")({
@@ -52,6 +64,7 @@ function CheckoutPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [payError, setPayError] = useState("");
+  const [retryOffer, setRetryOffer] = useState(false);
   const [method, setMethod] = useState<PaymentMethod>("pix");
   const [installments, setInstallments] = useState(MAX_INSTALLMENTS);
   // Card data stays in memory only (never saved to the browser storage or sent to our server).
@@ -300,6 +313,19 @@ function CheckoutPage() {
   // Until the saved cart is read (right after the page appears), the form is shown with a placeholder summary.
   const loading = cart === null;
 
+  // Cartão recusado: mostra a mensagem e, se este cliente ainda não recebeu, a oferta de Pix com 10% off.
+  const cardFailed = useCallback(
+    (msg: string) => {
+      setPayError(msg);
+      const cpf = form.document.replace(/\D/g, "");
+      if (!cpf || retryUsed(cpf)) return;
+      markRetryUsed(cpf);
+      setRetryOffer(true);
+      trackFunil("cartao-recusado-oferta-pix", {});
+    },
+    [form.document],
+  );
+
   const finishCard = useCallback(
     (code: string, amount: number, transaction: string | null) => {
       const cardLines = summarize(cart?.items ?? [], { coupon: null, cep: form.zipcode, method: "card", shippingMethod }).lines;
@@ -341,9 +367,9 @@ function CheckoutPage() {
       if (!threeDS) return;
       if (status === "PAID") return finishCard(threeDS.code, threeDS.amount, threeDS.transaction);
       setThreeDS(null);
-      setPayError("O banco não confirmou o pagamento. Tente novamente, use outro cartão ou pague com Pix.");
+      cardFailed("O banco não confirmou o pagamento. Tente novamente, use outro cartão ou pague com Pix.");
     },
-    [threeDS, finishCard],
+    [threeDS, finishCard, cardFailed],
   );
 
   if (done) {
@@ -615,7 +641,9 @@ function CheckoutPage() {
       // pixels registrarem a URL nova).
       setCart(pixCart);
     } catch (err) {
-      setPayError(err instanceof Error ? err.message : "Não foi possível concluir o pagamento agora. Tente novamente.");
+      const msg = err instanceof Error ? err.message : "Não foi possível concluir o pagamento agora. Tente novamente.";
+      if (method === "card") cardFailed(msg);
+      else setPayError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -886,13 +914,44 @@ function CheckoutPage() {
                   </p>
                 </div>
               )}
-              {payError && (
+              {retryOffer && method === "card" && cart && (() => {
+                const comDesconto = summarize(cart.items, { coupon: RETRY_COUPON, cep: activeCep, method: "pix", shippingMethod }).total;
+                return (
+                  <div role="alert" data-oferta-pix-retry className="rounded-xl border-2 border-primary bg-primary-soft p-4 text-sm">
+                    <p className="font-semibold text-foreground">Seu cartão não foi aprovado, mas dá para garantir o pedido agora.</p>
+                    <p className="mt-1 text-muted-foreground">
+                      Pague com Pix e ganhe <strong className="text-foreground">10% de desconto</strong>: de {formatBRL(cardSummary.total)} por{" "}
+                      <strong className="text-foreground">{formatBRL(comDesconto)}</strong>, com aprovação na hora.
+                    </p>
+                    <Button
+                      variant="pay"
+                      size="lg"
+                      className="mt-3 w-full"
+                      onClick={() => {
+                        setValidatedRecovery(null);
+                        setCart((c) => (c ? { ...c, coupon: RETRY_COUPON, recovery: null } : c));
+                        setMethod("pix");
+                        setPayError("");
+                        setRetryOffer(false);
+                        trackFunil("oferta-pix-retry-aceita", { valor: comDesconto });
+                        setTimeout(() => document.querySelector<HTMLButtonElement>("[data-pagar-pix]")?.focus(), 50);
+                      }}
+                    >
+                      <PixIcon /> Quero pagar {formatBRL(comDesconto)} com Pix
+                    </Button>
+                    <button type="button" className="mt-2 w-full text-center text-xs text-muted-foreground underline" onClick={() => setRetryOffer(false)}>
+                      Tentar com outro cartão
+                    </button>
+                  </div>
+                );
+              })()}
+              {payError && !(retryOffer && method === "card") && (
                 <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm font-medium text-destructive">
                   {payError}
                 </p>
               )}
               {method === "pix" ? (
-                <Button variant="pay" size="xl" onClick={pay} disabled={submitting}>
+                <Button variant="pay" size="xl" onClick={pay} disabled={submitting} data-pagar-pix>
                   {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : <PixIcon />}
                   {submitting ? "Gerando Pix…" : `Pagar ${formatBRL(pixSummary.total)} com Pix`}
                 </Button>
