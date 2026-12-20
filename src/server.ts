@@ -7,6 +7,7 @@ import { handlePaymentRouter } from "./lib/payment-router";
 import { handleVizzionWebhookPost } from "./lib/vizzionpay-webhook";
 import { handleChatConversao } from "./lib/agente/chat";
 import { handleAgenteAdmin } from "./lib/agente/admin-router";
+import { handleCatalogoX } from "./lib/catalogo-x";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -57,6 +58,9 @@ export default {
     try {
       if (request.method === "POST" && new URL(request.url).pathname === "/api/public/vizzionpay-webhook") {
         return await handleVizzionWebhookPost(request);
+      }
+      if ((request.method === "GET" || request.method === "HEAD") && new URL(request.url).pathname === "/api/public/catalogo-x.csv") {
+        return handleCatalogoX();
       }
       if (request.method === "POST" && new URL(request.url).pathname === "/api/chat-conversao") {
         return await handleChatConversao(request);
