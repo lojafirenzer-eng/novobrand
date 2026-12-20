@@ -1,17 +1,7 @@
-/* Coleção Presentes Crocá — animações da página e formulário de encomenda */
+/* Coleção Presentes Crocá — animações da página e botões de compra */
 (function () {
   "use strict";
   var calmo = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var NOMES = {
-    "carta-secreta": "Carta Secreta Crocá",
-    "noite-real": "Noite Real",
-    "bau-dourado": "Baú Dourado Imperial",
-    "lingote": "Lingote de Ouro",
-    "tronco-nozes": "Tronco Real de Nozes",
-    "bem-querer": "Bem-Querer",
-    "orquidea": "Orquídea Parabéns",
-    "coracao": "Amor em Pedaços"
-  };
 
   function contar(evento, dados) {
     try { if (window.va) window.va("event", { name: evento, data: dados }); } catch (e) {}
@@ -94,82 +84,29 @@
     });
   });
 
-  // Formulário de encomenda
-  var modal = document.getElementById("pp-modal");
-  if (!modal) return;
-  var form = modal.querySelector("[data-form-encomenda]");
-  var ok = modal.querySelector("[data-ok]");
-  var erro = modal.querySelector("[data-erro]");
-  var enviar = modal.querySelector("[data-enviar]");
-  var data = form.querySelector('input[name="data"]');
-  var hoje = new Date();
-  hoje.setDate(hoje.getDate() + 2);
-  data.min = hoje.toISOString().slice(0, 10);
-
-  function abrir(produto) {
-    form.hidden = false; ok.hidden = true; erro.hidden = true;
-    if (produto && NOMES[produto]) form.produto.value = produto;
-    modal.querySelector("#pp-modal-titulo").textContent = "Encomendar " + (NOMES[form.produto.value] || "");
-    if (typeof modal.showModal === "function") modal.showModal(); else modal.setAttribute("open", "");
-    contar("presentes_abrir_encomenda", { produto: form.produto.value });
-    setTimeout(function () { form.quantidade.focus(); }, 50);
+  // Comprar: mesmo carrinho dos outros produtos (abre a gaveta do carrinho)
+  function avisar(texto) {
+    var t = document.createElement("div");
+    t.className = "pp-aviso"; t.setAttribute("role", "status"); t.textContent = texto;
+    document.body.appendChild(t);
+    setTimeout(function () { t.classList.add("is-visivel"); }, 10);
+    setTimeout(function () { t.classList.remove("is-visivel"); setTimeout(function () { t.remove(); }, 300); }, 2600);
   }
-  function fechar() { if (typeof modal.close === "function") modal.close(); else modal.removeAttribute("open"); }
-
+  function comprar(id, tentativa) {
+    var carrinho = window.__crocaCart;
+    if (!carrinho || typeof carrinho.add !== "function") {
+      // o carrinho carrega em segundo plano; espera um pouco antes de desistir
+      if ((tentativa || 0) < 20) return setTimeout(function () { comprar(id, (tentativa || 0) + 1); }, 150);
+      return avisar("Não foi possível abrir o carrinho. Recarregue a página e tente de novo.");
+    }
+    var ok = carrinho.add(id, 1, true) !== false;
+    if (!ok) avisar("Não foi possível adicionar agora. Tente de novo.");
+    contar("presentes_adicionou", { produto: id });
+  }
   document.addEventListener("click", function (e) {
-    var alvo = e.target.closest && e.target.closest("[data-encomendar]");
-    if (alvo) { e.preventDefault(); abrir(alvo.getAttribute("data-encomendar")); }
-  });
-  modal.querySelectorAll("[data-fechar]").forEach(function (b) { b.addEventListener("click", fechar); });
-  modal.addEventListener("click", function (e) { if (e.target === modal) fechar(); });
-  form.produto.addEventListener("change", function () {
-    modal.querySelector("#pp-modal-titulo").textContent = "Encomendar " + (NOMES[form.produto.value] || "");
-  });
-  form.cep.addEventListener("input", function () {
-    var d = form.cep.value.replace(/\D/g, "").slice(0, 8);
-    form.cep.value = d.length > 5 ? d.slice(0, 5) + "-" + d.slice(5) : d;
-  });
-
-  function falha(msg) { erro.textContent = msg; erro.hidden = false; }
-
-  form.addEventListener("submit", function (e) {
+    var alvo = e.target.closest && e.target.closest("[data-comprar]");
+    if (!alvo) return;
     e.preventDefault();
-    erro.hidden = true;
-    var dados = {
-      produto: form.produto.value,
-      quantidade: parseInt(form.quantidade.value, 10) || 0,
-      data: form.data.value,
-      nome: form.nome.value.trim(),
-      email: form.email.value.trim(),
-      whatsapp: form.whatsapp.value.trim(),
-      cep: form.cep.value.replace(/\D/g, ""),
-      observacoes: form.observacoes.value.trim(),
-      site: form.site.value
-    };
-    if (dados.quantidade < 1) return falha("Informe a quantidade.");
-    if (!dados.data) return falha("Escolha a data em que você precisa.");
-    if (dados.nome.length < 2) return falha("Informe o seu nome.");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email)) return falha("Confira o seu e-mail: é por ele que a equipe vai responder.");
-    if (dados.cep.length !== 8) return falha("Informe o CEP de entrega com 8 números.");
-
-    enviar.disabled = true; enviar.textContent = "Enviando...";
-    fetch("/api/public/encomenda-presentes", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(dados)
-    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
-      .then(function (res) {
-        if (!res.ok) throw new Error(res.j && res.j.erro ? res.j.erro : "Não foi possível enviar agora.");
-        form.hidden = true; ok.hidden = false;
-        ok.querySelector("[data-ok-produto]").textContent = (dados.quantidade > 1 ? dados.quantidade + "× " : "") + NOMES[dados.produto];
-        ok.querySelector("[data-ok-email]").textContent = dados.email;
-        contar("presentes_encomenda_enviada", { produto: dados.produto, quantidade: dados.quantidade });
-        try { if (window.ttq && window.ttq.track) window.ttq.track("SubmitForm", { content_name: dados.produto }); } catch (e2) {}
-        form.reset(); form.produto.value = dados.produto;
-      })
-      .catch(function (err) {
-        falha(((err && err.message) || "Não foi possível enviar agora.") + " Se preferir, escreva para vendas@croca.shop.");
-      })
-      .then(function () { enviar.disabled = false; enviar.textContent = "Enviar pedido de encomenda"; });
+    comprar(alvo.getAttribute("data-comprar"));
   });
 })();

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <script>document.documentElement.classList.add("js")</script>
 <title>Carta Secreta Crocá | Coleção de Presentes</title>
-<meta name="description" content="A caixa que diz o que você não consegue dizer: doces finos, cartões e um lápis para você escrever à mão. Coleção de Presentes Crocá, sob encomenda.">
+<meta name="description" content="A caixa que diz o que você não consegue dizer: doces finos, cartões e um lápis para você escrever à mão. Coleção de Presentes Crocá: Pix ou cartão em até 5x e Correios Grátis.">
 <meta property="og:title" content="Carta Secreta Crocá | Coleção de Presentes">
 <meta property="og:description" content="Doces finos, uma carta escrita por você e uma caixa que abre como um livro.">
 <meta property="og:image" content="https://www.croca.shop/croca/presentes/carta-secreta.webp">
@@ -33,7 +33,7 @@
       <a href="/contato">Contato</a>
     </nav>
     <div class="header__actions">
-      <a class="btn btn--primary header__buy" href="#" data-encomendar="carta-secreta">Encomendar</a>
+      <a class="btn btn--primary header__buy" href="#" data-comprar="presente-carta-secreta">Comprar</a>
       <a class="icon-btn" href="#" data-toggle="#modal-cart" aria-label="Abrir carrinho"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 10.5a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L20 8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg><span class="cart-count js-cart-widget-amount">0</span></a>
       <button class="icon-btn menu-btn" type="button" data-menu-btn aria-expanded="false" aria-controls="menu-mobile" aria-label="Abrir menu"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
@@ -47,7 +47,7 @@
     <a href="/rastreio">Acompanhar Pedido</a>
     <a href="/meu-pedido">Meu Pedido</a>
     <a href="/contato">Contato</a>
-    <a href="#" data-encomendar="carta-secreta">Encomendar</a>
+    <a href="#" data-comprar="presente-carta-secreta">Comprar</a>
   </nav>
 </header>
 
@@ -63,10 +63,10 @@
       <h1 id="pp-hero-titulo" class="pp-hero__titulo">O presente que faz alguém <em>nunca mais esquecer você.</em></h1>
       <p class="pp-hero__sub">A <strong>Carta Secreta</strong> é uma caixa que abre como um livro: doces finos, um diferente do outro, e cartões com um lápis para você escrever, à mão, o que sempre quis dizer.</p>
       <div class="pp-hero__acoes">
-        <button class="pp-btn pp-btn--cheio" type="button" data-encomendar="carta-secreta">Encomendar a Carta Secreta</button>
+        <button class="pp-btn pp-btn--cheio" type="button" data-comprar="presente-carta-secreta">Quero a Carta Secreta · R$&nbsp;200,98</button>
         <a class="pp-btn pp-btn--linha" href="#colecao">Ver a coleção</a>
       </div>
-      <p class="pp-hero__nota">Sob encomenda. Você não paga nada agora: a equipe confirma valor e entrega por e-mail.</p>
+      <p class="pp-hero__nota">Pix ou cartão em até 5x sem juros, pelo mesmo preço · Correios Grátis para todo o Brasil.</p>
     </div>
   </section>
 
@@ -138,7 +138,7 @@
     </div>
   </section>
 
-  <!-- 5. Encomenda do principal -->
+  <!-- 5. Compra do principal -->
   <section class="pp-principal" aria-labelledby="pp-principal-titulo">
     <div class="wrap pp-principal__grade">
       <div class="pp-principal__fotos">
@@ -158,10 +158,10 @@
           <span>Aniversário de namoro</span><span>Pedido de desculpas</span><span>Dia das mães</span><span>Cliente especial</span><span>Agradecimento</span>
         </p>
         <div class="pp-preco">
-          <strong>Sob encomenda</strong>
-          <span>Valor e data de entrega confirmados pela equipe antes de qualquer pagamento.</span>
+          <strong>R$&nbsp;200,98</strong>
+          <span>Mesmo preço no Pix e no cartão · ou 5x de R$&nbsp;40,20 sem juros · Correios Grátis para todo o Brasil</span>
         </div>
-        <button class="pp-btn pp-btn--cheio pp-btn--largo" type="button" data-encomendar="carta-secreta">Encomendar a Carta Secreta</button>
+        <button class="pp-btn pp-btn--cheio pp-btn--largo" type="button" data-comprar="presente-carta-secreta">Adicionar ao carrinho</button>
       </div>
     </div>
   </section>
@@ -170,7 +170,7 @@
   <section class="pp-colecao" id="colecao" aria-labelledby="pp-colecao-titulo">
     <div class="wrap">
       <h2 id="pp-colecao-titulo" class="pp-titulo pp-titulo--centro">Complete o gesto</h2>
-      <p class="pp-colecao__intro">Peças para somar à Carta Secreta ou para dar sozinhas. Toque na foto para ver de perto.</p>
+      <p class="pp-colecao__intro">Peças para somar à Carta Secreta no mesmo pedido ou para dar sozinhas. Toque na foto para ver de perto.</p>
       <div class="pp-cards">
 
         <article class="pp-card" data-card>
@@ -182,7 +182,8 @@
             <p class="pp-card__tag">Para impressionar</p>
             <h3>Noite Real</h3>
             <p>Caixa azul-marinho com laço de cetim e 36 bombons em fileiras: coroas douradas, bombons azuis marmorizados, flores de lótus e quadrados com pó de ouro. Chega na mesa e todo mundo para de conversar.</p>
-            <button class="pp-btn pp-btn--linha pp-btn--largo" type="button" data-encomendar="noite-real">Encomendar</button>
+            <p class="pp-card__preco"><strong>R$&nbsp;152,53</strong><span>ou 5x de R$&nbsp;30,51 sem juros</span></p>
+            <button class="pp-btn pp-btn--linha pp-btn--largo" type="button" data-comprar="presente-noite-real">Adicionar ao carrinho</button>
           </div>
         </article>
 
@@ -195,7 +196,8 @@
             <p class="pp-card__tag">Para quem merece o melhor</p>
             <h3>Baú Dourado Imperial</h3>
             <p>A maior caixa da coleção: 50 bombons em 10 sabores, com pistache, folha de ouro e coroas, numa caixa dourada com monograma Crocá. Para a diretoria, a família inteira ou uma data que não pode passar em branco.</p>
-            <button class="pp-btn pp-btn--linha pp-btn--largo" type="button" data-encomendar="bau-dourado">Encomendar</button>
+            <p class="pp-card__preco"><strong>R$&nbsp;251,23</strong><span>ou 5x de R$&nbsp;50,25 sem juros</span></p>
+            <button class="pp-btn pp-btn--linha pp-btn--largo" type="button" data-comprar="presente-bau-dourado">Adicionar ao carrinho</button>
           </div>
         </article>
 
@@ -208,7 +210,8 @@
             <p class="pp-card__tag">Para quem tem tudo</p>
             <h3>Lingote de Ouro</h3>
             <p>Um bloco de chocolate coberto de esferas douradas e uma medalha Crocá no centro, em caixa caramelo com borla. É o presente para quem "já tem tudo": ninguém espera ganhar um lingote.</p>
-            <button class="pp-btn pp-btn--linha pp-btn--largo" type="button" data-encomendar="lingote">Encomendar</button>
+            <p class="pp-card__preco"><strong>R$&nbsp;152,53</strong><span>ou 5x de R$&nbsp;30,51 sem juros</span></p>
+            <button class="pp-btn pp-btn--linha pp-btn--largo" type="button" data-comprar="presente-lingote">Adicionar ao carrinho</button>
           </div>
         </article>
 
@@ -221,7 +224,8 @@
             <p class="pp-card__tag">Para levar e ser elogiado</p>
             <h3>Tronco Real de Nozes</h3>
             <p>Coberto de glacê e de nozes inteiras, uma ao lado da outra, com a medalha dourada Crocá. É o doce que você leva no jantar e alguém pergunta onde comprou antes da sobremesa acabar.</p>
-            <button class="pp-btn pp-btn--linha pp-btn--largo" type="button" data-encomendar="tronco-nozes">Encomendar</button>
+            <p class="pp-card__preco"><strong>R$&nbsp;96,90</strong><span>ou 5x de R$&nbsp;19,38 sem juros</span></p>
+            <button class="pp-btn pp-btn--linha pp-btn--largo" type="button" data-comprar="presente-tronco-nozes">Adicionar ao carrinho</button>
           </div>
         </article>
 
@@ -234,7 +238,8 @@
             <p class="pp-card__tag">Para quem você ama</p>
             <h3>Bem-Querer</h3>
             <p>Caixa rosa de bolinhas que abre como um estojo, com 6 doces embrulhados um a um e amarrados com laço de cetim. Para madrinhas, mães, avós e todo mundo que cuida de você.</p>
-            <button class="pp-btn pp-btn--linha pp-btn--largo" type="button" data-encomendar="bem-querer">Encomendar</button>
+            <p class="pp-card__preco"><strong>R$&nbsp;68,19</strong><span>ou 5x de R$&nbsp;13,64 sem juros</span></p>
+            <button class="pp-btn pp-btn--linha pp-btn--largo" type="button" data-comprar="presente-bem-querer">Adicionar ao carrinho</button>
           </div>
         </article>
 
@@ -247,7 +252,8 @@
             <p class="pp-card__tag">Para aniversários</p>
             <h3>Orquídea Parabéns</h3>
             <p>Um mini bolo de três andares em chocolate branco, com uma orquídea de açúcar e a plaquinha "Parabéns", numa caixa de cristal com laço dourado. Mais bonito que flores e dura mais que um "feliz aniversário" no WhatsApp.</p>
-            <button class="pp-btn pp-btn--linha pp-btn--largo" type="button" data-encomendar="orquidea">Encomendar</button>
+            <p class="pp-card__preco"><strong>R$&nbsp;96,90</strong><span>ou 5x de R$&nbsp;19,38 sem juros</span></p>
+            <button class="pp-btn pp-btn--linha pp-btn--largo" type="button" data-comprar="presente-orquidea">Adicionar ao carrinho</button>
           </div>
         </article>
 
@@ -259,7 +265,8 @@
             <p class="pp-card__tag">Para conquistar</p>
             <h3>Amor em Pedaços</h3>
             <p>Caixa de cristal com tampa e laço pêssego, cheia de biscoitos amanteigados em forma de coração, polvilhados de açúcar. O jeito mais doce de dizer "pensei em você" sem precisar de ocasião.</p>
-            <button class="pp-btn pp-btn--linha pp-btn--largo" type="button" data-encomendar="coracao">Encomendar</button>
+            <p class="pp-card__preco"><strong>R$&nbsp;35,89</strong><span>ou 5x de R$&nbsp;7,18 sem juros</span></p>
+            <button class="pp-btn pp-btn--linha pp-btn--largo" type="button" data-comprar="presente-coracao">Adicionar ao carrinho</button>
           </div>
         </article>
 
@@ -270,30 +277,34 @@
   <!-- 7. Dúvidas -->
   <section class="pp-faq" aria-labelledby="pp-faq-titulo">
     <div class="wrap pp-faq__wrap">
-      <h2 id="pp-faq-titulo" class="pp-titulo pp-titulo--centro">Dúvidas sobre a encomenda</h2>
+      <h2 id="pp-faq-titulo" class="pp-titulo pp-titulo--centro">Dúvidas sobre a coleção</h2>
       <details>
-        <summary>Como funciona a encomenda?</summary>
-        <p>Você escolhe a peça, informa a quantidade, a data em que precisa e o seu CEP. A equipe Crocá responde por e-mail com o valor, o prazo e a forma de entrega. Só depois da sua confirmação é que existe pagamento.</p>
+        <summary>Como faço para comprar?</summary>
+        <p>Toque em "Adicionar ao carrinho" na peça que quiser e finalize no checkout, do mesmo jeito que os outros produtos Crocá. Dá para juntar peças da coleção e pacotes de morango no mesmo pedido.</p>
       </details>
       <details>
-        <summary>Pago alguma coisa agora?</summary>
-        <p>Não. O formulário só envia o seu pedido para a equipe. Nada é cobrado sem você confirmar o valor por escrito.</p>
+        <summary>Quais as formas de pagamento?</summary>
+        <p>Pix ou cartão de crédito em até 5x sem juros, pelo mesmo preço.</p>
+      </details>
+      <details>
+        <summary>Como é a entrega?</summary>
+        <p>As mesmas opções dos outros produtos: Correios Grátis para todo o Brasil, ou SEDEX e Expresso no checkout, com o prazo calculado pelo seu CEP. Você acompanha o pedido em <a href="/rastreio">Acompanhar Pedido</a>.</p>
       </details>
       <details>
         <summary>Posso mandar entregar direto para quem vai receber?</summary>
-        <p>Pode. Escreva no campo de observações o nome e a cidade de quem vai receber, e a equipe confirma se a entrega para aquele endereço é possível na data que você quer.</p>
+        <p>Pode. No checkout, coloque o endereço de quem vai receber o presente.</p>
       </details>
       <details>
         <summary>A mensagem da Carta Secreta vai escrita?</summary>
-        <p>A Carta Secreta traz cartões em branco e um lápis justamente para você escrever com a sua letra. Se preferir que a mensagem já vá escrita, conte no pedido e a equipe responde se é possível.</p>
+        <p>A Carta Secreta traz cartões em branco e um lápis justamente para você escrever com a sua letra. É isso que deixa o presente pessoal.</p>
       </details>
       <details>
         <summary>Qual a validade e os ingredientes?</summary>
-        <p>Validade, ingredientes e alergênicos de cada peça são informados na confirmação da encomenda e no rótulo da embalagem. Se houver alguma restrição alimentar, conte no pedido.</p>
+        <p>Validade, ingredientes e alergênicos de cada peça estão no rótulo da embalagem. Se tiver alguma dúvida antes de comprar, escreva para <a href="mailto:vendas@croca.shop">vendas@croca.shop</a>.</p>
       </details>
       <details>
-        <summary>Fazem para empresas e eventos?</summary>
-        <p>Sim. Para presentes corporativos, casamentos ou muitas unidades, coloque a quantidade no pedido e a equipe prepara uma proposta.</p>
+        <summary>Vendem para empresas e eventos?</summary>
+        <p>Sim. Para presentes corporativos, casamentos ou muitas unidades, fale com a equipe em <a href="mailto:vendas@croca.shop">vendas@croca.shop</a>.</p>
       </details>
     </div>
   </section>
@@ -305,57 +316,16 @@
     </div>
     <div class="pp-final__texto">
       <h2 id="pp-final-titulo">Daqui a um ano, ninguém lembra do que comeu. <em>Lembra de quem deu.</em></h2>
-      <button class="pp-btn pp-btn--cheio" type="button" data-encomendar="carta-secreta">Encomendar a Carta Secreta</button>
+      <button class="pp-btn pp-btn--cheio" type="button" data-comprar="presente-carta-secreta">Quero a Carta Secreta · R$&nbsp;200,98</button>
     </div>
   </section>
 </main>
 
 <!-- Barra fixa no celular -->
 <div class="pp-barra" data-barra aria-hidden="true">
-  <div><strong>Carta Secreta Crocá</strong><span>Sob encomenda · sem pagar agora</span></div>
-  <button class="pp-btn pp-btn--cheio" type="button" data-encomendar="carta-secreta" tabindex="-1">Encomendar</button>
+  <div><strong>Carta Secreta Crocá</strong><span>R$&nbsp;200,98 · 5x de R$&nbsp;40,20</span></div>
+  <button class="pp-btn pp-btn--cheio" type="button" data-comprar="presente-carta-secreta" tabindex="-1">Comprar</button>
 </div>
-
-<!-- Formulário de encomenda -->
-<dialog class="pp-modal" id="pp-modal" aria-labelledby="pp-modal-titulo">
-  <form class="pp-form" method="dialog" data-form-encomenda novalidate>
-    <button class="pp-modal__fechar" type="button" aria-label="Fechar" data-fechar>×</button>
-    <h2 id="pp-modal-titulo">Encomendar</h2>
-    <p class="pp-form__intro">Envie o pedido e a equipe Crocá responde por e-mail com valor e entrega. Você não paga nada agora.</p>
-    <label>Peça
-      <select name="produto" required>
-        <option value="carta-secreta">Carta Secreta Crocá</option>
-        <option value="noite-real">Noite Real (36 bombons)</option>
-        <option value="bau-dourado">Baú Dourado Imperial (50 bombons)</option>
-        <option value="lingote">Lingote de Ouro</option>
-        <option value="tronco-nozes">Tronco Real de Nozes</option>
-        <option value="bem-querer">Bem-Querer (6 doces)</option>
-        <option value="orquidea">Orquídea Parabéns</option>
-        <option value="coracao">Amor em Pedaços</option>
-      </select>
-    </label>
-    <div class="pp-form__linha">
-      <label>Quantidade <input name="quantidade" type="number" inputmode="numeric" min="1" max="500" value="1" required></label>
-      <label>Para quando? <input name="data" type="date" required></label>
-    </div>
-    <label>Seu nome <input name="nome" type="text" autocomplete="name" maxlength="80" required></label>
-    <label>Seu e-mail <input name="email" type="email" autocomplete="email" maxlength="120" required></label>
-    <div class="pp-form__linha">
-      <label>WhatsApp <input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(11) 99999-9999"></label>
-      <label>CEP de entrega <input name="cep" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000" required></label>
-    </div>
-    <label>Observações <textarea name="observacoes" rows="3" maxlength="600" placeholder="Para quem é, ocasião, restrições alimentares..."></textarea></label>
-    <input class="pp-form__isca" name="site" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <p class="pp-form__erro" role="alert" data-erro hidden></p>
-    <button class="pp-btn pp-btn--cheio pp-btn--largo" type="submit" data-enviar>Enviar pedido de encomenda</button>
-    <p class="pp-form__miuda">Seus dados são usados só para responder esta encomenda. <a href="/politica-de-privacidade">Política de privacidade</a>.</p>
-  </form>
-  <div class="pp-ok" data-ok hidden>
-    <h2>Pedido enviado</h2>
-    <p>Recebemos o seu pedido de <strong data-ok-produto></strong>. A equipe Crocá vai responder no e-mail <strong data-ok-email></strong> com o valor e a entrega.</p>
-    <button class="pp-btn pp-btn--cheio pp-btn--largo" type="button" data-fechar>Fechar</button>
-  </div>
-</dialog>
 
 <footer class="footer">
   <div class="wrap">

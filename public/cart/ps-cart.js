@@ -136,7 +136,7 @@ function render() {
       <img class="psc-item-img" src="${kit.image}" alt="${esc(PRODUCT_NAME + " " + kit.title)}" width="64" height="64">
       <div class="psc-item-info">
         <p class="psc-item-name">${esc(PRODUCT_NAME)} ${esc(kit.title)}</p>
-        <p class="psc-item-sub">Pacote ${esc(kit.dose)}</p>
+        <p class="psc-item-sub">${kit.gift ? esc(kit.dose.charAt(0).toUpperCase() + kit.dose.slice(1)) : "Pacote " + esc(kit.dose)}</p>
         <div class="psc-qty">
           <button type="button" data-psc="dec" data-id="${kit.id}" aria-label="${qty === 1 ? "Remover" : "Diminuir quantidade"}">${qty === 1 ? ICON.trash : ICON.minus}</button>
           <span aria-live="polite">${qty}</span>
@@ -182,7 +182,7 @@ function render() {
   footer.innerHTML = `
     <div class="psc-row"><span class="psc-label">${ICON.truck} Envio</span><span class="psc-free">Grátis (Correios)</span></div>
     <div class="psc-totals">
-      <div class="psc-sum"><span>Subtotal (${s.count} ${s.count === 1 ? "pacote" : "pacotes"})</span><span>${formatBRL(s.subtotal)}</span></div>
+      <div class="psc-sum"><span>Subtotal (${s.count} ${s.count === 1 ? "item" : "itens"})</span><span>${formatBRL(s.subtotal)}</span></div>
       ${s.discount ? `<div class="psc-sum psc-sum-discount"><span>Desconto Pix (${esc(state.coupon)})</span><span>- ${formatBRL(s.discount)}</span></div>` : ""}
       <div class="psc-total"><span>Total</span><span>${formatBRL(pixTotal)}</span></div>
       <p class="psc-installments">no Pix ou em até 5x de ${formatBRL(cardSummary.installment)} no cartão · SEDEX/Expresso no checkout</p>

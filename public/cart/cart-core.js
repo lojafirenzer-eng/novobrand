@@ -76,6 +76,22 @@ function parseFreeChoice(id) {
 // Order bump offered on the checkout payment step (one per order): mais um pacote Rubi, pelo mesmo preço do site.
 export const BUMP = { id: "bump-1", option: "Oferta", title: "+1 pacote Rubi", packs: 1, dose: "250 g", price: 35.89, oldPrice: 35.89, image: IMG + "rubi.webp" };
 
+// Coleção Presentes (/presentes): Carta Secreta (principal) + 7 complementos. Venda direta no carrinho,
+// com os mesmos pagamentos e entregas dos outros produtos. Preços na escada dos pacotes de morango
+// (1 pacote, kit de 2, kit de 3, Leve 5, Degustação 7 e 7 pacotes sem desconto).
+const GIFT_IMG = "/croca/presentes/";
+const gift = (id, title, dose, price, image) => ({ id, option: title, title, packs: 1, dose, price, oldPrice: price, image: GIFT_IMG + image, gift: true });
+export const GIFT_PRODUCTS = [
+  gift("presente-carta-secreta", "Carta Secreta Crocá", "caixa com doces finos, cartões e lápis", 200.98, "carta-secreta-640.webp"),
+  gift("presente-noite-real", "Noite Real", "caixa com 36 bombons", 152.53, "noite-real-640.webp"),
+  gift("presente-bau-dourado", "Baú Dourado Imperial", "caixa com 50 bombons", 251.23, "bau-dourado-640.webp"),
+  gift("presente-lingote", "Lingote de Ouro", "bloco de chocolate com esferas douradas", 152.53, "lingote-640.webp"),
+  gift("presente-tronco-nozes", "Tronco Real de Nozes", "tronco com glacê e nozes", 96.9, "tronco-nozes-640.webp"),
+  gift("presente-bem-querer", "Bem-Querer", "caixa com 6 doces embrulhados", 68.19, "bem-querer-640.webp"),
+  gift("presente-orquidea", "Orquídea Parabéns", "mini bolo com orquídea de açúcar", 96.9, "orquidea-640.webp"),
+  gift("presente-coracao", "Amor em Pedaços", "caixa de biscoitos coração", 35.89, "coracao-640.webp"),
+];
+
 // Expansão do catálogo: 10 novos produtos em pré-lançamento (vendas suspensas até validação oficial
 // de ingredientes, tabela nutricional, alergênicos, peso líquido, validade e preço definitivo).
 const PROD_IMG = "/croca/produtos/";
@@ -99,6 +115,7 @@ export function findKit(idOrOption) {
     KITS.find((k) => k.id === idOrOption || k.option.toLowerCase() === key) ||
     BUNDLES.find((b) => b.id === idOrOption || b.option.toLowerCase() === key) ||
     CATALOG_PRODUCTS.find((p) => p.id === idOrOption || p.slug === key || p.option.toLowerCase() === key) ||
+    GIFT_PRODUCTS.find((g) => g.id === idOrOption) ||
     parseFreeChoice(idOrOption) ||
     null
   );
@@ -139,7 +156,7 @@ export const setQtyLimited = (items, kitId, qty) => withinLimit(items, setQty(it
 
 // 2 ou 3 pacotes avulsos viram um kit "Leve N" (5% / 10% de desconto, e o pedido fica dentro do limite).
 export function consolidatePacks(items) {
-  const singles = items.every((i) => { const k = findKit(i.id); return k && !k.bundle && k.availableForSale !== false && k.flavors == null; });
+  const singles = items.every((i) => { const k = findKit(i.id); return k && !k.bundle && !k.gift && k.availableForSale !== false && k.flavors == null; });
   const slugs = [];
   for (const i of items) for (let n = 0; n < i.qty; n++) slugs.push(String(i.id).replace(/^croca-/, ""));
   if (!singles || !PACK_DISCOUNT[slugs.length] || slugs.length > 3) return items;
