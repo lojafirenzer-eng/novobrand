@@ -9,11 +9,11 @@ const IMG = `${SITE}/croca/presentes/`;
 type ItemCatalogo = { id: string; slug: string; descricao: string; fotos: string[]; tipo: string };
 
 export const CATALOGO_PRESENTES: ItemCatalogo[] = [
-  { id: "presente-carta-secreta", slug: "carta-secreta", tipo: "Presentes > Caixa de doces finos", fotos: ["carta-secreta", "carta-secreta-2", "carta-secreta-macro"],
+  { id: "presente-carta-secreta", slug: "carta-secreta", tipo: "Presentes > Caixa de doces finos", fotos: ["x/degustacao-1.jpg", "x/degustacao-2.jpg", "x/degustacao-3.jpg", "x/degustacao-4.jpg", "x/degustacao-5.jpg", "x/degustacao-6.jpg", "x/degustacao-7.jpg", "x/degustacao-8.jpg", "x/degustacao-9.jpg", "x/colecao-premium.jpg", "carta-secreta"],
     descricao: "A caixa que abre como um livro: doces finos, cada um com sabor e acabamento próprios, e cartões com um lápis Crocá para você escrever à mão o que sempre quis dizer. Chega pronta para presentear." },
-  { id: "presente-bau-dourado", slug: "bau-dourado", tipo: "Presentes > Caixa de bombons", fotos: ["bau-dourado", "bau-dourado-macro", "duo-real-dourado"],
+  { id: "presente-bau-dourado", slug: "bau-dourado", tipo: "Presentes > Caixa de bombons", fotos: ["x/gold-1.jpg", "x/gold-2.jpg", "x/gold-3.jpg", "x/gold-4.jpg", "x/colecao-premium.jpg", "bau-dourado", "bau-dourado-macro"],
     descricao: "A maior caixa da Coleção Presentes Crocá: 50 bombons em 10 sabores, com pistache, folha de ouro e coroas, numa caixa dourada com monograma Crocá." },
-  { id: "presente-noite-real", slug: "noite-real", tipo: "Presentes > Caixa de bombons", fotos: ["noite-real", "noite-real-macro", "duo-real-dourado"],
+  { id: "presente-noite-real", slug: "noite-real", tipo: "Presentes > Caixa de bombons", fotos: ["x/blue-1.jpg", "x/blue-2.jpg", "x/blue-3.jpg", "x/blue-4.jpg", "x/colecao-premium.jpg", "noite-real", "noite-real-macro"],
     descricao: "Caixa azul-marinho com laço de cetim e 36 bombons em fileiras: coroas douradas, bombons azuis marmorizados, flores de lótus e quadrados com pó de ouro." },
   { id: "presente-lingote", slug: "lingote", tipo: "Presentes > Chocolate", fotos: ["lingote", "lingote-macro"],
     descricao: "Um bloco de chocolate coberto de esferas douradas e uma medalha Crocá no centro, em caixa caramelo com borla." },
@@ -35,7 +35,7 @@ export function montarCatalogoX(): string {
   const linhas = CATALOGO_PRESENTES.map((p) => {
     const kit = findKit(p.id);
     if (!kit) throw new Error(`peça sem preço no carrinho: ${p.id}`);
-    const fotos = p.fotos.map((f) => `${IMG}${f}.webp`);
+    const fotos = p.fotos.map((f) => (f.includes(".") ? `${IMG}${f}` : `${IMG}${f}.webp`));
     const valores: Record<(typeof COLUNAS)[number], string> = {
       id: p.id,
       title: kit.title,
@@ -45,7 +45,7 @@ export function montarCatalogoX(): string {
       price: `${Number(kit.price).toFixed(2)} BRL`,
       link: `${SITE}/colecao-presentes#${p.slug}`,
       image_link: fotos[0]!,
-      additional_image_link: fotos.slice(1).join(","),
+      additional_image_link: fotos.slice(1, 11).join(","),
       brand: "Crocá",
       product_type: p.tipo,
     };
