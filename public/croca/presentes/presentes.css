@@ -211,3 +211,8 @@ div.pp-card__foto { cursor: default; }
   .pp-ritual__foto img { transform: none !important; }
   .pp-ponto { opacity: 1; }
 }
+
+/* /colecao-presentes: topo no padrão da página de produto da loja */
+.pp-loja [data-cp-main] { transition: opacity .2s ease; }
+.pp-loja .product { background: var(--pp-papel); }
+.pp-loja .flavors .flavor img { object-fit: cover; border-radius: 10px; }

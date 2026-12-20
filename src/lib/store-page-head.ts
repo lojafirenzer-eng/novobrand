@@ -15,6 +15,7 @@ const CONTENT = {
   "aviso-legal": ["Aviso Legal | Crocá", "Aviso legal do site www.croca.shop: responsável, uso do conteúdo e legislação aplicável."],
   "mimo-anfitria": ["O Efeito Anfitriã Magnética | Crocá", "Receba visitas em 10 minutos: checklist, combinações de mesa e mini-quiz da Crocá."],
   "mimo-encontro": ["O Roteiro do Encontro Inesquecível | Crocá", "Checklist, jogo dos sabores às cegas, perguntas para a conversa e cartão de dedicatória."],
+  "colecao-presentes": ["Coleção Presentes Crocá | Carta Secreta, Baú Dourado e mais", "Escolha sua caixa de presente Crocá: doces finos, bombons e mais. Pix ou cartão em até 5x e Correios Grátis."],
   presentes: ["Carta Secreta Crocá | Coleção de Presentes", "A caixa que diz o que você não consegue dizer: doces finos, cartões e lápis para escrever à mão. Pix ou cartão em até 5x."],
   "mimo-presente": ["A Estratégia do Presente Inesquecível | Crocá", "Dedicatórias prontas para copiar e quiz para escolher o presente certo."],
   "mimo-sem-culpa": ["O Manual do Prazer Sem Culpa | Crocá", "Como curtir um doce no meio da tarde com equilíbrio, com opções zero açúcar."],

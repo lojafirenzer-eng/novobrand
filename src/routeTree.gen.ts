@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AvisoLegalRouteImport } from './routes/aviso-legal'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as ColecaoPresentesRouteImport } from './routes/colecao-presentes'
 import { Route as ComoFuncionaRouteImport } from './routes/como-funciona'
 import { Route as ContatoRouteImport } from './routes/contato'
 import { Route as CriarContaRouteImport } from './routes/criar-conta'
@@ -74,6 +75,11 @@ const AvisoLegalRoute = AvisoLegalRouteImport.update({
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ColecaoPresentesRoute = ColecaoPresentesRouteImport.update({
+  id: '/colecao-presentes',
+  path: '/colecao-presentes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ComoFuncionaRoute = ComoFuncionaRouteImport.update({
@@ -295,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
   '/aviso-legal': typeof AvisoLegalRoute
   '/checkout': typeof CheckoutRoute
+  '/colecao-presentes': typeof ColecaoPresentesRoute
   '/como-funciona': typeof ComoFuncionaRoute
   '/contato': typeof ContatoRoute
   '/criar-conta': typeof CriarContaRoute
@@ -343,6 +350,7 @@ export interface FileRoutesByTo {
   '/$': typeof SplatRoute
   '/aviso-legal': typeof AvisoLegalRoute
   '/checkout': typeof CheckoutRoute
+  '/colecao-presentes': typeof ColecaoPresentesRoute
   '/como-funciona': typeof ComoFuncionaRoute
   '/contato': typeof ContatoRoute
   '/criar-conta': typeof CriarContaRoute
@@ -392,6 +400,7 @@ export interface FileRoutesById {
   '/$': typeof SplatRoute
   '/aviso-legal': typeof AvisoLegalRoute
   '/checkout': typeof CheckoutRoute
+  '/colecao-presentes': typeof ColecaoPresentesRoute
   '/como-funciona': typeof ComoFuncionaRoute
   '/contato': typeof ContatoRoute
   '/criar-conta': typeof CriarContaRoute
@@ -442,6 +451,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/aviso-legal'
     | '/checkout'
+    | '/colecao-presentes'
     | '/como-funciona'
     | '/contato'
     | '/criar-conta'
@@ -490,6 +500,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/aviso-legal'
     | '/checkout'
+    | '/colecao-presentes'
     | '/como-funciona'
     | '/contato'
     | '/criar-conta'
@@ -538,6 +549,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/aviso-legal'
     | '/checkout'
+    | '/colecao-presentes'
     | '/como-funciona'
     | '/contato'
     | '/criar-conta'
@@ -587,6 +599,7 @@ export interface RootRouteChildren {
   SplatRoute: typeof SplatRoute
   AvisoLegalRoute: typeof AvisoLegalRoute
   CheckoutRoute: typeof CheckoutRoute
+  ColecaoPresentesRoute: typeof ColecaoPresentesRoute
   ComoFuncionaRoute: typeof ComoFuncionaRoute
   ContatoRoute: typeof ContatoRoute
   CriarContaRoute: typeof CriarContaRoute
@@ -659,6 +672,13 @@ declare module '@tanstack/react-router' {
       path: '/checkout'
       fullPath: '/checkout'
       preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/colecao-presentes': {
+      id: '/colecao-presentes'
+      path: '/colecao-presentes'
+      fullPath: '/colecao-presentes'
+      preLoaderRoute: typeof ColecaoPresentesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/como-funciona': {
@@ -963,6 +983,7 @@ const rootRouteChildren: RootRouteChildren = {
   SplatRoute: SplatRoute,
   AvisoLegalRoute: AvisoLegalRoute,
   CheckoutRoute: CheckoutRoute,
+  ColecaoPresentesRoute: ColecaoPresentesRoute,
   ComoFuncionaRoute: ComoFuncionaRoute,
   ContatoRoute: ContatoRoute,
   CriarContaRoute: CriarContaRoute,
