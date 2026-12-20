@@ -13,7 +13,7 @@
   if (window.crocaAgente) return;
   if (window.self !== window.top) return; // página embutida (ex.: guia dentro do /quizz-mimo): a Camila fica só na página principal
   var path = location.pathname;
-  if (/^\/(admin|entrar|criar-conta)(\/|$)/.test(path)) return;
+  if (/^\/(admin|entrar|criar-conta|presentes)(\/|$)/.test(path)) return; // em /presentes a encomenda é com a equipe; a Camila só conhece o morango
 
   var TEMPOS = {
     saidaRapidaJanela: 10, // 1. saída nos primeiros X segundos

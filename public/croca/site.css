@@ -590,3 +590,10 @@ p { margin: 0 0 var(--sp-4); }
   .flavor__badge { font-size: 11px; }
   [data-cookie-ok] { min-height: 40px; padding: 0 16px; }
 }
+
+/* Aviso de cookies: cartão discreto no rodapé da tela, some depois de "Entendi" (lembrado no aparelho) */
+.cookie { display: none; position: fixed; left: 16px; bottom: 16px; z-index: 60; max-width: 380px; padding: 14px 16px; border-radius: 14px; background: #fff; color: var(--color-text); border: 1px solid var(--color-line); box-shadow: 0 16px 40px rgb(42 21 18 / .18); font-size: .88rem; line-height: 1.5; gap: 12px; align-items: center; }
+.cookie.is-visivel { display: flex; }
+.cookie a { color: var(--color-cta-strong); }
+.cookie button { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--color-primary); color: #fff; font: 700 .88rem/1 var(--font-body); cursor: pointer; }
+@media (max-width: 767px) { .cookie { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: none; } }

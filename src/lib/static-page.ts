@@ -25,6 +25,8 @@ const pages = {
   "mimo-presente": () => import("@/site/mimo-presente.html?raw"),
   "mimo-sem-culpa": () => import("@/site/mimo-sem-culpa.html?raw"),
   "mimo-ritual-16h": () => import("@/site/mimo-ritual-16h.html?raw"),
+  // Coleção Presentes (Carta Secreta e complementos)
+  presentes: () => import("@/site/presentes.html?raw"),
 } as const;
 
 export type PageName = keyof typeof pages;

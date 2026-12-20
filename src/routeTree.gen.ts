@@ -25,6 +25,7 @@ import { Route as PerguntasFrequentesRouteImport } from './routes/perguntas-freq
 import { Route as PixGeradoRouteImport } from './routes/pix-gerado'
 import { Route as PoliticaDePrivacidadeRouteImport } from './routes/politica-de-privacidade'
 import { Route as PoliticasDePrivacidadeRouteImport } from './routes/politicas-de-privacidade'
+import { Route as PresentesRouteImport } from './routes/presentes'
 import { Route as ProdutosRouteImport } from './routes/produtos'
 import { Route as QuizzRouteImport } from './routes/quizz'
 import { Route as QuizzMimoRouteImport } from './routes/quizz-mimo'
@@ -133,6 +134,11 @@ const PoliticaDePrivacidadeRoute = PoliticaDePrivacidadeRouteImport.update({
 const PoliticasDePrivacidadeRoute = PoliticasDePrivacidadeRouteImport.update({
   id: '/politicas-de-privacidade',
   path: '/politicas-de-privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PresentesRoute = PresentesRouteImport.update({
+  id: '/presentes',
+  path: '/presentes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProdutosRoute = ProdutosRouteImport.update({
@@ -301,6 +307,7 @@ export interface FileRoutesByFullPath {
   '/pix-gerado': typeof PixGeradoRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
+  '/presentes': typeof PresentesRoute
   '/produtos': typeof ProdutosRoute
   '/quizz': typeof QuizzRoute
   '/quizz-mimo': typeof QuizzMimoRoute
@@ -348,6 +355,7 @@ export interface FileRoutesByTo {
   '/pix-gerado': typeof PixGeradoRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
+  '/presentes': typeof PresentesRoute
   '/produtos': typeof ProdutosRoute
   '/quizz': typeof QuizzRoute
   '/quizz-mimo': typeof QuizzMimoRoute
@@ -396,6 +404,7 @@ export interface FileRoutesById {
   '/pix-gerado': typeof PixGeradoRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/politicas-de-privacidade': typeof PoliticasDePrivacidadeRoute
+  '/presentes': typeof PresentesRoute
   '/produtos': typeof ProdutosRoute
   '/quizz': typeof QuizzRoute
   '/quizz-mimo': typeof QuizzMimoRoute
@@ -445,6 +454,7 @@ export interface FileRouteTypes {
     | '/pix-gerado'
     | '/politica-de-privacidade'
     | '/politicas-de-privacidade'
+    | '/presentes'
     | '/produtos'
     | '/quizz'
     | '/quizz-mimo'
@@ -492,6 +502,7 @@ export interface FileRouteTypes {
     | '/pix-gerado'
     | '/politica-de-privacidade'
     | '/politicas-de-privacidade'
+    | '/presentes'
     | '/produtos'
     | '/quizz'
     | '/quizz-mimo'
@@ -539,6 +550,7 @@ export interface FileRouteTypes {
     | '/pix-gerado'
     | '/politica-de-privacidade'
     | '/politicas-de-privacidade'
+    | '/presentes'
     | '/produtos'
     | '/quizz'
     | '/quizz-mimo'
@@ -587,6 +599,7 @@ export interface RootRouteChildren {
   PixGeradoRoute: typeof PixGeradoRoute
   PoliticaDePrivacidadeRoute: typeof PoliticaDePrivacidadeRoute
   PoliticasDePrivacidadeRoute: typeof PoliticasDePrivacidadeRoute
+  PresentesRoute: typeof PresentesRoute
   ProdutosRoute: typeof ProdutosRoute
   QuizzRoute: typeof QuizzRoute
   QuizzMimoRoute: typeof QuizzMimoRoute
@@ -730,6 +743,13 @@ declare module '@tanstack/react-router' {
       path: '/politicas-de-privacidade'
       fullPath: '/politicas-de-privacidade'
       preLoaderRoute: typeof PoliticasDePrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/presentes': {
+      id: '/presentes'
+      path: '/presentes'
+      fullPath: '/presentes'
+      preLoaderRoute: typeof PresentesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/produtos': {
@@ -955,6 +975,7 @@ const rootRouteChildren: RootRouteChildren = {
   PixGeradoRoute: PixGeradoRoute,
   PoliticaDePrivacidadeRoute: PoliticaDePrivacidadeRoute,
   PoliticasDePrivacidadeRoute: PoliticasDePrivacidadeRoute,
+  PresentesRoute: PresentesRoute,
   ProdutosRoute: ProdutosRoute,
   QuizzRoute: QuizzRoute,
   QuizzMimoRoute: QuizzMimoRoute,

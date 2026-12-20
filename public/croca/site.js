@@ -1,8 +1,8 @@
 // Crocá — page behaviour: gallery, flavor picker, quantity, mobile menu, sticky buy bar, cookie notice.
 // The cart itself (add to cart, drawer, checkout) is handled by /cart/ps-cart.js.
 (function () {
-  const $ = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const $ = (s, r = document) => (r ? r.querySelector(s) : null); // sem bloco (ex.: página sem seletor de sabor) não quebra o resto do script
+  const $$ = (s, r = document) => (r ? Array.from(r.querySelectorAll(s)) : []);
   const brl = (n) => "R$ " + Number(n).toFixed(2).replace(".", ",");
   const retrigger = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 
@@ -347,4 +347,18 @@
     }, { threshold: 0.35 });
     inviewVideos.forEach((v) => vo.observe(v));
   }
+  // Aviso de cookies: aparece até a pessoa tocar em "Entendi"
+  (function () {
+    const aviso = document.querySelector("[data-cookie]");
+    if (!aviso) return;
+    let aceito = false;
+    try { aceito = localStorage.getItem("croca-cookies-ok") === "1"; } catch (e) {}
+    if (aceito) return;
+    setTimeout(() => aviso.classList.add("is-visivel"), 1200);
+    const ok = aviso.querySelector("[data-cookie-ok]");
+    if (ok) ok.addEventListener("click", () => {
+      try { localStorage.setItem("croca-cookies-ok", "1"); } catch (e) {}
+      aviso.classList.remove("is-visivel");
+    });
+  })();
 })();

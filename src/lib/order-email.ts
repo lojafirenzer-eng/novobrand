@@ -286,6 +286,8 @@ export async function sendResendEmail(params: {
   idempotencyKey?: string | undefined;
   tag?: string | undefined;
   scheduledAt?: string | undefined;
+  /** Endereço para onde vão as respostas (padrão: atendimento da loja). */
+  replyTo?: string | undefined;
 }): Promise<ResendSendResult> {
   const key = readEnv("RESEND_API_KEY")?.trim();
   if (!key) {
@@ -316,7 +318,7 @@ export async function sendResendEmail(params: {
   const body: Record<string, unknown> = {
     from: ORDER_EMAIL_FROM,
     to: [params.to],
-    reply_to: COMPANY.supportEmail,
+    reply_to: params.replyTo || COMPANY.supportEmail,
     subject: params.subject,
     html: params.html,
     text: params.text,
