@@ -4,5 +4,16 @@
       "path": "/api/rastreio/atualizar",
       "schedule": "0 * * * *"
     }
+  ],
+  "headers": [
+    {
+      "source": "/croca/social-x7k2/(.*)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    }
   ]
 }
