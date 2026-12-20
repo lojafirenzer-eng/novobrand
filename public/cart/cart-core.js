@@ -77,19 +77,19 @@ function parseFreeChoice(id) {
 export const BUMP = { id: "bump-1", option: "Oferta", title: "+1 pacote Rubi", packs: 1, dose: "250 g", price: 35.89, oldPrice: 35.89, image: IMG + "rubi.webp" };
 
 // Coleção Presentes (/presentes): Carta Secreta (principal) + 7 complementos. Venda direta no carrinho,
-// com os mesmos pagamentos e entregas dos outros produtos. Preços na escada dos pacotes de morango
-// (1 pacote, kit de 2, kit de 3, Leve 5, Degustação 7 e 7 pacotes sem desconto).
+// com os mesmos pagamentos e entregas dos outros produtos. Preços reduzidos em 65% em 20/12/2026
+// (antes: escada dos pacotes de morango).
 const GIFT_IMG = "/croca/presentes/";
 const gift = (id, title, dose, price, image) => ({ id, option: title, title, packs: 1, dose, price, oldPrice: price, image: GIFT_IMG + image, gift: true });
 export const GIFT_PRODUCTS = [
-  gift("presente-carta-secreta", "Carta Secreta Crocá", "caixa com doces finos, cartões e lápis", 200.98, "carta-secreta-640.webp"),
-  gift("presente-noite-real", "Noite Real", "caixa com 36 bombons", 152.53, "noite-real-640.webp"),
-  gift("presente-bau-dourado", "Baú Dourado Imperial", "caixa com 50 bombons", 251.23, "bau-dourado-640.webp"),
-  gift("presente-lingote", "Lingote de Ouro", "bloco de chocolate com esferas douradas", 152.53, "lingote-640.webp"),
-  gift("presente-tronco-nozes", "Tronco Real de Nozes", "tronco com glacê e nozes", 96.9, "tronco-nozes-640.webp"),
-  gift("presente-bem-querer", "Bem-Querer", "caixa com 6 doces embrulhados", 68.19, "bem-querer-640.webp"),
-  gift("presente-orquidea", "Orquídea Parabéns", "mini bolo com orquídea de açúcar", 96.9, "orquidea-640.webp"),
-  gift("presente-coracao", "Amor em Pedaços", "caixa de biscoitos coração", 35.89, "coracao-640.webp"),
+  gift("presente-carta-secreta", "Carta Secreta Crocá", "caixa com doces finos, cartões e lápis", 70.34, "carta-secreta-640.webp"),
+  gift("presente-noite-real", "Noite Real", "caixa com 36 bombons", 53.39, "noite-real-640.webp"),
+  gift("presente-bau-dourado", "Baú Dourado Imperial", "caixa com 50 bombons", 87.93, "bau-dourado-640.webp"),
+  gift("presente-lingote", "Lingote de Ouro", "bloco de chocolate com esferas douradas", 53.39, "lingote-640.webp"),
+  gift("presente-tronco-nozes", "Tronco Real de Nozes", "tronco com glacê e nozes", 33.92, "tronco-nozes-640.webp"),
+  gift("presente-bem-querer", "Bem-Querer", "caixa com 6 doces embrulhados", 23.87, "bem-querer-640.webp"),
+  gift("presente-orquidea", "Orquídea Parabéns", "mini bolo com orquídea de açúcar", 33.92, "orquidea-640.webp"),
+  gift("presente-coracao", "Amor em Pedaços", "caixa de biscoitos coração", 12.56, "coracao-640.webp"),
 ];
 
 // Expansão do catálogo: 10 novos produtos em pré-lançamento (vendas suspensas até validação oficial
