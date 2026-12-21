@@ -9,6 +9,7 @@ import { handleChatConversao } from "./lib/agente/chat";
 import { handleAgenteAdmin } from "./lib/agente/admin-router";
 import { handleCatalogoX } from "./lib/catalogo-x";
 import { handleCatalogoNatal } from "./lib/catalogo-natal";
+import { handleCatalogoAmor } from "./lib/catalogo-amor";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -65,6 +66,9 @@ export default {
       }
       if ((request.method === "GET" || request.method === "HEAD") && new URL(request.url).pathname === "/api/public/catalogo-natal.csv") {
         return handleCatalogoNatal();
+      }
+      if ((request.method === "GET" || request.method === "HEAD") && new URL(request.url).pathname === "/api/public/catalogo-amor.csv") {
+        return handleCatalogoAmor();
       }
       if (request.method === "POST" && new URL(request.url).pathname === "/api/chat-conversao") {
         return await handleChatConversao(request);

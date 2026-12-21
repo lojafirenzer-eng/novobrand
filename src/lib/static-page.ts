@@ -29,6 +29,7 @@ const pages = {
   presentes: () => import("@/site/presentes.html?raw"),
   "colecao-presentes": () => import("@/site/colecao-presentes.html?raw"),
   natal: () => import("@/site/natal.html?raw"),
+  amor: () => import("@/site/amor.html?raw"),
 } as const;
 
 export type PageName = keyof typeof pages;

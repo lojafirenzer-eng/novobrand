@@ -116,6 +116,17 @@ export const NATAL_PRODUCTS = [
   natalGift("natal-bola-noel", "Bola Encantada do Noel", "esfera vintage recheada com trufas ao leite e branco", 29.9, "/croca/natal/img/bola-noel-4k.webp"),
 ];
 
+// Coleção Amor & Pistache (/amor): Coração Lapidado Pistache & Amor (principal) + Cofre Brinde Chandon + 5 complementos.
+export const AMOR_PRODUCTS = [
+  natalGift("amor-coracao-pistache", "Coração Lapidado Pistache & Amor", "caixa vermelha com coração de pistache, 5 mini corações e colher", 74.9, "/croca/amor/img/coracao-pistache-4k.webp"),
+  natalGift("amor-brinde-chandon", "Cofre Brinde Chandon & Pistache", "Baby Chandon 187 ml + placas de pistache, meio amargo e crocante", 89.9, "/croca/amor/img/brinde-chandon-4k.webp"),
+  natalGift("amor-coracao-ouro", "Coração Lapidado Ao Leite & Ouro", "caixa vermelha com coração ao leite, ouro comestível, 5 mini corações e colher", 72.9, "/croca/amor/img/coracao-ouro-4k.webp"),
+  natalGift("amor-atelier-bombons", "Atelier de 24 Doces Finos", "caixa pistache com visor cristal e 24 bombons artesanais", 68.9, "/croca/amor/img/atelier-bombons-4k.webp"),
+  natalGift("amor-trio-colherada", "Trio Colherada Gourmet", "3 potes de brigadeiro de colher (Pistache, Caramelo e Casadinho)", 54.9, "/croca/amor/img/trio-colherada-4k.webp"),
+  natalGift("amor-tablete-pistache", "Tablete Supremo de Pistache", "tablete geométrico ao leite recheado de creme de pistache", 44.9, "/croca/amor/img/tablete-pistache-4k.webp"),
+  natalGift("amor-tablete-ouro", "Tablete Trufado Belga & Ouro", "barra lapidada com ouro comestível e ganache trufada cremosa", 42.9, "/croca/amor/img/tablete-ouro-4k.webp"),
+];
+
 // Expansão do catálogo: 10 novos produtos em pré-lançamento (vendas suspensas até validação oficial
 // de ingredientes, tabela nutricional, alergênicos, peso líquido, validade e preço definitivo).
 const PROD_IMG = "/croca/produtos/";
@@ -141,6 +152,7 @@ export function findKit(idOrOption) {
     CATALOG_PRODUCTS.find((p) => p.id === idOrOption || p.slug === key || p.option.toLowerCase() === key) ||
     GIFT_PRODUCTS.find((g) => g.id === idOrOption) ||
     NATAL_PRODUCTS.find((g) => g.id === idOrOption) ||
+    AMOR_PRODUCTS.find((g) => g.id === idOrOption) ||
     parseFreeChoice(idOrOption) ||
     null
   );
