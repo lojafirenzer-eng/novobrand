@@ -69,7 +69,7 @@ export async function sendXPurchase(opts: {
             event_id: eventId,
             ...(opts.sourceUrl ? { event_source_url: opts.sourceUrl } : {}),
             conversion_id: opts.conversionId,
-            value: opts.value.toFixed(2),
+            value: Math.round(opts.value * 100) / 100,
             price_currency: "BRL",
             ...(opts.contents.length
               ? {
@@ -77,7 +77,7 @@ export async function sendXPurchase(opts: {
                   contents: opts.contents.map((c) => ({
                     content_id: c.id,
                     content_name: c.name,
-                    content_price: c.price.toFixed(2),
+                    content_price: Math.round(c.price * 100) / 100,
                     num_items: c.quantity,
                   })),
                 }

@@ -22,6 +22,7 @@ import {
   getProviderConfig,
   getRuntimePaymentProviderOverride,
   type PaymentGatewayConfig,
+  type VizzionPayConfig,
   type PaymentProvider,
 } from "@/lib/payment-config";
 import {
@@ -222,7 +223,8 @@ async function handlePaymentGet(): Promise<Response> {
   } catch {
     activeGateway = null;
   }
-  return json({ cardEnabled: activeGateway?.provider === "vizzionpay" });
+  // xCompraServidor: só diz se a Conversion API do X está configurada (nunca mostra o token).
+  return json({ cardEnabled: activeGateway?.provider === "vizzionpay", xCompraServidor: Boolean(readEnv("X_PIXEL_TOKEN")) });
 }
 
 async function handlePaymentPost(request: Request): Promise<Response> {
@@ -292,7 +294,11 @@ async function handlePaymentPost(request: Request): Promise<Response> {
         utm_campaign: parsed.data.tracking?.["utm_campaign"] || validatedRecovery.campaign.id,
       }
     : parsed.data.tracking;
-  const chargeInput = { ...parsed.data, tracking: trackingWithAttribution };
+  const chargeInput = {
+    ...parsed.data,
+    tracking: trackingWithAttribution,
+    buyer: { twclid: parsed.data.tracking?.["twclid"], ip, ua: request.headers.get("user-agent") || undefined },
+  };
   const amount = order.totals.total / 100;
 
   const firePurchase = async (txId: string) =>
@@ -643,6 +649,86 @@ function activeTrackedProvider(): PaymentProvider {
   return "liberpay";
 }
 
+// Consulta a VizzionPay (respeitando o limite de consultas) e, se o Pix/cartão estiver pago, grava o pedido,
+// manda o e-mail e envia a Compra para o X pelo servidor. Usada pela tela do cliente (consulta de status) e
+// pelo webhook — assim a venda é registrada mesmo quando o cliente paga no app do banco e fecha a página.
+export async function confirmVizzionTransaction(
+  id: string,
+  gateway: VizzionPayConfig,
+  origin: string,
+  browser: { twclid?: string | undefined; ip?: string | undefined; ua?: string | undefined } = {},
+): Promise<ScreenStatus> {
+  const step = vizzionNextStep(id);
+  if ("answer" in step) return step.answer;
+  const res = await fetch(`${VIZZIONPAY_API}/transactions?id=${encodeURIComponent(id)}`, {
+    headers: { accept: "application/json", ...vizzionHeaders(gateway.publicKey, gateway.secretKey) },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 429 || data?.error?.code === "TOO_MANY_REQUESTS" || !res.ok) {
+    markVizzionChecked(id, null);
+    if (res.status === 404) throw Object.assign(new Error("not found"), { status: 404 });
+    return "PENDING";
+  }
+  const t = Array.isArray(data) ? data[0] : data?.data && typeof data.data === "object" ? data.data : data;
+  const status = markVizzionChecked(id, screenStatus(t?.status) as ScreenStatus);
+  if (status !== "PENDING") markAttributedOrderStatus(id, status);
+  if (status !== "PAID") return status;
+
+  const meta = (t?.metadata && typeof t.metadata === "object" ? t.metadata : {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+  const metaTw = str(meta["twclid"]);
+  const value = Number(t?.amount);
+  const products = (Array.isArray(t?.products) ? t.products : []).slice(0, 30);
+  const items = products.map((p: any) => ({
+    name: String(p?.name ?? "Crocá").slice(0, 120),
+    quantity: Number(p?.quantity) || 1,
+    price: Number(p?.price) || 0,
+  }));
+  const email = str(t?.client?.email);
+  await Promise.all([
+    syncPaidOrderAndSendConfirmation({
+      customerEmail: email ?? "",
+      customerName: str(t?.client?.name),
+      orderCode: String(t?.identifier ?? meta["orderId"] ?? id).slice(0, 40),
+      transactionId: id,
+      amount: Number.isFinite(value) ? value : 0,
+      items,
+      method: t?.card || t?.paymentMethod === "CREDIT_CARD" ? "card" : "pix",
+    }),
+    sendXPurchase({
+      conversionId: id,
+      value: Number.isFinite(value) && value > 0 ? value : 0,
+      contents: products.map((p: any, n: number) => ({
+        id: String(p?.id ?? `item-${n + 1}`).slice(0, 80),
+        name: String(p?.name ?? "Crocá").slice(0, 120),
+        price: Number(p?.price) || 0,
+        quantity: Number(p?.quantity) || 1,
+      })),
+      sourceUrl: `${origin}/checkout`,
+      identifiers: {
+        twclid: browser.twclid || (metaTw && /^[A-Za-z0-9_-]{1,200}$/.test(metaTw) ? metaTw : undefined),
+        email,
+        phone: str(t?.client?.phone),
+        ip: browser.ip || str(meta["ip"]),
+        userAgent: browser.ua || str(meta["ua"]),
+      },
+    }),
+  ]);
+  return status;
+}
+
+// Chamado pelo webhook da VizzionPay: confirma na própria VizzionPay e registra a venda (pedido, e-mail e
+// Compra no X) sem depender da tela do cliente estar aberta. Nunca lança erro.
+export async function confirmVizzionFromWebhook(id: string, origin: string): Promise<void> {
+  try {
+    const gateway = getProviderConfig("vizzionpay");
+    if (!gateway || gateway.provider !== "vizzionpay") return;
+    await confirmVizzionTransaction(id, gateway, origin);
+  } catch (err) {
+    console.error("VizzionPay webhook confirm error", err instanceof Error ? err.message : "");
+  }
+}
+
 async function handlePaymentStatusGet(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const id = url.searchParams.get("id") || "";
@@ -803,60 +889,10 @@ async function handlePaymentStatusGet(request: Request): Promise<Response> {
 
     // VizzionPay: answer from the webhook/cache; query only to confirm a webhook or on a slow, capped
     // schedule (VizzionPay blocks frequent polling). Paid side effects run once, on the confirming query.
-    const step = vizzionNextStep(id);
-    if ("answer" in step) return json({ status: step.answer });
-    const res = await fetch(`${VIZZIONPAY_API}/transactions?id=${encodeURIComponent(id)}`, {
-      headers: { accept: "application/json", ...vizzionHeaders(gateway.publicKey, gateway.secretKey) },
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.status === 429 || data?.error?.code === "TOO_MANY_REQUESTS") {
-      markVizzionChecked(id, null);
-      return json({ status: "PENDING" });
-    }
-    if (!res.ok) {
-      markVizzionChecked(id, null);
-      return res.status === 404 ? json({ error: "Não encontrado." }, 404) : json({ status: "PENDING" });
-    }
-    const t = Array.isArray(data) ? data[0] : data?.data && typeof data.data === "object" ? data.data : data;
-    const status = markVizzionChecked(id, screenStatus(t?.status) as ScreenStatus);
-    if (status !== "PENDING") {
-      markAttributedOrderStatus(id, status);
-    }
-    if (status === "PAID") {
-      const value = Number(t?.amount);
-      const items = (Array.isArray(t?.products) ? t.products : [])
-        .map((p: any) => ({
-          name: String(p?.name ?? "Crocá").slice(0, 120),
-          quantity: Number(p?.quantity) || 1,
-          price: Number(p?.price) || 0,
-        }))
-        .slice(0, 30);
-      await Promise.all([
-        syncPaidOrderAndSendConfirmation({
-          customerEmail: typeof t?.client?.email === "string" ? t.client.email : "",
-          customerName: typeof t?.client?.name === "string" ? t.client.name : undefined,
-          orderCode: String(t?.identifier ?? t?.metadata?.orderId ?? id).slice(0, 40),
-          transactionId: id,
-          amount: Number.isFinite(value) ? value : 0,
-          items,
-          method: "pix",
-        }),
-        sendXPurchase({
-          conversionId: id,
-          value: Number.isFinite(value) && value > 0 ? value : 0,
-          contents: [],
-          sourceUrl: `${url.origin}/checkout`,
-          identifiers: {
-            twclid: validTw,
-            email: typeof t?.client?.email === "string" ? t.client.email : undefined,
-            ip: clientIp,
-            userAgent,
-          },
-        }),
-      ]);
-    }
+    const status = await confirmVizzionTransaction(id, gateway, url.origin, { twclid: validTw, ip: clientIp, ua: userAgent });
     return json({ status });
-  } catch {
+  } catch (err) {
+    if ((err as { status?: number } | null)?.status === 404) return json({ error: "Não encontrado." }, 404);
     return json({ error: "Tente novamente." }, 424);
   }
 }

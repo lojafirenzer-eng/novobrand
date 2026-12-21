@@ -8,6 +8,8 @@ export type PricedOrder = {
 };
 export type ChargeInput = {
   customer: { name: string; email: string; document: string; phone: string };
+  // Dados do clique/navegador para o evento de Compra do X sair do servidor mesmo se o cliente fechar a página.
+  buyer?: { twclid?: string | undefined; ip?: string | undefined; ua?: string | undefined } | undefined;
   address: { zipcode: string; street: string; number: string; complement: string; district: string; city: string; state: string };
   tracking?: Record<string, string> | undefined;
 };
@@ -59,6 +61,9 @@ function baseCharge(order: PricedOrder, input: ChargeInput, identifier: string, 
       orderId: identifier,
       entrega: `${address.street}, ${address.number}${address.complement ? ` - ${address.complement}` : ""} - ${address.district}, ${address.city}/${address.state.toUpperCase()} - CEP ${digits(address.zipcode)}`,
       ...utm,
+      ...(input.buyer?.twclid ? { twclid: input.buyer.twclid } : {}),
+      ...(input.buyer?.ip ? { ip: input.buyer.ip } : {}),
+      ...(input.buyer?.ua ? { ua: input.buyer.ua.slice(0, 300) } : {}),
     },
   };
 }
