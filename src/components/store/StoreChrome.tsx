@@ -134,6 +134,9 @@ export function StoreChrome({
             <a href="/amor" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#C21A35]">
               Amor
             </a>
+            <a href="/panetones" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#C21A35]">
+              Panetones
+            </a>
             <a href="/sobre" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#C21A35]">
               Sobre Nós
             </a>
@@ -216,6 +219,9 @@ export function StoreChrome({
             <a href="/amor" className="py-2.5 text-[#2A1512] hover:text-[#C21A35]" onClick={() => setMenuOpen(false)}>
               Amor
             </a>
+            <a href="/panetones" className="py-2.5 text-[#2A1512] hover:text-[#C21A35]" onClick={() => setMenuOpen(false)}>
+              Panetones
+            </a>
             <a href="/sobre" className="py-2.5 text-[#2A1512] hover:text-[#C21A35]" onClick={() => setMenuOpen(false)}>
               Sobre Nós
             </a>
@@ -290,6 +296,11 @@ export function StoreChrome({
                 <li>
                   <a href="/sobre" className="transition-colors hover:text-white">
                     Sobre Nós
+                  </a>
+                </li>
+                <li>
+                  <a href="/panetones" className="transition-colors hover:text-white">
+                    Coleção Panetones &amp; Brinde
                   </a>
                 </li>
                 <li>

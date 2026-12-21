@@ -127,6 +127,20 @@ export const AMOR_PRODUCTS = [
   natalGift("amor-tablete-ouro", "Tablete Trufado Belga & Ouro", "barra lapidada com ouro comestível e ganache trufada cremosa", 42.9, "/croca/amor/img/tablete-ouro-4k.webp"),
 ];
 
+// Coleção Panetones & Brinde (/panetones): Cofre Branco Chandon Rosé & Brigadeiros (principal) + 9 complementos artesanais.
+export const PANETONE_PRODUCTS = [
+  natalGift("panetone-cofre-chandon", "Cofre Branco Chandon Rosé & Brigadeiros", "caixa rígida branca com Baby Chandon Brut Rosé e 10 brigadeiros belgas", 89.9, "/assets/aistudio/42389-23a47ace-vmf7ureaz8_211cb51d.jpg"),
+  natalGift("panetone-lata-pistache", "Panetone Trufado Pistache na Lata", "lata xadrez Feliz Natal com chocotone recheado de creme de pistache", 74.9, "/assets/aistudio/lata-com-pistache-f5632c2a-70alnlq482_48896e63.png"),
+  natalGift("panetone-lata-ninho-nutella", "Panetone Trufado Ninho & Nutella na Lata", "lata xadrez com chocotone duplo recheio de leite Ninho e Nutella", 72.9, "/assets/aistudio/lata-com-ninho-e-nutella-5e90f44c-wcr638lj9a_ab42628f.png"),
+  natalGift("panetone-lata-brigadeiro", "Panetone Trufado Brigadeiro Belga na Lata", "lata xadrez com chocotone recheado e coberto com brigadeiro belga", 69.9, "/assets/aistudio/lata-com-brigadeiro-822726ec-kqzo4lcim5_cde7fdfa.png"),
+  natalGift("panetone-lata-doce-leite", "Panetone Trufado Doce de Leite na Lata", "lata xadrez com chocotone trufado de doce de leite cremoso e splits", 68.9, "/assets/aistudio/lata-com-doce-de-leite-23861524-o696ppevnz_70f8f7cf.png"),
+  natalGift("panetone-lata-pacoca", "Panetone Trufado Paçoca Cremosa na Lata", "lata xadrez com panetone recheado de creme de paçoca artesanal", 68.9, "/assets/aistudio/lata-com-pa-oca-a162d957-fwjio9f7zz_16fb554e.png"),
+  natalGift("panetone-carrossel-trufado", "Panetone Carrossel Encantado Trufado", "caixa vintage carrossel com chocotone trufado de ganache belga", 59.9, "/assets/aistudio/42217-462dc62b-pc7u4bip7f_7937ab2c.png"),
+  natalGift("panetone-casinha-acreditar", "Casinha Acreditar · Duo Mini Panetones", "casinha presenteável com alça e 2 mini panetones (Ninho e avelã)", 54.9, "/assets/aistudio/6097-casinha-com-alca-2-mini-panetones-acreditar-4-c2ce4e3a-gislb771ak_18c701bb.png"),
+  natalGift("panetone-casinha-quebra-nozes", "Casinha Quebra-Nozes · Duo Mini Panetones", "casinha natalina Quebra-Nozes com 2 mini panetones trufados", 54.9, "/assets/aistudio/6099-casinha-com-alca-2-mini-panetones-1-43526481-gketi5ri8a_86699adb.png"),
+  natalGift("panetone-laco-rubi", "Mini Panetone Artesanal Laço Rubi", "mini panetone coberto com chocolate em saquinho cristal e laço de cetim", 34.9, "/assets/aistudio/45931-844d4ae4-e0o6sdqa7m_9251232e.png"),
+];
+
 // Expansão do catálogo: 10 novos produtos em pré-lançamento (vendas suspensas até validação oficial
 // de ingredientes, tabela nutricional, alergênicos, peso líquido, validade e preço definitivo).
 const PROD_IMG = "/croca/produtos/";
@@ -153,6 +167,7 @@ export function findKit(idOrOption) {
     GIFT_PRODUCTS.find((g) => g.id === idOrOption) ||
     NATAL_PRODUCTS.find((g) => g.id === idOrOption) ||
     AMOR_PRODUCTS.find((g) => g.id === idOrOption) ||
+    PANETONE_PRODUCTS.find((g) => g.id === idOrOption) ||
     parseFreeChoice(idOrOption) ||
     null
   );

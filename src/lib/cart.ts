@@ -86,6 +86,7 @@ type Core = {
   GIFT_PRODUCTS: Kit[];
   NATAL_PRODUCTS: Kit[];
   AMOR_PRODUCTS: Kit[];
+  PANETONE_PRODUCTS: Kit[];
   BUMP: Kit;
   MAX_INSTALLMENTS: number;
   MAX_ORDER_VALUE: number;
@@ -115,7 +116,7 @@ type Core = {
 };
 
 const c = core as Core;
-export const { KITS, BUNDLES, PACK_DISCOUNT, FLAVOR_SLUGS, FREE_CHOICE_SIZES, freeChoiceId, CATALOG_PRODUCTS, GIFT_PRODUCTS, NATAL_PRODUCTS, AMOR_PRODUCTS, BUMP, MAX_INSTALLMENTS, MAX_ORDER_VALUE, COUPONS, PRODUCT_NAME, FREE_SHIPPING_MIN, DISPATCH_ORIGIN, SHIPPING_METHODS, consolidatePacks, exceedsOrderLimit, addItemLimited, setQtyLimited } = c;
+export const { KITS, BUNDLES, PACK_DISCOUNT, FLAVOR_SLUGS, FREE_CHOICE_SIZES, freeChoiceId, CATALOG_PRODUCTS, GIFT_PRODUCTS, NATAL_PRODUCTS, AMOR_PRODUCTS, PANETONE_PRODUCTS, BUMP, MAX_INSTALLMENTS, MAX_ORDER_VALUE, COUPONS, PRODUCT_NAME, FREE_SHIPPING_MIN, DISPATCH_ORIGIN, SHIPPING_METHODS, consolidatePacks, exceedsOrderLimit, addItemLimited, setQtyLimited } = c;
 export const { findKit, isSellableKit, findShippingMethod, addItem, setQty, normalizeCoupon, isValidCep, isValidCpf, isValidPhone, summarize, formatBRL } = c;
 
 // Small (160px) copies of the old kit photos live in public/images/thumbs/; Crocá flavor images are light SVGs and are used as they are.
