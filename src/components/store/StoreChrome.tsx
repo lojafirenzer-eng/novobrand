@@ -128,6 +128,9 @@ export function StoreChrome({
             <a href="/presentes" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#C21A35]">
               Presentes
             </a>
+            <a href="/natal" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#C21A35]">
+              Natal
+            </a>
             <a href="/sobre" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#C21A35]">
               Sobre Nós
             </a>
@@ -204,6 +207,9 @@ export function StoreChrome({
             <a href="/presentes" className="py-2.5 text-[#2A1512] hover:text-[#C21A35]" onClick={() => setMenuOpen(false)}>
               Presentes
             </a>
+            <a href="/natal" className="py-2.5 text-[#2A1512] hover:text-[#C21A35]" onClick={() => setMenuOpen(false)}>
+              Natal
+            </a>
             <a href="/sobre" className="py-2.5 text-[#2A1512] hover:text-[#C21A35]" onClick={() => setMenuOpen(false)}>
               Sobre Nós
             </a>
@@ -278,6 +284,16 @@ export function StoreChrome({
                 <li>
                   <a href="/sobre" className="transition-colors hover:text-white">
                     Sobre Nós
+                  </a>
+                </li>
+                <li>
+                  <a href="/natal" className="transition-colors hover:text-white">
+                    Coleção Natal
+                  </a>
+                </li>
+                <li>
+                  <a href="/presentes" className="transition-colors hover:text-white">
+                    Coleção Presentes
                   </a>
                 </li>
                 <li>

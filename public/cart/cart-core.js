@@ -93,6 +93,29 @@ export const GIFT_PRODUCTS = [
   gift("presente-coracao", "Amor em Pedaços", "caixa de biscoitos coração", 12.56, "coracao-640.webp"),
 ];
 
+// Coleção Natal Crocá (/natal): Grande Cofre (60 doces finos na caixa branca) + Cesta Luz de Natal + 5 complementos.
+// Todos marcados com gift: true para não se fundirem em kits de morango no carrinho.
+const natalGift = (id, title, dose, price, image) => ({
+  id,
+  option: title,
+  title,
+  packs: 1,
+  dose,
+  price,
+  oldPrice: price,
+  image,
+  gift: true,
+});
+export const NATAL_PRODUCTS = [
+  natalGift("natal-grande-cofre", "Grande Cofre de Natal Crocá", "caixa branca com 60 doces finos artesanais", 84.9, "/croca/natal/img/grande-cofre-4k.webp"),
+  natalGift("natal-cesta-luz", "Cesta Luz de Natal", "vela pinheiro, caneca, 5 bombons dourados e biscoitos", 74.9, "/croca/natal/img/cesta-luz-4k.webp"),
+  natalGift("natal-cesta-manha", "Cesta Manhã de Natal", "caneca, lata com laço, cookies e drip coffee gourmet", 68.9, "/croca/natal/img/cesta-manha-4k.webp"),
+  natalGift("natal-esferas-cristal", "Esferas de Cristal & Amêndoas", "trio de bolas natalinas com medalhões de amêndoas", 49.9, "/croca/natal/img/esferas-cristal-4k.webp"),
+  natalGift("natal-barra-ouro", "Barra Ouro de Natal", "tablete recheado trufado com ouro comestível", 44.9, "/croca/natal/img/barra-ouro-4k.webp"),
+  natalGift("natal-caneca-abraco", "Caneca Abraço de Natal", "caneca natalina recheada com cookies ou bombons", 38.9, "/croca/natal/img/caneca-abraco-4k.webp"),
+  natalGift("natal-bola-noel", "Bola Encantada do Noel", "esfera vintage recheada com trufas ao leite e branco", 29.9, "/croca/natal/img/bola-noel-4k.webp"),
+];
+
 // Expansão do catálogo: 10 novos produtos em pré-lançamento (vendas suspensas até validação oficial
 // de ingredientes, tabela nutricional, alergênicos, peso líquido, validade e preço definitivo).
 const PROD_IMG = "/croca/produtos/";
@@ -117,6 +140,7 @@ export function findKit(idOrOption) {
     BUNDLES.find((b) => b.id === idOrOption || b.option.toLowerCase() === key) ||
     CATALOG_PRODUCTS.find((p) => p.id === idOrOption || p.slug === key || p.option.toLowerCase() === key) ||
     GIFT_PRODUCTS.find((g) => g.id === idOrOption) ||
+    NATAL_PRODUCTS.find((g) => g.id === idOrOption) ||
     parseFreeChoice(idOrOption) ||
     null
   );
