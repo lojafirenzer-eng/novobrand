@@ -538,7 +538,9 @@ async function handlePaymentPost(request: Request): Promise<Response> {
   }
 
   const { publicKey, secretKey } = activeGateway;
-  const callbackUrl = isPublicHttps ? `${origin}/api/public/vizzionpay-webhook` : undefined;
+  const callbackUrl = isPublicHttps
+    ? `${origin}/api/public/vizzionpay-webhook?order=${encodeURIComponent(code)}`
+    : undefined;
   const body = isCard && card
     ? cardReceiveBody(order, chargeInput, code, callbackUrl, card, parsed.data.installments, ip)
     : pixReceiveBody(order, chargeInput, code, callbackUrl);

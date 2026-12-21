@@ -328,50 +328,74 @@ export async function sendResendEmail(params: {
     body["scheduled_at"] = params.scheduledAt;
   }
 
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-    });
-    const rawText = await res.text().catch(() => "");
-    let parsed: Record<string, unknown> = {};
-    try {
-      parsed = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : {};
-    } catch {
-      /* plain text error body */
-    }
+  const isTestEnv = readEnv("NODE_ENV") === "test" || Boolean(readEnv("VITEST"));
+  const maxAttempts = 3;
 
-    if (res.ok || res.status === 409) {
-      const resendId = typeof parsed["id"] === "string" ? parsed["id"] : null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+      });
+      const rawText = await res.text().catch(() => "");
+      let parsed: Record<string, unknown> = {};
+      try {
+        parsed = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : {};
+      } catch {
+        /* plain text error body */
+      }
+
+      if (res.ok || res.status === 409) {
+        const resendId = typeof parsed["id"] === "string" ? parsed["id"] : null;
+        return {
+          ok: true,
+          resendId,
+          statusCode: res.status,
+          errorMessage: null,
+        };
+      }
+
+      // Automatic backoff retry on Resend 429 rate limit (2 req/s limit)
+      if (res.status === 429 && attempt < maxAttempts) {
+        const retryAfterSec = Number(res.headers?.get?.("retry-after") || "0");
+        const delayMs = isTestEnv
+          ? 5
+          : Number.isFinite(retryAfterSec) && retryAfterSec > 0
+            ? Math.min(retryAfterSec * 1000, 4000)
+            : attempt * 900;
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+        continue;
+      }
+
+      const apiMsg =
+        typeof parsed["message"] === "string"
+          ? parsed["message"]
+          : typeof parsed["error"] === "string"
+            ? parsed["error"]
+            : rawText.slice(0, 220) || `HTTP ${res.status}`;
       return {
-        ok: true,
-        resendId,
+        ok: false,
+        resendId: null,
         statusCode: res.status,
-        errorMessage: null,
+        errorMessage: `Resend (${res.status}): ${apiMsg}`,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        resendId: null,
+        statusCode: 0,
+        errorMessage: `Erro de rede Resend: ${err instanceof Error ? err.message : "falha desconhecida"}`,
       };
     }
-
-    const apiMsg =
-      typeof parsed["message"] === "string"
-        ? parsed["message"]
-        : typeof parsed["error"] === "string"
-          ? parsed["error"]
-          : rawText.slice(0, 220) || `HTTP ${res.status}`;
-    return {
-      ok: false,
-      resendId: null,
-      statusCode: res.status,
-      errorMessage: `Resend (${res.status}): ${apiMsg}`,
-    };
-  } catch (err) {
-    return {
-      ok: false,
-      resendId: null,
-      statusCode: 0,
-      errorMessage: `Erro de rede Resend: ${err instanceof Error ? err.message : "falha desconhecida"}`,
-    };
   }
+
+  return {
+    ok: false,
+    resendId: null,
+    statusCode: 429,
+    errorMessage: "Resend (429): Limite de requisições atingido temporariamente.",
+  };
 }
 
 export async function listResendEmails(limit = 100): Promise<{

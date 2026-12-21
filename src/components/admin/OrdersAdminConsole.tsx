@@ -2,16 +2,19 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
+  CalendarCheck,
   CheckCircle2,
   ClipboardPaste,
   Clock,
   Database,
   ExternalLink,
+  GitMerge,
   Loader2,
   Lock,
   LogOut,
   Mail,
   Package,
+  Pencil,
   Phone,
   Play,
   Plus,
@@ -130,6 +133,8 @@ export function OrdersAdminConsole() {
   });
   const [supabaseConfigured, setSupabaseConfigured] = useState(true);
   const [resendConfigured, setResendConfigured] = useState(true);
+  const [cronSecretConfigured, setCronSecretConfigured] = useState(true);
+  const [duplicateCandidatesCount, setDuplicateCandidatesCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -138,11 +143,31 @@ export function OrdersAdminConsole() {
   const [codeDrafts, setCodeDrafts] = useState<Record<string, string>>({});
   const [statusDrafts, setStatusDrafts] = useState<Record<string, StatusEnvio | "auto">>({});
   const [etapaDrafts, setEtapaDrafts] = useState<Record<string, EmailEtapa | "atual">>({});
+  const [emailDrafts, setEmailDrafts] = useState<Record<string, string>>({});
+  const [editingEmailId, setEditingEmailId] = useState<string | null>(null);
   const [busyRow, setBusyRow] = useState<Record<string, string>>({});
 
   // Global feedback & action states
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [runningCron, setRunningCron] = useState(false);
+  const [reviewingPostagens, setReviewingPostagens] = useState(false);
+  const [mergingDuplicates, setMergingDuplicates] = useState(false);
+  const [lastReviewReport, setLastReviewReport] = useState<{
+    checkedAtBrasilia: string;
+    checkedOrders: number;
+    statusUpdatedCount: number;
+    dueEmails: number;
+    sentCount: number;
+    errorCount: number;
+    upToDateCount: number;
+    remainingStagesOrders: number;
+    missingEmailCount: number;
+    statusUpdates: Array<{
+      externalOrderId: string;
+      previousStatus: StatusEnvio;
+      nextStatus: StatusEnvio;
+    }>;
+  } | null>(null);
   const [syncingResend, setSyncingResend] = useState(false);
   const [sendingBatch, setSendingBatch] = useState(false);
   const [confirmBatchOpen, setConfirmBatchOpen] = useState(false);
@@ -199,6 +224,24 @@ export function OrdersAdminConsole() {
       }
       return next;
     });
+    setEmailDrafts((prev) => {
+      const next = { ...prev };
+      for (const o of rows) {
+        if (next[o.id] === undefined) {
+          next[o.id] = o.cliente_email || "";
+        }
+      }
+      return next;
+    });
+  }, []);
+
+  const handleSessionExpiredIf401 = useCallback((res: Response): boolean => {
+    if (res.status === 401) {
+      setAuthToken(null);
+      setAuthError("Sua sessão expirou. Digite a senha novamente para continuar.");
+      return true;
+    }
+    return false;
   }, []);
 
   const fetchOrders = useCallback(
@@ -211,8 +254,7 @@ export function OrdersAdminConsole() {
         const res = await fetch(`/api/admin/pedidos?${params.toString()}`, {
           headers: { authorization: `Bearer ${token}` },
         });
-        if (res.status === 401) {
-          setAuthToken(null);
+        if (handleSessionExpiredIf401(res)) {
           return;
         }
         const data = (await res.json().catch(() => ({}))) as {
@@ -220,6 +262,8 @@ export function OrdersAdminConsole() {
           orders?: AdminOrderRow[];
           supabaseConfigured?: boolean;
           resendConfigured?: boolean;
+          cronSecretConfigured?: boolean;
+          duplicateCandidatesCount?: number;
           error?: string;
         };
         if (typeof data.supabaseConfigured === "boolean") {
@@ -227,6 +271,12 @@ export function OrdersAdminConsole() {
         }
         if (typeof data.resendConfigured === "boolean") {
           setResendConfigured(data.resendConfigured);
+        }
+        if (typeof data.cronSecretConfigured === "boolean") {
+          setCronSecretConfigured(data.cronSecretConfigured);
+        }
+        if (typeof data.duplicateCandidatesCount === "number") {
+          setDuplicateCandidatesCount(data.duplicateCandidatesCount);
         }
         if (!res.ok && data.error) {
           setFeedback({ type: "error", message: data.error });
@@ -242,7 +292,7 @@ export function OrdersAdminConsole() {
         setLoading(false);
       }
     },
-    [searchQuery, statusFilter, syncDrafts],
+    [searchQuery, statusFilter, syncDrafts, handleSessionExpiredIf401],
   );
 
   useEffect(() => {
@@ -335,6 +385,7 @@ export function OrdersAdminConsole() {
         },
         body: JSON.stringify({ action: "paste", rawText: pasteText }),
       });
+      if (handleSessionExpiredIf401(res)) return;
       const body = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
@@ -375,6 +426,7 @@ export function OrdersAdminConsole() {
         },
         body: JSON.stringify({ action: "seed" }),
       });
+      if (handleSessionExpiredIf401(res)) return;
       const body = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
@@ -410,6 +462,7 @@ export function OrdersAdminConsole() {
         method: "POST",
         headers: { authorization: `Bearer ${authToken}` },
       });
+      if (handleSessionExpiredIf401(res)) return;
       const body = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
@@ -458,6 +511,7 @@ export function OrdersAdminConsole() {
         },
         body: JSON.stringify({ batch: true }),
       });
+      if (handleSessionExpiredIf401(res)) return;
       const body = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
@@ -488,6 +542,177 @@ export function OrdersAdminConsole() {
     }
   }
 
+  async function handleRevisarPostagens() {
+    if (!authToken) return;
+    setReviewingPostagens(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/revisar-postagens", {
+        method: "POST",
+        headers: { authorization: `Bearer ${authToken}` },
+      });
+      if (handleSessionExpiredIf401(res)) return;
+      const body = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        checkedAtBrasilia?: string;
+        checkedOrders?: number;
+        statusUpdatedCount?: number;
+        statusUpdates?: Array<{
+          externalOrderId: string;
+          previousStatus: StatusEnvio;
+          nextStatus: StatusEnvio;
+        }>;
+        dueEmails?: number;
+        sentCount?: number;
+        errorCount?: number;
+        upToDateCount?: number;
+        remainingStagesOrders?: number;
+        missingEmailCount?: number;
+        duplicateCandidatesCount?: number;
+        summary?: AdminSummary;
+        orders?: AdminOrderRow[];
+      };
+      if (body.summary) setSummary(body.summary);
+      if (typeof body.duplicateCandidatesCount === "number") {
+        setDuplicateCandidatesCount(body.duplicateCandidatesCount);
+      }
+      if (Array.isArray(body.orders)) {
+        setOrders(body.orders);
+        syncDrafts(body.orders);
+      }
+      if (!res.ok && body.error) {
+        setFeedback({ type: "error", message: body.error });
+        return;
+      }
+      setLastReviewReport({
+        checkedAtBrasilia: body.checkedAtBrasilia || formatDateTimeBrasilia(Date.now()),
+        checkedOrders: body.checkedOrders ?? 0,
+        statusUpdatedCount: body.statusUpdatedCount ?? 0,
+        dueEmails: body.dueEmails ?? 0,
+        sentCount: body.sentCount ?? 0,
+        errorCount: body.errorCount ?? 0,
+        upToDateCount: body.upToDateCount ?? 0,
+        remainingStagesOrders: body.remainingStagesOrders ?? 0,
+        missingEmailCount: body.missingEmailCount ?? 0,
+        statusUpdates: body.statusUpdates ?? [],
+      });
+      setFeedback({
+        type: (body.errorCount ?? 0) > 0 ? "error" : "success",
+        message: `Postagens revisadas (${body.checkedAtBrasilia || "agora"}): ${body.checkedOrders ?? 0} pagos conferidos · ${body.statusUpdatedCount ?? 0} status atualizados no Supabase · ${body.sentCount ?? 0} e-mails disparados · ${body.errorCount ?? 0} erros.`,
+      });
+    } catch {
+      setFeedback({ type: "error", message: "Erro de conexão ao revisar postagens." });
+    } finally {
+      setReviewingPostagens(false);
+    }
+  }
+
+  async function handleMergeDuplicates() {
+    if (!authToken) return;
+    setMergingDuplicates(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/mesclar-duplicados", {
+        method: "POST",
+        headers: { authorization: `Bearer ${authToken}` },
+      });
+      if (handleSessionExpiredIf401(res)) return;
+      const body = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        groupsMerged?: number;
+        duplicatesRemoved?: number;
+        logsMigrated?: number;
+        promotedToPaid?: number;
+        duplicateCandidatesCount?: number;
+        summary?: AdminSummary;
+        orders?: AdminOrderRow[];
+      };
+      if (body.summary) setSummary(body.summary);
+      if (typeof body.duplicateCandidatesCount === "number") {
+        setDuplicateCandidatesCount(body.duplicateCandidatesCount);
+      }
+      if (Array.isArray(body.orders)) {
+        setOrders(body.orders);
+        syncDrafts(body.orders);
+      }
+      if (!res.ok || !body.ok) {
+        setFeedback({ type: "error", message: body.error || "Não foi possível mesclar duplicados." });
+        return;
+      }
+      if ((body.groupsMerged ?? 0) === 0) {
+        setFeedback({
+          type: "success",
+          message: "Nenhum pedido duplicado encontrado no Supabase. Sua base está limpa!",
+        });
+      } else {
+        setFeedback({
+          type: "success",
+          message: `Duplicados consolidados: ${body.groupsMerged ?? 0} grupo(s) mesclado(s) · ${body.duplicatesRemoved ?? 0} registro(s) redundante(s) removido(s) · ${body.promotedToPaid ?? 0} pedido(s) promovido(s) para Pago · ${body.logsMigrated ?? 0} log(s) preservado(s).`,
+        });
+      }
+    } catch {
+      setFeedback({ type: "error", message: "Erro de conexão ao mesclar pedidos duplicados." });
+    } finally {
+      setMergingDuplicates(false);
+    }
+  }
+
+  async function handleSaveClienteEmail(order: AdminOrderRow) {
+    if (!authToken) return;
+    const raw = (emailDrafts[order.id] ?? "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
+      setFeedback({ type: "error", message: "Informe um endereço de e-mail válido antes de salvar." });
+      return;
+    }
+    setBusyRow((p) => ({ ...p, [order.id]: "email_edit" }));
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/pedidos", {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({
+          action: "cliente_email",
+          orderId: order.id,
+          clienteEmail: raw,
+        }),
+      });
+      if (handleSessionExpiredIf401(res)) return;
+      const body = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        order?: AdminOrderRow;
+        summary?: AdminSummary;
+        duplicateCandidatesCount?: number;
+      };
+      if (!res.ok || !body.ok) {
+        setFeedback({ type: "error", message: body.error || "Não foi possível atualizar o e-mail." });
+        return;
+      }
+      if (typeof body.duplicateCandidatesCount === "number") {
+        setDuplicateCandidatesCount(body.duplicateCandidatesCount);
+      }
+      applyOrderUpdate(body.order, body.summary);
+      setEditingEmailId(null);
+      setFeedback({
+        type: "success",
+        message: `E-mail de ${order.external_order_id} atualizado para ${raw} no Supabase.`,
+      });
+    } catch {
+      setFeedback({ type: "error", message: "Erro de conexão ao salvar o e-mail do cliente." });
+    } finally {
+      setBusyRow((p) => {
+        const next = { ...p };
+        delete next[order.id];
+        return next;
+      });
+    }
+  }
+
   async function handleSaveTrackingCode(order: AdminOrderRow) {
     if (!authToken) return;
     setBusyRow((p) => ({ ...p, [order.id]: "save_code" }));
@@ -506,6 +731,7 @@ export function OrdersAdminConsole() {
           codigoRastreioReal: raw || null,
         }),
       });
+      if (handleSessionExpiredIf401(res)) return;
       const body = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
@@ -555,6 +781,7 @@ export function OrdersAdminConsole() {
         },
         body: JSON.stringify({ orderId: order.id, codigoRastreioReal: raw }),
       });
+      if (handleSessionExpiredIf401(res)) return;
       const body = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
@@ -612,6 +839,7 @@ export function OrdersAdminConsole() {
           statusEnvio: selected === "auto" ? null : selected,
         }),
       });
+      if (handleSessionExpiredIf401(res)) return;
       const body = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
@@ -654,6 +882,7 @@ export function OrdersAdminConsole() {
         },
         body: JSON.stringify({ orderId: order.id, etapa }),
       });
+      if (handleSessionExpiredIf401(res)) return;
       const body = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
@@ -680,7 +909,7 @@ export function OrdersAdminConsole() {
       } else {
         setFeedback({
           type: "error",
-          message: `Falha ao enviar e-mail para ${order.cliente_email}: ${body.emailOutcome?.errorMessage || "erro no Resend"}`,
+          message: `Falha ao enviar e-mail para ${order.cliente_email || "pedido sem e-mail"}: ${body.emailOutcome?.errorMessage || "erro no Resend"}`,
         });
       }
     } catch {
@@ -703,22 +932,25 @@ export function OrdersAdminConsole() {
         method: "POST",
         headers: { authorization: `Bearer ${authToken}` },
       });
+      if (handleSessionExpiredIf401(res)) return;
       const body = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
+        checkedAtBrasilia?: string;
         checkedOrders?: number;
+        statusUpdatedCount?: number;
         dueEmails?: number;
         sentCount?: number;
         errorCount?: number;
       };
-      if (!res.ok || !body.ok) {
+      if (!res.ok && body.error) {
         setFeedback({ type: "error", message: body.error || "Falha ao executar Cron." });
         return;
       }
       await fetchOrders(authToken);
       setFeedback({
         type: (body.errorCount ?? 0) > 0 ? "error" : "success",
-        message: `Cron processado: ${body.checkedOrders ?? 0} pedidos pagos verificados · ${body.dueEmails ?? 0} pendentes · ${body.sentCount ?? 0} enviados · ${body.errorCount ?? 0} erros.`,
+        message: `Cron processado (${body.checkedAtBrasilia || "agora"}): ${body.checkedOrders ?? 0} pagos verificados · ${body.statusUpdatedCount ?? 0} status atualizados · ${body.sentCount ?? 0} e-mails enviados · ${body.errorCount ?? 0} erros.`,
       });
     } catch {
       setFeedback({ type: "error", message: "Erro de conexão ao executar o Cron." });
@@ -749,6 +981,7 @@ export function OrdersAdminConsole() {
           sendConfirmationEmail: testSendEmail,
         }),
       });
+      if (handleSessionExpiredIf401(res)) return;
       const body = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
@@ -955,6 +1188,28 @@ export function OrdersAdminConsole() {
             </button>
             <button
               type="button"
+              onClick={() => void handleRevisarPostagens()}
+              disabled={reviewingPostagens || !supabaseConfigured}
+              className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-emerald-800 disabled:opacity-50"
+            >
+              {reviewingPostagens ? <Loader2 className="size-3.5 animate-spin" /> : <CalendarCheck className="size-3.5" />}
+              Revisar Postagens
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleMergeDuplicates()}
+              disabled={mergingDuplicates || !supabaseConfigured}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors disabled:opacity-50 ${
+                duplicateCandidatesCount > 0
+                  ? "border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100"
+                  : "border-[#E3D5CC] bg-white text-[#3A1D18] hover:bg-[#FFF8F1]"
+              }`}
+            >
+              {mergingDuplicates ? <Loader2 className="size-3.5 animate-spin" /> : <GitMerge className="size-3.5" />}
+              Mesclar duplicados{duplicateCandidatesCount > 0 ? ` (${duplicateCandidatesCount})` : ""}
+            </button>
+            <button
+              type="button"
               onClick={() => void handleSyncResend()}
               disabled={syncingResend || !supabaseConfigured}
               className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-900 transition-colors hover:bg-sky-100 disabled:opacity-50"
@@ -1020,6 +1275,87 @@ export function OrdersAdminConsole() {
               <strong>RESEND_API_KEY não detectada neste ambiente.</strong> A importação e gestão de pedidos no
               Supabase continuam funcionando normalmente, mas disparos e sincronização no Resend exigem a chave.
             </div>
+          </div>
+        ) : null}
+
+        {supabaseConfigured && !cronSecretConfigured ? (
+          <div className="flex items-start gap-2.5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-950">
+            <Clock className="mt-0.5 size-4 shrink-0 text-sky-700" />
+            <div>
+              <strong>CRON_SECRET não configurado na Vercel:</strong> os botões <strong>Revisar Postagens</strong> e{" "}
+              <strong>Processar Cron</strong> aqui no painel funcionam normalmente, mas para o agendamento automático de
+              hora em hora da Vercel rodar sozinho, adicione a variável <code className="font-mono font-bold">CRON_SECRET</code> nas
+              configurações do projeto na Vercel.
+            </div>
+          </div>
+        ) : null}
+
+        {lastReviewReport ? (
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 text-xs text-emerald-950 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-extrabold text-emerald-900">
+                <CalendarCheck className="size-4 shrink-0 text-emerald-700" />
+                <span>Relatório de Revisão de Postagens · {lastReviewReport.checkedAtBrasilia} (Brasília)</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLastReviewReport(null)}
+                className="text-xs font-bold text-emerald-800 underline"
+              >
+                Ocultar
+              </button>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="rounded-xl border border-emerald-200 bg-white px-3 py-2">
+                <p className="text-[10px] font-bold uppercase text-[#7D6660]">Pagos conferidos</p>
+                <p className="mt-0.5 text-lg font-extrabold tabular-nums text-[#2A1512]">
+                  {lastReviewReport.checkedOrders}
+                </p>
+              </div>
+              <div className="rounded-xl border border-emerald-200 bg-white px-3 py-2">
+                <p className="text-[10px] font-bold uppercase text-[#7D6660]">Status atualizados DB</p>
+                <p className="mt-0.5 text-lg font-extrabold tabular-nums text-sky-800">
+                  {lastReviewReport.statusUpdatedCount}
+                </p>
+              </div>
+              <div className="rounded-xl border border-emerald-200 bg-white px-3 py-2">
+                <p className="text-[10px] font-bold uppercase text-[#7D6660]">E-mails disparados</p>
+                <p className="mt-0.5 text-lg font-extrabold tabular-nums text-emerald-700">
+                  {lastReviewReport.sentCount}
+                </p>
+              </div>
+              <div className="rounded-xl border border-emerald-200 bg-white px-3 py-2">
+                <p className="text-[10px] font-bold uppercase text-[#7D6660]">Já estavam em dia</p>
+                <p className="mt-0.5 text-lg font-extrabold tabular-nums text-[#3A1D18]">
+                  {lastReviewReport.upToDateCount}
+                </p>
+              </div>
+              <div className="rounded-xl border border-emerald-200 bg-white px-3 py-2">
+                <p className="text-[10px] font-bold uppercase text-[#7D6660]">Próx. etapa na fila</p>
+                <p className="mt-0.5 text-lg font-extrabold tabular-nums text-amber-800">
+                  {lastReviewReport.remainingStagesOrders}
+                </p>
+              </div>
+              <div className="rounded-xl border border-emerald-200 bg-white px-3 py-2">
+                <p className="text-[10px] font-bold uppercase text-[#7D6660]">Sem e-mail / Erros</p>
+                <p className="mt-0.5 text-lg font-extrabold tabular-nums text-red-700">
+                  {lastReviewReport.missingEmailCount} / {lastReviewReport.errorCount}
+                </p>
+              </div>
+            </div>
+            {lastReviewReport.remainingStagesOrders > 0 ? (
+              <p className="mt-2.5 text-[11px] text-emerald-900">
+                <strong>{lastReviewReport.remainingStagesOrders} pedido(s)</strong> antigo(s) receberam a primeira etapa
+                agora e ainda têm etapas seguintes na programação — clique em <strong>Revisar Postagens</strong> novamente
+                ou aguarde o próximo Cron automático de 1h em 1h para avançar sem spam.
+              </p>
+            ) : null}
+            {lastReviewReport.missingEmailCount > 0 ? (
+              <p className="mt-1 text-[11px] text-amber-900">
+                <strong>{lastReviewReport.missingEmailCount} pedido(s) pago(s)</strong> estão sem e-mail válido. Clique em{" "}
+                <strong>Mesclar duplicados</strong> ou use <strong>Editar e-mail</strong> no card do pedido para regularizar.
+              </p>
+            ) : null}
           </div>
         ) : null}
 
@@ -1413,7 +1749,72 @@ export function OrdersAdminConsole() {
                     <div className="space-y-2.5 lg:col-span-3">
                       <p className="text-[11px] font-bold uppercase tracking-wide text-[#7D6660]">Cliente</p>
                       <p className="text-sm font-bold text-[#2A1512]">{order.cliente_nome}</p>
-                      <p className="break-all text-xs text-[#6E564F]">{order.cliente_email || "Sem e-mail"}</p>
+                      {editingEmailId === order.id ? (
+                        <div className="space-y-1.5">
+                          <input
+                            type="email"
+                            value={emailDrafts[order.id] ?? ""}
+                            onChange={(e) =>
+                              setEmailDrafts((prev) => ({ ...prev, [order.id]: e.target.value }))
+                            }
+                            placeholder="cliente@email.com"
+                            aria-label={`E-mail do cliente para ${order.external_order_id}`}
+                            className="h-9 w-full rounded-lg border border-[#DFCFC6] bg-white px-2.5 text-xs text-[#2A1512] focus:border-[#C21A35] focus:outline-none"
+                          />
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={Boolean(rowBusy)}
+                              onClick={() => void handleSaveClienteEmail(order)}
+                              className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-[#C21A35] px-2.5 text-[11px] font-bold text-white hover:bg-[#A0152C] disabled:opacity-60"
+                            >
+                              {rowBusy === "email_edit" ? (
+                                <Loader2 className="size-3 animate-spin" />
+                              ) : (
+                                <Save className="size-3" />
+                              )}
+                              Salvar e-mail
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingEmailId(null);
+                                setEmailDrafts((prev) => ({
+                                  ...prev,
+                                  [order.id]: order.cliente_email || "",
+                                }));
+                              }}
+                              className="min-h-[32px] rounded-lg border border-[#DFCFC6] bg-white px-2.5 text-[11px] font-bold text-[#6E564F] hover:bg-[#FFF8F1]"
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p
+                            className={`break-all text-xs ${
+                              order.cliente_email ? "text-[#6E564F]" : "font-bold text-red-700"
+                            }`}
+                          >
+                            {order.cliente_email || "Sem e-mail"}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEmailDrafts((prev) => ({
+                                ...prev,
+                                [order.id]: order.cliente_email || "",
+                              }));
+                              setEditingEmailId(order.id);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md border border-[#E3D5CC] bg-[#FFFBF7] px-1.5 py-0.5 text-[10px] font-bold text-[#7D6660] hover:border-[#C21A35] hover:text-[#C21A35]"
+                          >
+                            <Pencil className="size-2.5" />
+                            {order.cliente_email ? "Editar" : "Informar e-mail"}
+                          </button>
+                        </div>
+                      )}
                       {order.cliente_telefone ? (
                         <p className="inline-flex items-center gap-1.5 text-xs text-[#6E564F]">
                           <Phone className="size-3 text-[#8A6F66]" />

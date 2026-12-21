@@ -5,17 +5,34 @@ import {
   type OrderEmailItem,
   type ResendSendResult,
 } from "@/lib/order-email";
+import { readEnv } from "@/lib/recovery/edge-crypto";
 import {
   insertEmailLog,
   listPedidosWithLogs,
+  syncPedidoAutoStatusEnvio,
 } from "./store";
 import {
   DEFAULT_CARRIER,
   DEFAULT_DELIVERY_ESTIMATE,
+  computeTrackingView,
+  formatDateTimeBrasilia,
   getNextDueEmailEtapa,
   type EmailEtapa,
   type PedidoRow,
+  type StatusEnvio,
 } from "./tracking";
+
+const VALID_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function defaultResendPacingMs(): number {
+  const isTest = readEnv("NODE_ENV") === "test" || Boolean(readEnv("VITEST"));
+  return isTest ? 0 : 600;
+}
+
+async function sleepMs(ms: number): Promise<void> {
+  if (ms <= 0) return;
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 export interface SendPedidoEmailOutcome {
   ok: boolean;
@@ -107,6 +124,134 @@ export interface CronProcessSummary {
   results: SendPedidoEmailOutcome[];
 }
 
+export interface StatusUpdateRecord {
+  pedidoId: string;
+  externalOrderId: string;
+  previousStatus: StatusEnvio;
+  nextStatus: StatusEnvio;
+}
+
+export interface RevisarPostagensSummary extends CronProcessSummary {
+  checkedAtBrasilia: string;
+  statusUpdatedCount: number;
+  statusUpdates: StatusUpdateRecord[];
+  upToDateCount: number;
+  remainingStagesOrders: number;
+  missingEmailCount: number;
+}
+
+/**
+ * Audits all PAID orders against the current Brasília date/time:
+ * 1) Persists any overdue status_envio updates in Supabase (for non-manual orders)
+ * 2) Dispatches the next due tracking/confirmation email per order with Resend rate-limit pacing
+ * 3) Reports updated statuses, sent emails, orders already on schedule, queued follow-up stages, and missing-email orders.
+ */
+export async function revisarPostagens(
+  now = Date.now(),
+  trigger: "cron" | "batch" = "batch",
+  options?: { pacingMs?: number | undefined },
+): Promise<RevisarPostagensSummary> {
+  const pacingMs = options?.pacingMs ?? defaultResendPacingMs();
+  const pedidos = await listPedidosWithLogs();
+  const paidOrders = pedidos.filter((p) => p.status_pagamento === "Pago");
+
+  const results: SendPedidoEmailOutcome[] = [];
+  const statusUpdates: StatusUpdateRecord[] = [];
+  let statusUpdatedCount = 0;
+  let dueEmails = 0;
+  let sentCount = 0;
+  let errorCount = 0;
+  let upToDateCount = 0;
+  let remainingStagesOrders = 0;
+  let missingEmailCount = 0;
+  let dispatchedCalls = 0;
+
+  for (const pedido of paidOrders) {
+    let workingPedido = pedido;
+    const view = computeTrackingView(workingPedido, now);
+    let statusChanged = false;
+
+    if (!workingPedido.status_manual && workingPedido.status_envio !== view.statusEnvio) {
+      const updated = await syncPedidoAutoStatusEnvio(workingPedido.id, view.statusEnvio);
+      statusUpdates.push({
+        pedidoId: workingPedido.id,
+        externalOrderId: workingPedido.external_order_id,
+        previousStatus: workingPedido.status_envio,
+        nextStatus: view.statusEnvio,
+      });
+      statusUpdatedCount += 1;
+      statusChanged = true;
+      if (updated) {
+        workingPedido = updated;
+      } else {
+        workingPedido = { ...workingPedido, status_envio: view.statusEnvio };
+      }
+    }
+
+    if (!VALID_EMAIL_RE.test(workingPedido.cliente_email || "")) {
+      missingEmailCount += 1;
+      continue;
+    }
+
+    const dueEtapa = getNextDueEmailEtapa(workingPedido, now);
+    if (!dueEtapa) {
+      if (!statusChanged) upToDateCount += 1;
+      continue;
+    }
+
+    dueEmails += 1;
+    if (dispatchedCalls > 0 && pacingMs > 0) {
+      await sleepMs(pacingMs);
+    }
+    dispatchedCalls += 1;
+
+    const outcome = await sendPedidoEtapaEmail(workingPedido, dueEtapa, {
+      trigger,
+      now,
+    });
+    results.push(outcome);
+    if (outcome.ok) {
+      sentCount += 1;
+      // Check if an older order still has a subsequent stage ready for the next Cron/review pass
+      const simulatedNext: PedidoRow = {
+        ...workingPedido,
+        email_logs: [
+          ...workingPedido.email_logs,
+          {
+            id: "pending",
+            pedido_id: workingPedido.id,
+            etapa: dueEtapa,
+            email_destino: workingPedido.cliente_email,
+            resend_id: outcome.resendId,
+            status: "enviado",
+            erro_detalhe: null,
+            enviado_em: new Date(now).toISOString(),
+          },
+        ],
+      };
+      if (getNextDueEmailEtapa(simulatedNext, now) !== null) {
+        remainingStagesOrders += 1;
+      }
+    } else {
+      errorCount += 1;
+    }
+  }
+
+  return {
+    checkedAtBrasilia: formatDateTimeBrasilia(now),
+    checkedOrders: paidOrders.length,
+    statusUpdatedCount,
+    statusUpdates,
+    dueEmails,
+    sentCount,
+    errorCount,
+    upToDateCount,
+    remainingStagesOrders,
+    missingEmailCount,
+    results,
+  };
+}
+
 /**
  * Processes all PAID orders in Supabase and dispatches any due automated email
  * (confirmacao, postado_1h, em_transito, atualizacao_5d, entregue) without duplicating.
@@ -114,18 +259,25 @@ export interface CronProcessSummary {
 export async function processDueTrackingEmails(
   now = Date.now(),
   trigger: "cron" | "batch" = "cron",
+  options?: { pacingMs?: number | undefined },
 ): Promise<CronProcessSummary> {
+  const pacingMs = options?.pacingMs ?? defaultResendPacingMs();
   const pedidos = await listPedidosWithLogs();
   const paidOrders = pedidos.filter((p) => p.status_pagamento === "Pago");
   const results: SendPedidoEmailOutcome[] = [];
   let dueEmails = 0;
   let sentCount = 0;
   let errorCount = 0;
+  let dispatchedCalls = 0;
 
   for (const pedido of paidOrders) {
     const dueEtapa = getNextDueEmailEtapa(pedido, now);
     if (!dueEtapa) continue;
     dueEmails += 1;
+    if (dispatchedCalls > 0 && pacingMs > 0) {
+      await sleepMs(pacingMs);
+    }
+    dispatchedCalls += 1;
     const outcome = await sendPedidoEtapaEmail(pedido, dueEtapa, {
       trigger,
       now,

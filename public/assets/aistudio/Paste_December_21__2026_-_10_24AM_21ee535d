@@ -1,0 +1,1809 @@
+Crocá
+Admin · Pedidos, Rastreio & E-mails (Supabase)
+Importação Sync Pay, códigos Correios, histórico Resend e fuso de Brasília
+
+Conversas & IA
+Recuperação & Gateways
+Pedido teste
+Sincronizar com Resend
+Enviar p/ pagos pendentes (13)
+Processar Cron
+
+Sair
+Não autorizado.
+Fechar
+
+Total pagos
+
+27
+
+
+Aguardando postagem
+
+3
+
+
+Em trânsito
+
+24
+
+
+Entregues
+
+0
+
+
+Sem e-mail enviado
+
+19
+
+
+Erros de e-mail
+
+1
+
+Importar pedidos colando da tabela (Sync Pay)
+Copie as linhas da tela de transações da Sync Pay e cole abaixo. O sistema salva somente os pedidos com status Pago no Supabase (via UPSERT sem duplicar, preservando códigos reais e logs de e-mail) e ignora automaticamente os Pendentes.
+
+Importar 8 pedidos iniciais (Seed)
+Cole aqui as linhas copiadas da tabela da Sync Pay (Nome, E-mail, Telefone, Valor R$, Data/Hora e Status Pago/Pendente)...
+
+13 novos pedidos pagos adicionados, 0 atualizados, 14 ignorados (Pendente).
+Processar e Salvar no Supabase
+Buscar por nome, e-mail, telefone, external_order_id ou código de rastreio...
+Filtrar:
+
+Todos os pedidos
+CMXXA07YQ1GNQ01PU841ANHZM
+Pago
+Aguardando postagem · Auto
+Sem e-mail enviado
+R$ 124,68
+Pago em 21/12/2026 às 09:54
+Ver /rastreio
+Cliente
+
+Cliente Crocá
+
+Sem e-mail
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR54588077BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+SPD44838CA4F
+Pago
+Aguardando postagem · Auto
+Sem e-mail enviado
+R$ 119,54
+Pago em 21/12/2026 às 09:53
+Ver /rastreio
+Cliente
+
+Cristina Ferreira
+
+cristina.ferreira435@gmail.com
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR16990187BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Pendente: Confirmação
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Confirmação do pedido
+Enviar E-mail Manual
+CMXWJSU54HJXG01PW16XAB4HO
+Pago
+Objeto postado no centro logístico · Auto
+Sem e-mail enviado
+R$ 124,26
+Pago em 20/12/2026 às 21:40
+Ver /rastreio
+Cliente
+
+Cliente Crocá
+
+Sem e-mail
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR40350470BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+SP1C02777907
+Pago
+Objeto postado no centro logístico · Auto
+Sem e-mail enviado
+R$ 119,14
+Pago em 20/12/2026 às 21:40
+Ver /rastreio
+Cliente
+
+André Serro
+
+serro@fluxxo.com.br
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR92748415BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Pendente: Confirmação
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Confirmação do pedido
+Enviar E-mail Manual
+CMXW6M8F9E02Q01OKJ1TCZIGL
+Pago
+Objeto postado no centro logístico · Auto
+Sem e-mail enviado
+R$ 71,78
+Pago em 20/12/2026 às 15:31
+Ver /rastreio
+Cliente
+
+Cliente Crocá
+
+Sem e-mail
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR53344557BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+SP9CBD80C216
+Pago
+Objeto postado no centro logístico · Auto
+Sem e-mail enviado
+R$ 68,76
+Pago em 20/12/2026 às 15:30
+Ver /rastreio
+Cliente
+
+FERNANDA C A DOS SA
+
+fercris.abra.fa@gmail.com
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR61101171BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Pendente: Confirmação
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Confirmação do pedido
+Enviar E-mail Manual
+CMXVTCV1A905C01N7PPBJOCWF
+Pago
+Objeto postado no centro logístico · Auto
+Sem e-mail enviado
+R$ 71,78
+Pago em 20/12/2026 às 09:20
+Ver /rastreio
+Cliente
+
+Cliente Crocá
+
+Sem e-mail
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR23378063BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+SP9A31EBDA22
+Pago
+Objeto postado no centro logístico · Auto
+Sem e-mail enviado
+R$ 68,76
+Pago em 20/12/2026 às 09:19
+Ver /rastreio
+Cliente
+
+Lucia Gonçalves
+
+lumartgon@uol.com.br
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR59967239BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Pendente: Confirmação
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Confirmação do pedido
+Enviar E-mail Manual
+SPF8C0B6BC36
+Pago
+Objeto postado no centro logístico · Auto
+Sem e-mail enviado
+R$ 91,58
+Pago em 20/12/2026 às 08:16
+Ver /rastreio
+Cliente
+
+Edison deunisio wiesenhuter
+
+edisonwiesen@gmail.com
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR24850977BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Pendente: Confirmação
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Confirmação do pedido
+Enviar E-mail Manual
+CMXUWKT531NCZ01OKOALOQPSZ
+Pago
+Objeto postado no centro logístico · Auto
+Sem e-mail enviado
+R$ 35,89
+Pago em 19/12/2026 às 18:02
+Ver /rastreio
+Cliente
+
+Cliente Crocá
+
+Sem e-mail
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR41206462BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+SP3A897BBC40
+Pago
+Objeto postado no centro logístico · Auto
+Sem e-mail enviado
+R$ 34,30
+Pago em 19/12/2026 às 18:02
+Ver /rastreio
+Cliente
+
+Liliane Bearare
+
+lilianebearare@yahoo.com.br
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR21324800BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Pagamento confirmado
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Pendente: Confirmação
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Confirmação do pedido
+Enviar E-mail Manual
+CMXUTOK2U0V1701PWFUX1LOM0
+Pago
+Pagamento confirmado · Manual
+Sem e-mail enviado
+ERRO
+R$ 107,67
+Pago em 19/12/2026 às 16:42
+Ver /rastreio
+Cliente
+
+Cliente Crocá
+
+Sem e-mail
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR74688408BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Pagamento confirmado
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Último erro (Confirmação):
+
+E-mail do destinatário inválido ou vazio.
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+CRCSEED001
+Pago
+Em trânsito · Auto
+R$ 71,78
+Pago em 19/12/2026 às 09:00
+Ver /rastreio
+Cliente
+
+ALESSANDRA MACHADO BRUM
+
+alessandrambrum@yahoo.com.br
+
+(31) 99137-0233
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR84129530BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+19/12/2026 às 15:00
+
+Postado (1h)
+19/12/2026 às 16:00
+
+Em trânsito
+21/12/2026 às 09:00
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+CRCSEED002
+Pago
+Em trânsito · Auto
+R$ 35,89
+Pago em 19/12/2026 às 06:21
+Ver /rastreio
+Cliente
+
+JANE PEREIRA BARBOSA
+
+janepereirab46@gmail.com
+
+(55) 11951-2658
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR59301842BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+19/12/2026 às 15:00
+
+Postado (1h)
+19/12/2026 às 16:00
+
+Em trânsito
+21/12/2026 às 07:00
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+CRCSEED003
+Pago
+Em trânsito · Auto
+R$ 35,89
+Pago em 18/12/2026 às 17:41
+Ver /rastreio
+Cliente
+
+ANA CAROLINA DE PAIVA MARTINS
+
+anapaiva450@gmail.com
+
+(34) 99930-0522
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR71642095BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+19/12/2026 às 15:00
+
+Postado (1h)
+19/12/2026 às 16:00
+
+Em trânsito
+20/12/2026 às 18:00
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+CRCSEED004
+Pago
+Em trânsito · Auto
+R$ 35,89
+Pago em 17/12/2026 às 23:25
+Ver /rastreio
+Cliente
+
+ROSELENE PEREIRA LEITE
+
+roselenep@hotmail.com
+
+(21) 99103-8614
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR62854913BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+19/12/2026 às 15:00
+
+Postado (1h)
+19/12/2026 às 16:00
+
+Em trânsito
+20/12/2026 às 00:00
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+CRCSEED005
+Pago
+Em trânsito · Auto
+R$ 35,89
+Pago em 17/12/2026 às 21:58
+Ver /rastreio
+Cliente
+
+MARIA ANTONIA MOURA DOS SANTOS
+
+maria-antonia.m@hotmail.com
+
+(27) 99653-0585
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR43907261BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+19/12/2026 às 15:00
+
+Postado (1h)
+19/12/2026 às 16:00
+
+Em trânsito
+19/12/2026 às 22:00
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+CRCSEED006
+Pago
+Em trânsito · Auto
+R$ 152,53
+Pago em 17/12/2026 às 19:24
+Ver /rastreio
+Cliente
+
+LILIANE BAZZO NOGUEIRA SOARES
+
+lilikarip@hotmail.com
+
+(18) 98134-6474
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR90518374BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+19/12/2026 às 15:00
+
+Postado (1h)
+19/12/2026 às 16:00
+
+Em trânsito
+19/12/2026 às 20:00
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+CRCSEED007
+Pago
+Em trânsito · Auto
+R$ 99,14
+Pago em 17/12/2026 às 19:17
+Ver /rastreio
+Cliente
+
+Yasmim Rocha Carozo
+
+yasmimrochacarozo@gmail.com
+
+(82) 99312-5795
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR37482619BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+19/12/2026 às 15:00
+
+Postado (1h)
+19/12/2026 às 16:00
+
+Em trânsito
+19/12/2026 às 20:00
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+CRCSEED008
+Pago
+Em trânsito · Auto
+R$ 64,60
+Pago em 17/12/2026 às 18:08
+Ver /rastreio
+Cliente
+
+ROSANA CAVALHEIRO
+
+rosanaca19@gmail.com
+
+(11) 99686-8753
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR51296480BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+19/12/2026 às 15:00
+
+Postado (1h)
+19/12/2026 às 16:00
+
+Em trânsito
+19/12/2026 às 19:00
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+SP16483D2411
+Pago
+Em trânsito · Auto
+Sem e-mail enviado
+R$ 103,21
+Pago em 16/12/2026 às 19:38
+Ver /rastreio
+Cliente
+
+ANA CAROLINA N DE S Pereira
+
+anacarolnso@gmail.com
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR77089448BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Pendente: Confirmação
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Confirmação do pedido
+Enviar E-mail Manual
+SP6A11DA8F0B
+Pago
+Em trânsito · Auto
+Sem e-mail enviado
+R$ 68,76
+Pago em 16/12/2026 às 17:57
+Ver /rastreio
+Cliente
+
+Bárbara Garcia
+
+babigarcia2003@gmail.com
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR12139889BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Pendente: Confirmação
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Confirmação do pedido
+Enviar E-mail Manual
+SP00323B6E6B
+Pago
+Em trânsito · Auto
+Sem e-mail enviado
+R$ 103,21
+Pago em 14/12/2026 às 11:29
+Ver /rastreio
+Cliente
+
+Fernanda Guimarães Alves
+
+fernanda-guimaraes.alves@hotmail.com
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR67828937BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Pendente: Confirmação
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Confirmação do pedido
+Enviar E-mail Manual
+SP288821C08A
+Pago
+Em trânsito · Auto
+Sem e-mail enviado
+R$ 103,21
+Pago em 14/12/2026 às 03:13
+Ver /rastreio
+Cliente
+
+EMERSON TESSAROLO
+
+edstessarolo@gmail.com
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR78077337BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Pendente: Confirmação
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Confirmação do pedido
+Enviar E-mail Manual
+SP448FDAE7D5
+Pago
+Em trânsito · Auto
+Sem e-mail enviado
+R$ 34,30
+Pago em 14/12/2026 às 01:59
+Ver /rastreio
+Cliente
+
+Maria Cláudia Dupin
+
+mariaclaudia.dupin@gmail.com
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR10894896BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Pendente: Confirmação
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Confirmação do pedido
+Enviar E-mail Manual
+SPC3A67B1BF7
+Pago
+Em trânsito · Auto
+Sem e-mail enviado
+R$ 34,30
+Pago em 14/12/2026 às 01:02
+Ver /rastreio
+Cliente
+
+Cláudio Martins dos Santos
+
+martinssclaudio@gmail.com
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR56668330BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Pendente: Confirmação
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Confirmação do pedido
+Enviar E-mail Manual
+SPB4F75FC89C
+Pago
+Em trânsito · Auto
+Sem e-mail enviado
+R$ 103,21
+Pago em 14/12/2026 às 00:03
+Ver /rastreio
+Cliente
+
+Vera Couto
+
+scarpa.vl@gmail.com
+
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR59578862BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Pendente: Confirmação
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Confirmação do pedido
+Enviar E-mail Manual
+PSA07PQAW3
+Pendente
+Aguardando postagem · Auto
+R$ 124,68
+Atualizado em 21/12/2026 às 09:56
+Ver /rastreio
+Cliente
+
+Cristina Ferreira
+
+cristina.ferreira435@gmail.com
+
+(91) 99982-2582
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR43595911BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+PSM0XI0U6R
+Pendente
+Objeto postado no centro logístico · Auto
+R$ 138,53
+Atualizado em 20/12/2026 às 22:42
+Ver /rastreio
+Cliente
+
+Alô Açai
+
+aloacaicolinas@gmail.com
+
+(63) 99137-0331
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR25653833BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+PSJSTVRVWX
+Pendente
+Objeto postado no centro logístico · Auto
+R$ 124,26
+Atualizado em 20/12/2026 às 21:40
+Ver /rastreio
+Cliente
+
+André Serro
+
+serro@fluxxo.com.br
+
+(21) 99302-7908
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR82150793BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+PS6M88K9LY
+Pendente
+Objeto postado no centro logístico · Auto
+R$ 71,78
+Atualizado em 20/12/2026 às 15:31
+Ver /rastreio
+Cliente
+
+FERNANDA C A DOS SA
+
+fercris.abra.fa@gmail.com
+
+(17) 99756-6544
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR27273914BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+PS5Q8R6URB
+Pendente
+Objeto postado no centro logístico · Auto
+R$ 139,97
+Atualizado em 20/12/2026 às 15:06
+Ver /rastreio
+Cliente
+
+Vilma Ribeiro da Silva Freitas
+
+freitas69silva@gmail.com
+
+(75) 99261-1537
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR38796859BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+PSW63ZXEK6
+Pendente
+Objeto postado no centro logístico · Auto
+R$ 96,90
+Atualizado em 20/12/2026 às 10:38
+Ver /rastreio
+Cliente
+
+Rafhaela Marques
+
+rafaelamarques.xy@gmail.com
+
+(11) 96325-4875
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR22656254BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+PSTCUTZGPV
+Pendente
+Objeto postado no centro logístico · Auto
+R$ 71,78
+Atualizado em 20/12/2026 às 09:19
+Ver /rastreio
+Cliente
+
+Lucia Gonçalves
+
+lumartgon@uol.com.br
+
+(11) 99943-8839
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR21658323BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+PSR369Q184
+Pendente
+Objeto postado no centro logístico · Auto
+R$ 95,55
+Atualizado em 20/12/2026 às 08:16
+Ver /rastreio
+Cliente
+
+Edison deunisio wiesenhuter
+
+edisonwiesen@gmail.com
+
+(41) 99901-2057
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR23094577BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+PSWKSXQXEQ
+Pendente
+Objeto postado no centro logístico · Auto
+R$ 35,89
+Atualizado em 19/12/2026 às 18:02
+Ver /rastreio
+Cliente
+
+Liliane Bearare
+
+lilianebearare@yahoo.com.br
+
+(11) 96356-5165
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR66013371BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+PSTOJVKMLE
+Pendente
+Objeto postado no centro logístico · Auto
+R$ 107,67
+Atualizado em 19/12/2026 às 16:41
+Ver /rastreio
+Cliente
+
+Vera Gonçalves
+
+veralindagon@gmai.com
+
+(31) 97532-2058
+Abrir em /meu-pedido
+Rastreio atual
+INTERNO
+CR90700034BR
+
+Colar código real Correios (ex.: AA123456789BR)
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Automático (pelo tempo)
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+Não enviado
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual
+PSPZ459SLE
+Pendente
+Objeto postado no centro logístico · Manual
+R$ 35,89
+Atualizado em 19/12/2026 às 16:19
+Ver /rastreio
+Cliente
+
+Alô Açai
+
+aloacaicolinas@gmail.com
+
+(63) 99137-0331
+Abrir em /meu-pedido
+Rastreio atual
+REAL CORREIOS
+CR62342207BR
+
+CR62342207BR
+Salvar Código e Enviar Postagem
+Só salvar
+Status do envio
+
+Objeto postado no centro logístico
+Atualizar Status
+Status dos E-mails (Resend / Supabase)
+Em dia
+Confirmação
+Não enviado
+
+Postado (1h)
+19/12/2026 às 16:19
+
+Em trânsito
+Não enviado
+
+Atualização 5 dias
+Não enviado
+
+Entregue
+Não enviado
+
+Enviar E-mail Manual
+
+Postado no centro logístico (1h)
+Enviar E-mail Manual

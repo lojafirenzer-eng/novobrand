@@ -9,6 +9,7 @@ import {
 import { readEnv, timingSafeEqualStrings } from "@/lib/recovery/edge-crypto";
 import {
   processDueTrackingEmails,
+  revisarPostagens,
   sendPedidoEtapaEmail,
   syncEmailsFromResend,
 } from "./email-automation";
@@ -16,12 +17,15 @@ import { INITIAL_SEED_PAID_ORDERS } from "./seed";
 import {
   SupabaseConfigError,
   computeAdminOrdersSummary,
+  detectDuplicatePedidoGroups,
   findPedidoByIdentifier,
   findPedidosByEmail,
   importPaidOrdersToSupabase,
   isSupabaseConfigured,
   listPedidosWithLogs,
+  mergeDuplicatePedidosInSupabase,
   serializeAdminOrder,
+  updatePedidoClienteEmail,
   updatePedidoStatusEnvio,
   updatePedidoTrackingCode,
   upsertPedidoFromCheckout,
@@ -80,6 +84,12 @@ const AdminPatchBody = z.discriminatedUnion("action", [
     action: z.literal("status"),
     orderId: z.string().trim().min(2).max(100),
     statusEnvio: StatusEnvioSchema.nullable(),
+  }),
+  z.object({
+    action: z.literal("cliente_email"),
+    orderId: z.string().trim().min(2).max(100),
+    clienteEmail: z.string().trim().email().max(160),
+    clienteNome: z.string().trim().min(2).max(120).optional(),
   }),
 ]);
 
@@ -226,8 +236,8 @@ async function handleCronAtualizar(request: Request): Promise<Response> {
       401,
     );
   }
-  const summary = await processDueTrackingEmails(Date.now(), "cron");
-  return json({ ok: true, ...summary });
+  const summary = await revisarPostagens(Date.now(), "cron");
+  return json({ ok: summary.errorCount === 0, ...summary });
 }
 
 async function handleAdminAuth(request: Request): Promise<Response> {
@@ -278,6 +288,8 @@ async function handleAdminPedidos(request: Request): Promise<Response> {
         {
           supabaseConfigured: false,
           resendConfigured: Boolean(readEnv("RESEND_API_KEY")?.trim()),
+          cronSecretConfigured: Boolean(readEnv("CRON_SECRET")?.trim()),
+          duplicateCandidatesCount: 0,
           error: "Configure SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY nas variáveis de ambiente.",
           summary: computeAdminOrdersSummary([], now),
           orders: [],
@@ -288,6 +300,8 @@ async function handleAdminPedidos(request: Request): Promise<Response> {
 
     const allOrders = await listPedidosWithLogs();
     const summary = computeAdminOrdersSummary(allOrders, now);
+    const duplicateGroups = detectDuplicatePedidoGroups(allOrders);
+    const duplicateCandidatesCount = duplicateGroups.reduce((acc, g) => acc + g.duplicates.length, 0);
 
     let serialized = allOrders.map((p) => serializeAdminOrder(p, now));
     if (search) {
@@ -313,6 +327,8 @@ async function handleAdminPedidos(request: Request): Promise<Response> {
     return json({
       supabaseConfigured: true,
       resendConfigured: Boolean(readEnv("RESEND_API_KEY")?.trim()),
+      cronSecretConfigured: Boolean(readEnv("CRON_SECRET")?.trim()),
+      duplicateCandidatesCount,
       summary,
       orders: serialized,
     });
@@ -326,7 +342,7 @@ async function handleAdminPedidos(request: Request): Promise<Response> {
       return json({ error: "Requisição inválida." }, 400);
     }
     if (!parsed.success) {
-      return json({ error: "Confira os dados enviados." }, 400);
+      return json({ error: "Confira os dados enviados (verifique se o e-mail é válido)." }, 400);
     }
 
     let updated: PedidoRow | null = null;
@@ -339,16 +355,24 @@ async function handleAdminPedidos(request: Request): Promise<Response> {
         );
       }
       updated = await updatePedidoTrackingCode(parsed.data.orderId, raw, false);
+    } else if (parsed.data.action === "cliente_email") {
+      updated = await updatePedidoClienteEmail(
+        parsed.data.orderId,
+        parsed.data.clienteEmail,
+        parsed.data.clienteNome,
+      );
     } else {
       updated = await updatePedidoStatusEnvio(parsed.data.orderId, parsed.data.statusEnvio);
     }
 
     if (!updated) return json({ error: "Pedido não encontrado no Supabase." }, 404);
     const allOrders = await listPedidosWithLogs();
+    const duplicateGroups = detectDuplicatePedidoGroups(allOrders);
     return json({
       ok: true,
       order: serializeAdminOrder(updated, now),
       summary: computeAdminOrdersSummary(allOrders, now),
+      duplicateCandidatesCount: duplicateGroups.reduce((acc, g) => acc + g.duplicates.length, 0),
     });
   }
 
@@ -564,8 +588,47 @@ async function handleAdminSincronizarResend(request: Request): Promise<Response>
   const now = Date.now();
   const syncOutcome = await syncEmailsFromResend();
   const allOrders = await listPedidosWithLogs();
+  const duplicateGroups = detectDuplicatePedidoGroups(allOrders);
   return json({
     ...syncOutcome,
+    duplicateCandidatesCount: duplicateGroups.reduce((acc, g) => acc + g.duplicates.length, 0),
+    summary: computeAdminOrdersSummary(allOrders, now),
+    orders: allOrders.map((p) => serializeAdminOrder(p, now)),
+  });
+}
+
+async function handleAdminRevisarPostagens(request: Request): Promise<Response> {
+  if (!verifyAdminRequest(request)) {
+    return json({ error: "Não autorizado." }, 401);
+  }
+  if (request.method !== "POST") return json({ error: "Método não permitido." }, 405);
+
+  const now = Date.now();
+  const reviewOutcome = await revisarPostagens(now, "batch");
+  const allOrders = await listPedidosWithLogs();
+  const duplicateGroups = detectDuplicatePedidoGroups(allOrders);
+  return json({
+    ok: reviewOutcome.errorCount === 0,
+    ...reviewOutcome,
+    duplicateCandidatesCount: duplicateGroups.reduce((acc, g) => acc + g.duplicates.length, 0),
+    summary: computeAdminOrdersSummary(allOrders, now),
+    orders: allOrders.map((p) => serializeAdminOrder(p, now)),
+  });
+}
+
+async function handleAdminMesclarDuplicados(request: Request): Promise<Response> {
+  if (!verifyAdminRequest(request)) {
+    return json({ error: "Não autorizado." }, 401);
+  }
+  if (request.method !== "POST") return json({ error: "Método não permitido." }, 405);
+
+  const now = Date.now();
+  const mergeOutcome = await mergeDuplicatePedidosInSupabase();
+  const allOrders = await listPedidosWithLogs();
+  const duplicateGroups = detectDuplicatePedidoGroups(allOrders);
+  return json({
+    ...mergeOutcome,
+    duplicateCandidatesCount: duplicateGroups.reduce((acc, g) => acc + g.duplicates.length, 0),
     summary: computeAdminOrdersSummary(allOrders, now),
     orders: allOrders.map((p) => serializeAdminOrder(p, now)),
   });
@@ -598,6 +661,12 @@ export async function handleOrdersApiRouter(request: Request): Promise<Response 
     }
     if (pathname === "/api/admin/sincronizar-resend") {
       return await handleAdminSincronizarResend(request);
+    }
+    if (pathname === "/api/admin/revisar-postagens") {
+      return await handleAdminRevisarPostagens(request);
+    }
+    if (pathname === "/api/admin/mesclar-duplicados") {
+      return await handleAdminMesclarDuplicados(request);
     }
     return null;
   } catch (err) {

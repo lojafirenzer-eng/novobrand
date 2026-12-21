@@ -59,4 +59,92 @@ describe("webhook VizzionPay -> pedido pago no painel", () => {
     expect(res?.status).toBe(200);
     expect(calls).toHaveLength(0);
   });
+
+  it("promove o pedido Pendente PS... existente quando o webhook traz ?order= ou só id CMX sem e-mail", async () => {
+    let upsertedPayload: Record<string, unknown> | null = null;
+    const nowIso = new Date().toISOString();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const u = String(input);
+        const method = (init?.method || "GET").toUpperCase();
+        if (u.includes("/transactions?id=")) {
+          // VizzionPay API returns bare CMX transaction without client email
+          return new Response(
+            JSON.stringify({ id: "CMX99887766", status: "COMPLETED", amount: 68.76 }),
+            { status: 200 },
+          );
+        }
+        if (u.includes("/rest/v1/pedidos") && method === "GET") {
+          return new Response(
+            JSON.stringify([
+              {
+                id: "00000000-0000-4000-8000-000000000042",
+                external_order_id: "PSREAL9988",
+                cliente_nome: "Bárbara Garcia",
+                cliente_email: "babigarcia2003@gmail.com",
+                cliente_telefone: "11988887777",
+                amount: 68.76,
+                status_pagamento: "Pendente",
+                data_pagamento: null,
+                codigo_rastreio: "CR11223344BR",
+                codigo_rastreio_real: false,
+                status_envio: "Aguardando postagem",
+                status_manual: false,
+                updated_at: nowIso,
+                email_logs: [],
+              },
+            ]),
+            { status: 200 },
+          );
+        }
+        if (u.includes("/rest/v1/pedidos") && (method === "PATCH" || method === "POST")) {
+          upsertedPayload = JSON.parse(String(init?.body || "{}")) as Record<string, unknown>;
+          return new Response(
+            JSON.stringify([
+              {
+                id: "00000000-0000-4000-8000-000000000042",
+                external_order_id: "PSREAL9988",
+                cliente_nome: "Bárbara Garcia",
+                cliente_email: "babigarcia2003@gmail.com",
+                cliente_telefone: "11988887777",
+                amount: 68.76,
+                status_pagamento: "Pago",
+                data_pagamento: nowIso,
+                codigo_rastreio: "CR11223344BR",
+                codigo_rastreio_real: false,
+                status_envio: "Aguardando postagem",
+                status_manual: false,
+                updated_at: nowIso,
+                email_logs: [],
+                ...upsertedPayload,
+              },
+            ]),
+            { status: 200 },
+          );
+        }
+        return new Response("[]", { status: 200 });
+      }),
+    );
+
+    const res = await handleVizzionWebhookPost(
+      new Request("https://www.croca.shop/api/public/vizzionpay-webhook?order=PSREAL9988", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          event: "TRANSACTION_PAID",
+          token: "tok123",
+          transaction: { id: "CMX99887766", status: "COMPLETED", amount: 68.76 },
+        }),
+      }),
+    );
+
+    expect(res?.status).toBe(200);
+    expect(upsertedPayload).not.toBeNull();
+    expect(upsertedPayload?.["cliente_email"]).toBe("babigarcia2003@gmail.com");
+    expect(upsertedPayload?.["cliente_nome"]).toBe("Bárbara Garcia");
+    expect(upsertedPayload?.["status_pagamento"]).toBe("Pago");
+  });
 });
+

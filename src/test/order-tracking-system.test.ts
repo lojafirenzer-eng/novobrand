@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearAdminSessionsForTests } from "@/lib/recovery/auth";
+import { clearAdminSessionsForTests, revokeAdminSession, verifyAdminRequest } from "@/lib/recovery/auth";
 import { processDueTrackingEmails, syncEmailsFromResend } from "@/lib/orders/email-automation";
 import { handleOrdersApiRouter } from "@/lib/orders/router";
 import { INITIAL_SEED_PAID_ORDERS } from "@/lib/orders/seed";
 import {
+  detectDuplicatePedidoGroups,
   findPedidoByIdentifier,
   importPaidOrdersToSupabase,
   updatePedidoStatusEnvio,
@@ -156,25 +157,58 @@ function createSupabaseAndResendMock(opts?: {
             headers: { "content-type": "application/json" },
           });
         }
+
+        if (method === "DELETE") {
+          const idParam = url.searchParams.get("id") || "";
+          const targetId = idParam.replace(/^eq\./, "");
+          const idx = pedidos.findIndex((p) => p.id === targetId);
+          if (idx >= 0) pedidos.splice(idx, 1);
+          return new Response(null, { status: 204 });
+        }
       }
 
-      if (table === "email_logs" && method === "POST") {
-        const body = JSON.parse(String(init?.body || "{}")) as Record<string, unknown>;
-        const logRow: EmailLogRow = {
-          id: nextUuid(),
-          pedido_id: String(body["pedido_id"] ?? ""),
-          etapa: body["etapa"] as EmailLogRow["etapa"],
-          email_destino: String(body["email_destino"] ?? "").toLowerCase(),
-          resend_id: typeof body["resend_id"] === "string" ? body["resend_id"] : null,
-          status: body["status"] === "erro" ? "erro" : "enviado",
-          erro_detalhe: typeof body["erro_detalhe"] === "string" ? body["erro_detalhe"] : null,
-          enviado_em: String(body["enviado_em"] ?? new Date().toISOString()),
-        };
-        emailLogs.push(logRow);
-        return new Response(JSON.stringify([logRow]), {
-          status: 201,
-          headers: { "content-type": "application/json" },
-        });
+      if (table === "email_logs") {
+        if (method === "POST") {
+          const body = JSON.parse(String(init?.body || "{}")) as Record<string, unknown>;
+          const logRow: EmailLogRow = {
+            id: nextUuid(),
+            pedido_id: String(body["pedido_id"] ?? ""),
+            etapa: body["etapa"] as EmailLogRow["etapa"],
+            email_destino: String(body["email_destino"] ?? "").toLowerCase(),
+            resend_id: typeof body["resend_id"] === "string" ? body["resend_id"] : null,
+            status: body["status"] === "erro" ? "erro" : "enviado",
+            erro_detalhe: typeof body["erro_detalhe"] === "string" ? body["erro_detalhe"] : null,
+            enviado_em: String(body["enviado_em"] ?? new Date().toISOString()),
+          };
+          emailLogs.push(logRow);
+          return new Response(JSON.stringify([logRow]), {
+            status: 201,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        if (method === "PATCH") {
+          const idParam = url.searchParams.get("id") || "";
+          const targetId = idParam.replace(/^eq\./, "");
+          const body = JSON.parse(String(init?.body || "{}")) as Record<string, unknown>;
+          const idx = emailLogs.findIndex((l) => l.id === targetId);
+          if (idx >= 0) {
+            emailLogs[idx] = {
+              ...emailLogs[idx]!,
+              ...(body as Partial<EmailLogRow>),
+            };
+          }
+          return new Response(JSON.stringify(idx >= 0 ? [emailLogs[idx]] : []), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        if (method === "DELETE") {
+          const idParam = url.searchParams.get("id") || "";
+          const targetId = idParam.replace(/^eq\./, "");
+          const idx = emailLogs.findIndex((l) => l.id === targetId);
+          if (idx >= 0) emailLogs.splice(idx, 1);
+          return new Response(null, { status: 204 });
+        }
       }
     }
 
@@ -470,4 +504,231 @@ Maria Tabulada\tmaria.tab@example.com\t21977776666\tR$ 134,80\t19/04/2026 16:40\
     );
     expect(cronRes?.status).toBe(200);
   });
+
+  it("keeps admin HMAC-SHA256 tokens valid across serverless cold starts and supports logout revocation", async () => {
+    vi.stubEnv("ADMIN_PASSWORD", "senha-vercel-2026");
+
+    const loginRes = await handleOrdersApiRouter(
+      new Request("https://www.croca.shop/api/admin/auth", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "login", password: "senha-vercel-2026" }),
+      }),
+    );
+    expect(loginRes?.status).toBe(200);
+    const { token } = (await loginRes!.json()) as { token: string };
+    expect(token.startsWith("v1.")).toBe(true);
+
+    // Simulate a fresh Vercel Serverless instance (in-memory session maps wiped)
+    clearAdminSessionsForTests();
+    const authReq = new Request("https://www.croca.shop/api/admin/pedidos", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(verifyAdminRequest(authReq)).toBe(true);
+
+    // Explicit logout revokes the stateless token
+    revokeAdminSession(authReq);
+    expect(verifyAdminRequest(authReq)).toBe(false);
+  });
+
+  it("revises overdue shipments via POST /api/admin/revisar-postagens, persists status_envio, and retries Resend 429", async () => {
+    vi.stubEnv("ADMIN_PASSWORD", "senha-revisao-2026");
+    vi.stubEnv("RESEND_API_KEY", "re_test_key");
+
+    const mock = createSupabaseAndResendMock({
+      resendPostResponses: [
+        // First call hits Resend 429 rate limit -> order-email.ts retries automatically
+        new Response(JSON.stringify({ message: "Too many requests" }), {
+          status: 429,
+          headers: { "retry-after": "0" },
+        }),
+        new Response(JSON.stringify({ id: "re_after_429_ok" }), { status: 200 }),
+      ],
+    });
+    vi.stubGlobal("fetch", mock.fetchMock);
+
+    // Paid 3 days ago -> schedule expects "Em trânsito" and confirmacao first, with more stages queued
+    const threeDaysAgo = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
+    const orderOverdue = await upsertPedidoFromCheckout({
+      externalOrderId: "PSREV0001",
+      clienteNome: "Ana Revisão",
+      clienteEmail: "ana.revisao@example.com",
+      amount: 103.21,
+      statusPagamento: "Pago",
+      dataPagamentoIso: threeDaysAgo,
+    });
+
+    // Manual override order must keep its manual status_envio untouched
+    const orderManual = await upsertPedidoFromCheckout({
+      externalOrderId: "PSREV0002",
+      clienteNome: "Pedro Manual",
+      clienteEmail: "",
+      amount: 68.76,
+      statusPagamento: "Pago",
+      dataPagamentoIso: threeDaysAgo,
+    });
+    await updatePedidoStatusEnvio(orderManual.id, "Saiu para entrega");
+
+    const loginRes = await handleOrdersApiRouter(
+      new Request("https://www.croca.shop/api/admin/auth", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "login", password: "senha-revisao-2026" }),
+      }),
+    );
+    const { token } = (await loginRes!.json()) as { token: string };
+
+    const reviewRes = await handleOrdersApiRouter(
+      new Request("https://www.croca.shop/api/admin/revisar-postagens", {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}` },
+      }),
+    );
+    expect(reviewRes?.status).toBe(200);
+    const report = (await reviewRes!.json()) as {
+      ok: boolean;
+      checkedOrders: number;
+      statusUpdatedCount: number;
+      sentCount: number;
+      errorCount: number;
+      remainingStagesOrders: number;
+      missingEmailCount: number;
+      results: Array<{ externalOrderId: string; etapa: string; ok: boolean; resendId: string | null }>;
+    };
+
+    expect(report.ok).toBe(true);
+    expect(report.checkedOrders).toBe(2);
+    expect(report.statusUpdatedCount).toBe(1);
+    expect(report.sentCount).toBe(1);
+    expect(report.errorCount).toBe(0);
+    expect(report.remainingStagesOrders).toBe(1);
+    expect(report.missingEmailCount).toBe(1);
+    expect(report.results[0]?.etapa).toBe("confirmacao");
+    expect(report.results[0]?.resendId).toBe("re_after_429_ok");
+
+    // Verify Supabase status_envio was updated for overdue automatic order, while manual stayed locked
+    const savedOverdue = await findPedidoByIdentifier(orderOverdue.external_order_id);
+    expect(savedOverdue?.status_envio).toBe("Em trânsito");
+    expect(savedOverdue?.status_manual).toBe(false);
+
+    const savedManual = await findPedidoByIdentifier(orderManual.external_order_id);
+    expect(savedManual?.status_envio).toBe("Saiu para entrega");
+    expect(savedManual?.status_manual).toBe(true);
+
+    // Fix missing email via PATCH action "cliente_email"
+    const patchEmailRes = await handleOrdersApiRouter(
+      new Request("https://www.croca.shop/api/admin/pedidos", {
+        method: "PATCH",
+        headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          action: "cliente_email",
+          orderId: orderManual.id,
+          clienteEmail: "pedro.corrigido@example.com",
+        }),
+      }),
+    );
+    expect(patchEmailRes?.status).toBe(200);
+    const afterEmailFix = await findPedidoByIdentifier(orderManual.external_order_id);
+    expect(afterEmailFix?.cliente_email).toBe("pedro.corrigido@example.com");
+  });
+
+  it("merges CMX ghost paid rows with PS pending checkout rows and SP pasted duplicates while preserving logs and real codes", async () => {
+    vi.stubEnv("ADMIN_PASSWORD", "senha-merge-2026");
+    const mock = createSupabaseAndResendMock();
+    vi.stubGlobal("fetch", mock.fetchMock);
+
+    const paidAt = new Date(Date.UTC(2026, 11, 16, 22, 38, 0)).toISOString();
+    const psPending = await upsertPedidoFromCheckout({
+      externalOrderId: "PSORIG1234",
+      clienteNome: "Ana Carolina Pereira",
+      clienteEmail: "anacarol@example.com",
+      clienteTelefone: "11999998888",
+      amount: 103.21,
+      statusPagamento: "Pendente",
+      dataPagamentoIso: null,
+    });
+    // Align PS updated_at close to the payment timestamp so amount+time matching pairs CMX + PS
+    mock.pedidos.find((p) => p.id === psPending.id)!.updated_at = paidAt;
+
+    const cmxGhost = await upsertPedidoFromCheckout({
+      externalOrderId: "CMX1234567890",
+      clienteNome: "Cliente Crocá",
+      clienteEmail: "",
+      amount: 103.21,
+      statusPagamento: "Pago",
+      dataPagamentoIso: paidAt,
+    });
+    mock.pedidos.find((p) => p.id === cmxGhost.id)!.updated_at = paidAt;
+
+    const spDup = await upsertPedidoFromCheckout({
+      externalOrderId: "SPDUP9999",
+      clienteNome: "Ana Carolina Pereira",
+      clienteEmail: "anacarol@example.com",
+      amount: 99.1,
+      statusPagamento: "Pago",
+      dataPagamentoIso: paidAt,
+    });
+
+    // Add an empty-email error log to CMX ghost row (must be dropped during merge)
+    mock.emailLogs.push({
+      id: "00000000-0000-4000-8000-000000009002",
+      pedido_id: cmxGhost.id,
+      etapa: "confirmacao",
+      email_destino: "",
+      resend_id: null,
+      status: "erro",
+      erro_detalhe: "E-mail do destinatário inválido ou vazio.",
+      enviado_em: paidAt,
+    });
+
+    const previewGroups = detectDuplicatePedidoGroups(
+      mock.pedidos.map((p) => ({
+        ...p,
+        email_logs: mock.emailLogs.filter((l) => l.pedido_id === p.id),
+      })),
+    );
+    expect(previewGroups.length).toBe(1);
+    expect(previewGroups[0]?.primary.external_order_id).toBe("PSORIG1234");
+    expect(previewGroups[0]?.duplicates.length).toBe(2);
+
+    const loginRes = await handleOrdersApiRouter(
+      new Request("https://www.croca.shop/api/admin/auth", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "login", password: "senha-merge-2026" }),
+      }),
+    );
+    const { token } = (await loginRes!.json()) as { token: string };
+
+    const mergeRes = await handleOrdersApiRouter(
+      new Request("https://www.croca.shop/api/admin/mesclar-duplicados", {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}` },
+      }),
+    );
+    expect(mergeRes?.status).toBe(200);
+    const mergeBody = (await mergeRes!.json()) as {
+      ok: boolean;
+      groupsMerged: number;
+      duplicatesRemoved: number;
+      logsMigrated: number;
+      promotedToPaid: number;
+      duplicateCandidatesCount: number;
+    };
+    expect(mergeBody.ok).toBe(true);
+    expect(mergeBody.groupsMerged).toBe(1);
+    expect(mergeBody.duplicatesRemoved).toBe(2);
+    expect(mergeBody.promotedToPaid).toBe(1);
+    expect(mergeBody.duplicateCandidatesCount).toBe(0);
+
+    // Only canonical PSORIG1234 remains, now Pago with customer's real email/phone and clean logs
+    expect(mock.pedidos.length).toBe(1);
+    const kept = await findPedidoByIdentifier("PSORIG1234");
+    expect(kept?.status_pagamento).toBe("Pago");
+    expect(kept?.cliente_email).toBe("anacarol@example.com");
+    expect(kept?.cliente_telefone).toBe("11999998888");
+    expect(kept?.email_logs.length).toBe(0);
+    expect(spDup.external_order_id).toBe("SPDUP9999");
+  });
 });
+
