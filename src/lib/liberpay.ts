@@ -14,6 +14,8 @@ export type LiberPayApiError = Error & {
   status?: number | undefined;
   code?: string | undefined;
   apiMessage?: string | undefined;
+  requestId?: string | undefined;
+  latencyMs?: number | undefined;
 };
 
 export type NormalizedPixStatus = "PENDING" | "PAID" | "CANCELLED" | "FAILED";
@@ -25,15 +27,18 @@ export type LiberPayDiagnosticStage =
   | "missing_qr"
   | "invalid_qr"
   | "network"
+  | "status"
   | "created";
 
 export type LiberPayDiagnosticEntry = {
   timestamp: string;
   stage: LiberPayDiagnosticStage;
+  route?: string | null;
   orderCode: string;
   transactionId: string | null;
   httpStatus: number;
   requestId?: string | null;
+  latencyMs?: number | null;
   rawStatus: string | null;
   amount: number;
   errorCode: string | null;
@@ -256,6 +261,7 @@ export async function getLiberPayToken(
   config: Pick<LiberPayConfig, "clientId" | "clientSecret" | "apiBaseUrl"> & { proxySecret?: string | undefined },
   fetchImpl: typeof fetch = fetch,
 ): Promise<string> {
+  const startedAt = Date.now();
   const res = await fetchImpl(`${config.apiBaseUrl}/auth/token`, {
     method: "POST",
     headers: {
@@ -265,6 +271,8 @@ export async function getLiberPayToken(
     },
     body: JSON.stringify({ client_id: config.clientId, client_secret: config.clientSecret }),
   });
+  const latencyMs = Math.max(0, Date.now() - startedAt);
+  const requestId = (res.headers.get("x-request-id") || res.headers.get("cf-ray") || "").trim().slice(0, 80) || undefined;
   const rawText = await res.text().catch(() => "");
   const parsed = parseLiberPayResponseBody(rawText);
   const data = (parsed && typeof parsed === "object" ? parsed : {}) as Record<string, unknown>;
@@ -273,6 +281,8 @@ export async function getLiberPayToken(
     const details = extractLiberPayErrorDetails(data);
     const err: LiberPayApiError = new Error(`LiberPay auth ${res.status}${details.message ? `: ${details.message}` : ""}`);
     err.status = res.status;
+    err.latencyMs = latencyMs;
+    if (requestId) err.requestId = requestId;
     if (details.code) err.code = details.code;
     if (details.message) err.apiMessage = details.message;
     throw err;

@@ -833,7 +833,10 @@ describe("liberpay router end-to-end", () => {
     expect(body500.pix).toBeUndefined();
     expect(body500.error).toContain("HTTP 500");
     expect(body500.error).toContain("ray-liberpay-500");
-    expect(getLiberPayDiagnostics()[0]?.requestId).toBe("ray-liberpay-500");
+    const diag500 = getLiberPayDiagnostics()[0];
+    expect(diag500?.requestId).toBe("ray-liberpay-500");
+    expect(diag500?.route).toBe("POST /payments/deposit");
+    expect(typeof diag500?.latencyMs).toBe("number");
 
     const res422 = await handlePaymentRouter(
       new Request("https://www.croca.shop/api/public/payment", {

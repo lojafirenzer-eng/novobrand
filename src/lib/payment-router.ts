@@ -230,6 +230,8 @@ async function fetchLiberPayAuthoritativeStatus(
   gateway: LiberPayConfig,
   transactionId: string,
 ): Promise<{ ok: true; status: NormalizedPixStatus; raw: Record<string, unknown> } | { ok: false; status: number }> {
+  const route = `GET ${gateway.statusPathTemplate}`;
+  const startedAt = Date.now();
   try {
     const authHeaders = await liberPayAuthHeaders(gateway);
     const res = await fetch(liberPayStatusUrl(gateway, transactionId), {
@@ -239,11 +241,48 @@ async function fetchLiberPayAuthoritativeStatus(
         ...authHeaders,
       },
     });
-    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!res.ok) return { ok: false, status: res.status };
+    const latencyMs = Math.max(0, Date.now() - startedAt);
+    const requestId = (res.headers.get("x-request-id") || res.headers.get("cf-ray") || "").trim().slice(0, 80) || null;
+    const rawText = await res.text().catch(() => "");
+    const parsed = parseLiberPayResponseBody(rawText);
+    const data = (parsed && typeof parsed === "object" ? parsed : {}) as Record<string, unknown>;
+    if (!res.ok) {
+      recordLiberPayDiagnostic({
+        stage: "status",
+        route,
+        orderCode: getTrackedLiberPayOrder(transactionId)?.code || transactionId.slice(0, 24),
+        transactionId,
+        httpStatus: res.status,
+        requestId,
+        latencyMs,
+        rawStatus: null,
+        amount: getTrackedLiberPayOrder(transactionId)?.amount ?? 0,
+        errorCode: null,
+        errorMessage: typeof data["error"] === "string" ? data["error"] : null,
+        acquirerMessage: null,
+        responseKeys: Object.keys(data).slice(0, 12),
+      });
+      return { ok: false, status: res.status };
+    }
     return { ok: true, status: parseLiberPayStatusResponse(data), raw: data };
   } catch (err) {
-    const status = Number((err as LiberPayApiError | null)?.status ?? 0);
+    const lpErr = err as LiberPayApiError | null;
+    const status = Number(lpErr?.status ?? 0);
+    recordLiberPayDiagnostic({
+      stage: "status",
+      route,
+      orderCode: getTrackedLiberPayOrder(transactionId)?.code || transactionId.slice(0, 24),
+      transactionId,
+      httpStatus: status,
+      requestId: lpErr?.requestId ?? null,
+      latencyMs: lpErr?.latencyMs ?? Math.max(0, Date.now() - startedAt),
+      rawStatus: null,
+      amount: getTrackedLiberPayOrder(transactionId)?.amount ?? 0,
+      errorCode: lpErr?.code || null,
+      errorMessage: lpErr?.apiMessage || (err instanceof Error ? err.message : "Status lookup failed"),
+      acquirerMessage: null,
+      responseKeys: [],
+    });
     return { ok: false, status };
   }
 }
@@ -407,6 +446,7 @@ async function handlePaymentPost(request: Request): Promise<Response> {
   };
 
   let authHeaders: Record<string, string>;
+  const authStartedAt = Date.now();
   try {
     authHeaders = await liberPayAuthHeaders(activeGateway);
   } catch (err) {
@@ -415,9 +455,12 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     const detail = `${lpErr?.code ? ` · ${lpErr.code}` : ""}${lpErr?.apiMessage ? `: ${lpErr.apiMessage}` : ""}`;
     recordLiberPayDiagnostic({
       stage: authStatus ? "auth" : "network",
+      route: "POST /auth/token",
       orderCode: code,
       transactionId: null,
       httpStatus: authStatus,
+      requestId: lpErr?.requestId ?? null,
+      latencyMs: lpErr?.latencyMs ?? Math.max(0, Date.now() - authStartedAt),
       rawStatus: null,
       amount,
       errorCode: lpErr?.code || null,
@@ -455,11 +498,14 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     );
   }
 
+  const depositRoute = `POST ${activeGateway.pixCreatePath}`;
   const depositUrl = `${activeGateway.apiBaseUrl}${activeGateway.pixCreatePath}`;
   const payload = liberPayPixBody(order, chargeInput, code, origin);
   let lpStatus = 0;
   let lpRaw: unknown = {};
   let lpRequestId: string | null = null;
+  let lpLatencyMs = 0;
+  const depositStartedAt = Date.now();
   try {
     const res = await fetch(depositUrl, {
       method: "POST",
@@ -470,18 +516,22 @@ async function handlePaymentPost(request: Request): Promise<Response> {
       },
       body: JSON.stringify(payload),
     });
+    lpLatencyMs = Math.max(0, Date.now() - depositStartedAt);
     lpStatus = res.status;
     lpRequestId = (res.headers.get("x-request-id") || res.headers.get("cf-ray") || "").trim().slice(0, 80) || null;
     const rawText = await res.text().catch(() => "");
     lpRaw = parseLiberPayResponseBody(rawText);
   } catch (err) {
+    lpLatencyMs = Math.max(0, Date.now() - depositStartedAt);
     const msg = err instanceof Error ? err.message : "network error";
     recordLiberPayDiagnostic({
       stage: "network",
+      route: depositRoute,
       orderCode: code,
       transactionId: null,
       httpStatus: 0,
       requestId: null,
+      latencyMs: lpLatencyMs,
       rawStatus: null,
       amount,
       errorCode: "network_error",
@@ -500,10 +550,12 @@ async function handlePaymentPost(request: Request): Promise<Response> {
   if (!inspection.ok) {
     const diag = recordLiberPayDiagnostic({
       stage: inspection.reason,
+      route: depositRoute,
       orderCode: code,
       transactionId: inspection.transactionId || null,
       httpStatus: lpStatus,
       requestId: lpRequestId,
+      latencyMs: lpLatencyMs,
       rawStatus: inspection.rawStatus || null,
       amount,
       errorCode: inspection.errorCode || null,
@@ -518,10 +570,12 @@ async function handlePaymentPost(request: Request): Promise<Response> {
       "LiberPay deposit failed",
       JSON.stringify({
         stage: diag.stage,
+        route: diag.route ?? depositRoute,
         orderCode: diag.orderCode,
         transactionId: diag.transactionId,
         httpStatus: diag.httpStatus,
         requestId: diag.requestId ?? null,
+        latencyMs: diag.latencyMs ?? null,
         rawStatus: diag.rawStatus,
         errorCode: diag.errorCode,
         errorMessage: diag.errorMessage,
@@ -612,9 +666,12 @@ async function handlePaymentPost(request: Request): Promise<Response> {
 
   recordLiberPayDiagnostic({
     stage: "created",
+    route: depositRoute,
     orderCode: code,
     transactionId: lpTx.transactionId,
     httpStatus: lpStatus,
+    requestId: lpRequestId,
+    latencyMs: lpLatencyMs,
     rawStatus: lpTx.status,
     amount,
     errorCode: null,

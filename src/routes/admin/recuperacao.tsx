@@ -1105,9 +1105,10 @@ function RecoveryAdminPage() {
                     <thead>
                       <tr className="border-b border-[#efe4dc] text-[11px] uppercase text-[#7c6159]">
                         <th className="py-2 pr-3">Pedido</th>
-                        <th className="py-2 pr-3">Etapa</th>
+                        <th className="py-2 pr-3">Rota</th>
                         <th className="py-2 pr-3">HTTP</th>
-                        <th className="py-2 pr-3">Status API</th>
+                        <th className="py-2 pr-3">Latência</th>
+                        <th className="py-2 pr-3">Request ID</th>
                         <th className="py-2 pr-3">Valor</th>
                         <th className="py-2">Detalhe técnico</th>
                       </tr>
@@ -1116,9 +1117,12 @@ function RecoveryAdminPage() {
                       {data.liberpayDiagnostics.slice(0, 10).map((entry, idx) => (
                         <tr key={`${entry.orderCode}-${entry.timestamp}-${idx}`}>
                           <td className="py-2 pr-3 font-mono text-[11px] font-semibold">{entry.orderCode}</td>
-                          <td className="py-2 pr-3 font-mono text-[11px]">{entry.stage}</td>
+                          <td className="py-2 pr-3 font-mono text-[11px]">{entry.route || entry.stage}</td>
                           <td className="py-2 pr-3 font-mono text-[11px]">{entry.httpStatus || "—"}</td>
-                          <td className="py-2 pr-3 font-mono text-[11px]">{entry.rawStatus || "—"}</td>
+                          <td className="py-2 pr-3 font-mono text-[11px]">
+                            {typeof entry.latencyMs === "number" ? `${entry.latencyMs}ms` : "—"}
+                          </td>
+                          <td className="py-2 pr-3 font-mono text-[11px]">{entry.requestId || "—"}</td>
                           <td className="py-2 pr-3">{brl(entry.amount)}</td>
                           <td className="py-2 text-[#5c3d36]">
                             {entry.acquirerMessage || entry.errorMessage || (entry.stage === "created" ? "Pix EMV gerado" : "Sem mensagem detalhada")}
