@@ -54,7 +54,7 @@ const PatchBody = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("gateway"),
-    provider: z.enum(["auto", "liberpay", "vizzionpay"]),
+    provider: z.enum(["auto", "vtxpag", "hidefy", "syncpay", "liberpay", "vizzionpay"]),
   }),
 ]);
 
@@ -135,7 +135,14 @@ export const Route = createFileRoute("/api/admin/recovery/dashboard")({
               configured = false;
             }
             if (!configured) {
-              const label = requested === "liberpay" ? "LiberPay" : "VizzionPay";
+              const labels: Record<string, string> = {
+                vtxpag: "vtxpag",
+                hidefy: "HideFy",
+                syncpay: "SyncPay",
+                liberpay: "LiberPay",
+                vizzionpay: "VizzionPay",
+              };
+              const label = labels[requested] ?? requested;
               return json(
                 {
                   error: `As credenciais da ${label} ainda não estão configuradas em Settings → Secrets.`,

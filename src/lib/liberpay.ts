@@ -252,6 +252,7 @@ const MAX_DELIVERY_IDS = 1000;
 
 export type TrackedLiberPayOrder = {
   status: NormalizedPixStatus;
+  provider?: "vtxpag" | "hidefy" | "liberpay" | "syncpay" | "vizzionpay" | undefined;
   code?: string | undefined;
   email?: string | undefined;
   name?: string | undefined;
