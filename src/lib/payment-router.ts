@@ -18,7 +18,7 @@ import {
 import {
   claimVtxPagDeliveryId,
   clearVtxPagProductCache,
-  extractVtxPagErrorFields,
+  extractVtxPagErrorDetails,
   formatVtxPagValidationError,
   mapVtxPagWebhookEventToStatus,
   parseVtxPagStatusResponse,
@@ -29,6 +29,7 @@ import {
   vtxPagAuthHeaders,
   vtxPagPixBody,
   vtxPagTransactionUrl,
+  type VtxPagApiError,
 } from "@/lib/vtxpag";
 import { readEnv } from "@/lib/recovery/edge-crypto";
 import { markAttributedOrderStatus, recordAttributedOrder, redeemRecoveryToken, validateRecoveryToken } from "@/lib/recovery/store";
@@ -132,6 +133,26 @@ function buildQrSvg(pixCode: string): string {
   } catch {
     return "";
   }
+}
+
+// Bounded idempotency guard ensuring paid side effects (confirmation email + conversion event)
+// execute at most once per transaction across webhook deliveries and status polling.
+const MAX_PAID_SIDE_EFFECTS = 1000;
+const paidSideEffectsProcessed = new Set<string>();
+
+function claimPaidSideEffects(txId: string): boolean {
+  if (!txId) return false;
+  if (paidSideEffectsProcessed.has(txId)) return false;
+  if (paidSideEffectsProcessed.size >= MAX_PAID_SIDE_EFFECTS) {
+    const oldest = paidSideEffectsProcessed.values().next().value;
+    if (oldest) paidSideEffectsProcessed.delete(oldest);
+  }
+  paidSideEffectsProcessed.add(txId);
+  return true;
+}
+
+export function clearPaidSideEffectsCacheForTests(): void {
+  paidSideEffectsProcessed.clear();
 }
 
 async function syncPaidOrderAndSendConfirmation(params: {
@@ -245,8 +266,16 @@ async function handlePaymentPost(request: Request): Promise<Response> {
   try {
     activeGateway = getPaymentGatewayConfig();
   } catch (err) {
-    console.error("Payment gateway config invalid", err instanceof Error ? err.message : "");
-    return json({ error: "Configuração do gateway de pagamento inválida. Revise as variáveis de ambiente." }, 503);
+    const reason = err instanceof Error ? err.message.replace(/\s+/g, " ").trim().slice(0, 160) : "";
+    console.error("Payment gateway config invalid", reason);
+    return json(
+      {
+        error: reason
+          ? `Configuração do gateway de pagamento inválida: ${reason}`
+          : "Configuração do gateway de pagamento inválida. Revise as variáveis de ambiente.",
+      },
+      503,
+    );
   }
 
   if (!activeGateway || activeGateway.provider !== "vtxpag") {
@@ -258,20 +287,10 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     return json(
       {
         error: hasPublicKeyOnly
-          ? "A API da vtxpag não usa chave pública — cadastre a chave secreta (sk_...) na variável FLUXA_API_KEY e faça um Redeploy."
-          : "Os pagamentos via vtxpag estão sendo configurados (configure a chave secreta sk_... em FLUXA_API_KEY nas variáveis de ambiente e faça Redeploy).",
+          ? "Variável FLUXA_API_KEY ausente no servidor (apenas chave pública configurada). Cadastre a credencial privada da API da vtxpag em FLUXA_API_KEY nas variáveis de ambiente de produção."
+          : "Variável FLUXA_API_KEY não encontrada no ambiente do servidor. Configure FLUXA_API_KEY nas variáveis de ambiente de produção e republique a aplicação.",
       },
       503,
-    );
-  }
-
-  if (/^pk_/i.test(activeGateway.apiKey)) {
-    return json(
-      {
-        error:
-          "Você cadastrou uma chave pública (pk_...) em FLUXA_API_KEY. A API da vtxpag exige a chave secreta (sk_...).",
-      },
-      424,
     );
   }
 
@@ -347,17 +366,37 @@ async function handlePaymentPost(request: Request): Promise<Response> {
   try {
     productCode = await resolveVtxPagProductCode(activeGateway);
   } catch (err) {
-    const authStatus = Number((err as { status?: number } | null)?.status);
-    console.error("vtxpag products lookup error", authStatus || (err instanceof Error ? err.message : ""));
+    const vtxErr = err as VtxPagApiError | null;
+    const authStatus = Number(vtxErr?.status ?? 0);
+    const errCode = vtxErr?.code ?? "";
+    const errMsg = vtxErr?.apiMessage ?? "";
+    const detail = `${errCode ? ` · ${errCode}` : ""}${errMsg ? `: ${errMsg}` : ""}`;
+    console.error("vtxpag products lookup error", authStatus || (err instanceof Error ? err.message : ""), errCode, errMsg);
     if (authStatus === 401 || authStatus === 403) {
       return json(
         {
-          error: `Credenciais da API rejeitadas pela vtxpag (${authStatus}). Confira FLUXA_API_KEY em Settings → Secrets.`,
+          error: `Credenciais rejeitadas pela vtxpag (HTTP ${authStatus}${detail}). Confira a chave cadastrada em FLUXA_API_KEY.`,
         },
         424,
       );
     }
-    return json({ error: "Não foi possível gerar o Pix agora. Tente novamente em instantes." }, 424);
+    if (authStatus === 429) {
+      return json(
+        {
+          error: "Limite de requisições da vtxpag atingido (HTTP 429). Aguarde alguns segundos e tente novamente.",
+        },
+        429,
+      );
+    }
+    if (authStatus >= 400) {
+      return json(
+        {
+          error: `Erro ao consultar produtos na vtxpag (HTTP ${authStatus}${detail}).`,
+        },
+        424,
+      );
+    }
+    return json({ error: "Falha de comunicação com a API da vtxpag ao consultar produtos. Tente novamente em instantes." }, 424);
   }
 
   if (!productCode) {
@@ -371,13 +410,13 @@ async function handlePaymentPost(request: Request): Promise<Response> {
   }
 
   const url = `${activeGateway.apiBaseUrl}/transactions`;
-  let vtxStatus = 0;
-  let vtxRaw: any = {};
-  try {
+  const postVtxPagTransaction = async (targetProductCode: string, extPrefix: string) => {
+    let status = 0;
+    let raw: any = {};
     // On 502 acquirer_error or pix_error, retry once with a fresh external_id to avoid 409 duplicate_external_id.
     for (let attempt = 0; attempt < 2; attempt++) {
-      const extId = attempt === 0 ? code : `${code}-r${attempt}`;
-      const body = vtxPagPixBody(order, chargeInput, extId, productCode, activeGateway.splits);
+      const extId = attempt === 0 ? extPrefix : `${extPrefix}-r${attempt}`;
+      const body = vtxPagPixBody(order, chargeInput, extId, targetProductCode, activeGateway.splits);
       const res = await fetch(url, {
         method: "POST",
         headers: {
@@ -386,56 +425,116 @@ async function handlePaymentPost(request: Request): Promise<Response> {
         },
         body: JSON.stringify(body),
       });
-      vtxStatus = res.status;
-      vtxRaw = await res.json().catch(() => ({}));
-      const hasPix = Boolean(parseVtxPagTransactionResponse(vtxRaw));
-      const hasPixError = Boolean(vtxRaw?.pix_error);
-      const errCode = String(vtxRaw?.error?.code ?? "");
+      status = res.status;
+      raw = await res.json().catch(() => ({}));
+      const hasPix = Boolean(parseVtxPagTransactionResponse(raw));
+      const hasPixError = Boolean(raw?.pix_error);
+      const errCode = String(raw?.error?.code ?? "");
       if (hasPix) break;
-      const retryable = vtxStatus === 502 || vtxStatus === 503 || errCode === "acquirer_error" || hasPixError;
+      const retryable = status === 502 || status === 503 || errCode === "acquirer_error" || hasPixError;
       if (!retryable) break;
       if (attempt === 0) await new Promise((r) => setTimeout(r, 500));
     }
+    return { status, raw };
+  };
+
+  let vtxStatus = 0;
+  let vtxRaw: any = {};
+  let fallbackProductsCount: number | null = null;
+  let fallbackProductsErrorStatus: number | null = null;
+  let usedProductCode = productCode;
+  try {
+    const firstAttempt = await postVtxPagTransaction(productCode, code);
+    vtxStatus = firstAttempt.status;
+    vtxRaw = firstAttempt.raw;
+
+    const firstTx = vtxStatus >= 200 && vtxStatus < 300 ? parseVtxPagTransactionResponse(vtxRaw) : null;
+    if (!firstTx && activeGateway.productCode) {
+      const firstErr = extractVtxPagErrorDetails(vtxRaw);
+      const isProductRejection =
+        vtxStatus === 404 ||
+        firstErr.code === "not_found" ||
+        firstErr.fields.includes("product");
+      if (isProductRejection) {
+        clearVtxPagProductCache();
+        const { productCode: _ignored, ...gatewayWithoutProduct } = activeGateway;
+        let discovered: string | null = null;
+        try {
+          discovered = await resolveVtxPagProductCode(gatewayWithoutProduct);
+        } catch (fallbackErr) {
+          fallbackProductsErrorStatus = Number((fallbackErr as VtxPagApiError | null)?.status ?? 0) || -1;
+        }
+        fallbackProductsCount = discovered ? 1 : 0;
+        if (discovered && discovered !== productCode) {
+          console.warn("vtxpag configured productCode rejected; retrying with discovered account product");
+          usedProductCode = discovered;
+          const fallbackAttempt = await postVtxPagTransaction(discovered, `${code}-p1`);
+          vtxStatus = fallbackAttempt.status;
+          vtxRaw = fallbackAttempt.raw;
+        }
+      }
+    }
   } catch (err) {
     console.error("vtxpag create error", err instanceof Error ? err.message : "");
-    return json({ error: "Não foi possível gerar o Pix agora. Tente novamente em instantes." }, 424);
+    return json({ error: "Falha de comunicação com a API da vtxpag ao criar a cobrança Pix. Tente novamente em instantes." }, 424);
   }
 
   const vtxTx = vtxStatus >= 200 && vtxStatus < 300 ? parseVtxPagTransactionResponse(vtxRaw) : null;
   if (!vtxTx) {
-    const errCode = String(vtxRaw?.error?.code ?? (vtxRaw?.pix_error ? "pix_error" : ""));
-    const errFields = extractVtxPagErrorFields(vtxRaw);
-    const errMsg = String(vtxRaw?.error?.message ?? vtxRaw?.pix_error ?? "").slice(0, 200);
-    console.error("vtxpag create failed", vtxStatus, errCode, errFields.join(","), errMsg);
+    const { code: errCode, message: errMsg, fields: errFields } = extractVtxPagErrorDetails(vtxRaw);
+    const detail = `${errCode ? ` · ${errCode}` : ""}${errMsg ? `: ${errMsg}` : ""}`;
+    console.error("vtxpag create failed", vtxStatus, errCode, errFields.join(","), errMsg, "productSource:", activeGateway.productCode ? "env" : "auto", "fallbackFound:", fallbackProductsCount, "fallbackErr:", fallbackProductsErrorStatus);
     if (vtxStatus === 404 || errCode === "not_found" || errFields.includes("product")) {
       clearVtxPagProductCache();
     }
     if (vtxStatus === 401 || vtxStatus === 403) {
       return json(
         {
-          error: `Credenciais da API rejeitadas pela vtxpag (${vtxStatus}). Confira FLUXA_API_KEY em Settings → Secrets.`,
+          error: `Credenciais rejeitadas pela vtxpag (HTTP ${vtxStatus}${detail}). Confira a chave cadastrada em FLUXA_API_KEY.`,
         },
         424,
       );
     }
     if (vtxStatus === 404 || errCode === "not_found") {
+      const noAccountProductHint =
+        fallbackProductsErrorStatus && fallbackProductsErrorStatus > 0
+          ? ` Falha ao listar produtos automaticamente (GET /products retornou HTTP ${fallbackProductsErrorStatus}).`
+          : fallbackProductsCount === 0
+            ? " Nenhum produto ativo de pagamento único foi retornado por GET /products na sua conta vtxpag — crie ou ative um produto no painel da vtxpag (ou informe o código válido do link /c/<código> em VTXPAG_PRODUCT_CODE)."
+            : ` Confira o código do produto ("${usedProductCode.slice(0, 32)}") em VTXPAG_PRODUCT_CODE no painel da vtxpag.`;
       return json(
         {
-          error: "Produto da vtxpag não encontrado ou fora do ar. Confira VTXPAG_PRODUCT_CODE no painel da vtxpag.",
+          error: `Produto da vtxpag não encontrado (HTTP ${vtxStatus}${detail}).${noAccountProductHint}`,
         },
         424,
       );
     }
-    const msg =
-      vtxStatus === 400 || vtxStatus === 422
-        ? formatVtxPagValidationError(vtxRaw)
-        : "Não foi possível gerar o Pix agora. Tente novamente em instantes.";
-    return json({ error: msg }, 424);
+    if (vtxStatus === 409 || errCode === "duplicate_external_id") {
+      return json(
+        {
+          error: `Pedido duplicado na vtxpag (HTTP 409${detail}). Tente gerar o Pix novamente.`,
+        },
+        409,
+      );
+    }
+    if (vtxStatus === 429) {
+      return json(
+        {
+          error: "Limite de requisições da vtxpag atingido (HTTP 429). Aguarde alguns segundos e tente novamente.",
+        },
+        429,
+      );
+    }
+    return json({ error: formatVtxPagValidationError(vtxRaw, vtxStatus || undefined) }, 424);
   }
 
+  // A newly created Pix charge must ALWAYS start as PENDING — never treat creation as paid.
+  // Payment approval only happens via verified webhook (sale.paid) or subsequent status polling.
+  const initialStatus = "PENDING" as const;
   const vtxProvider: PaymentProvider = "vtxpag";
   const qrSvg = buildQrSvg(vtxTx.pixCode);
-  registerLiberPayTransaction(vtxTx.transactionId, vtxTx.status, {
+  const qrImage = vtxTx.qrImage ?? (qrSvg ? `data:image/svg+xml;utf8,${encodeURIComponent(qrSvg)}` : undefined);
+  registerLiberPayTransaction(vtxTx.transactionId, initialStatus, {
     provider: "vtxpag",
     code,
     email: parsed.data.customer.email,
@@ -445,7 +544,7 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     sourceUrl: `${origin}/checkout`,
     twclid: parsed.data.tracking?.["twclid"],
   });
-  recordOrder(vtxTx.transactionId, vtxTx.status);
+  recordOrder(vtxTx.transactionId, initialStatus);
   await sendTikTokEvent(
     readEnv("TIKTOK_ACCESS_TOKEN"),
     buildTikTokPayload("Purchase", `pix-${vtxTx.transactionId}`, { currency: "BRL", value: amount, contents: tikTokContents }, `${origin}/checkout`, tikTokUser),
@@ -454,9 +553,10 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     transaction: vtxTx.transactionId,
     code,
     amount,
-    status: vtxTx.status,
+    status: initialStatus,
     pix: vtxTx.pixCode,
     qrSvg,
+    qrImage,
     expiresAt: vtxTx.expiresAt,
     provider: vtxProvider,
   });
@@ -485,6 +585,7 @@ async function handlePaymentStatusGet(request: Request): Promise<Response> {
 
   try {
     const fireVtxPagPaidSideEffects = async (rawTx?: Record<string, unknown>) => {
+      if (!claimPaidSideEffects(id)) return;
       const trackedOrder = getTrackedLiberPayOrder(id);
       const cust =
         rawTx?.["customer"] && typeof rawTx["customer"] === "object"
@@ -656,7 +757,7 @@ async function handleVtxPagWebhookPost(request: Request): Promise<Response> {
     markAttributedOrderStatus(txId, mapped);
   }
 
-  if (mapped === "PAID") {
+  if (mapped === "PAID" && claimPaidSideEffects(txId)) {
     await Promise.all([
       syncPaidOrderAndSendConfirmation({
         customerEmail: email,

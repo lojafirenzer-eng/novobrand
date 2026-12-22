@@ -325,16 +325,6 @@ function pickEnv(env: Record<string, string | undefined>, names: readonly string
   return "";
 }
 
-function normalizeSecretValue(raw: string): string {
-  let v = raw.trim();
-  if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
-    v = v.slice(1, -1).trim();
-  }
-  v = v.replace(/^(?:authorization\s*:\s*)?bearer\s+/i, "").trim();
-  v = v.replace(/^x-api-key\s*:\s*/i, "").trim();
-  return v;
-}
-
 const VTXPAG_API_KEY_ENV_NAMES = [
   "FLUXA_API_KEY",
   "VTXPAG_API_KEY",
@@ -361,7 +351,7 @@ export function getProviderConfig(
   env: Record<string, string | undefined> = defaultEnv(),
 ): PaymentGatewayConfig | null {
   if (provider === "vtxpag") {
-    const apiKey = normalizeSecretValue(pickEnv(env, VTXPAG_API_KEY_ENV_NAMES));
+    const apiKey = pickEnv(env, VTXPAG_API_KEY_ENV_NAMES);
     if (!apiKey) return null;
     const rawBase =
       pickEnv(env, ["VTXPAG_BASE_URL", "FLUXA_BASE_URL", "VTXPAG_API_BASE_URL"]) || DEFAULT_VTXPAG_API_BASE;
@@ -373,15 +363,25 @@ export function getProviderConfig(
     ]);
     const extractedProduct = rawProductCode.match(/\/c\/([A-Za-z0-9_-]{2,80})/)?.[1] ?? rawProductCode;
     const productCode = extractedProduct || undefined;
-    const rawWebhook = pickEnv(env, [
-      "VTXPAG_WEBHOOK_SECRET",
-      "FLUXA_WEBHOOK_SECRET",
-      "VTX_WEBHOOK_SECRET",
-      "VTXPAG_WEBHOOK_KEY",
-    ]);
-    const webhookSecret = rawWebhook ? normalizeSecretValue(rawWebhook) : undefined;
+    const webhookSecret =
+      pickEnv(env, [
+        "VTXPAG_WEBHOOK_SECRET",
+        "FLUXA_WEBHOOK_SECRET",
+        "VTX_WEBHOOK_SECRET",
+        "VTXPAG_WEBHOOK_KEY",
+      ]) || undefined;
     const rawSplits = pickEnv(env, ["VTXPAG_SPLITS_JSON", "FLUXA_SPLITS_JSON"]);
-    const splits = parseVtxPagSplitsEnv(rawSplits || undefined);
+    let splits: VtxPagSplitConfig[] | undefined;
+    if (rawSplits) {
+      try {
+        splits = parseVtxPagSplitsEnv(rawSplits);
+      } catch (err) {
+        console.warn(
+          "Ignoring invalid optional VTXPAG_SPLITS_JSON:",
+          err instanceof Error ? err.message : "malformed",
+        );
+      }
+    }
     return {
       provider: "vtxpag",
       apiKey,

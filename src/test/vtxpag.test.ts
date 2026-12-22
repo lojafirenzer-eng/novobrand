@@ -25,7 +25,7 @@ import {
   vtxPagTransactionUrl,
 } from "@/lib/vtxpag";
 import { getTrackedLiberPayStatus, registerLiberPayTransaction } from "@/lib/liberpay";
-import { handlePaymentRouter } from "@/lib/payment-router";
+import { clearPaidSideEffectsCacheForTests, handlePaymentRouter } from "@/lib/payment-router";
 import { bindRuntimeEnv } from "@/lib/recovery/edge-crypto";
 import type { ChargeInput, PricedOrder } from "@/lib/vizzionpay";
 
@@ -162,10 +162,11 @@ describe("vtxpag payment-config", () => {
       if (prev !== undefined) process.env["FLUXA_API_KEY"] = prev;
     }
 
-    const fromQuotedBearer = getPaymentGatewayConfig({
-      " fluxa_api_key ": '  "Bearer sk_live_clean_999"  ',
+    // Case-insensitive env key matching + trims outer whitespace without mutating the credential value itself
+    const fromCaseInsensitive = getPaymentGatewayConfig({
+      " fluxa_api_key ": "  custom_vtxpag_key_999  ",
     });
-    expect(fromQuotedBearer?.provider === "vtxpag" && fromQuotedBearer.apiKey).toBe("sk_live_clean_999");
+    expect(fromCaseInsensitive?.provider === "vtxpag" && fromCaseInsensitive.apiKey).toBe("custom_vtxpag_key_999");
 
     // Public-key env names must NOT be treated as the secret API key
     expect(getPaymentGatewayConfig({ VTXPAG_PUBLIC_KEY: "pk_live_123" })).toBeNull();
@@ -279,6 +280,7 @@ describe("vtxpag adapter", () => {
     ).toEqual({
       transactionId: "tx_vtx_001",
       pixCode: "00020126580014br.gov.bcb.pix0136vtxpag-code",
+      qrImage: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
       status: "PENDING",
       expiresAt: "2026-12-31T23:59:59.000Z",
       totalCents: 9990,
@@ -343,6 +345,7 @@ describe("vtxpag router end-to-end", () => {
   beforeEach(() => {
     clearVtxPagDeliveryCacheForTests();
     clearVtxPagProductCacheForTests();
+    clearPaidSideEffectsCacheForTests();
     setRuntimePaymentProviderOverride(null);
     process.env["FLUXA_API_KEY"] = "sk_test_vtxpag_router";
     process.env["VTXPAG_WEBHOOK_SECRET"] = "whsec_vtxpag_router";
@@ -437,8 +440,10 @@ describe("vtxpag router end-to-end", () => {
     const created = (await createRes!.json()) as Record<string, unknown>;
     expect(created["provider"]).toBe("vtxpag");
     expect(created["transaction"]).toBe(txId);
+    expect(created["status"]).toBe("PENDING");
     expect(created["pix"]).toBe("00020126580014br.gov.bcb.pix0136vtxpag-live-code");
     expect(String(created["qrSvg"])).toContain("<svg");
+    expect(String(created["qrImage"])).toBe("data:image/svg+xml;base64,PHN2Zz4=");
 
     const pollRes = await handlePaymentRouter(
       new Request(`https://www.croca.shop/api/public/payment-status?id=${txId}`),
@@ -446,6 +451,53 @@ describe("vtxpag router end-to-end", () => {
     expect(pollRes?.status).toBe(200);
     expect(await pollRes!.json()).toEqual({ status: "PAID" });
     expect(getTrackedLiberPayStatus(txId)).toBe("PAID");
+  });
+
+  it("never marks a newly created Pix charge as PAID even if gateway payload echoes paid", async () => {
+    const txId = "vtx_tx_pending_only";
+    globalThis.fetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          id: txId,
+          status: "paid",
+          pix: { code: "00020126580014br.gov.bcb.pix0136pending-guard" },
+        }),
+        { status: 201, headers: { "content-type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    const createRes = await handlePaymentRouter(
+      new Request("https://www.croca.shop/api/public/payment", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          method: "pix",
+          shippingMethod: "correios-gratis",
+          items: [{ id: "croca-leite", qty: 1 }],
+          customer: {
+            name: "Maria Teste",
+            email: "cliente@exemplo.com",
+            document: "52998224725",
+            phone: "11999998888",
+          },
+          address: {
+            zipcode: "01310100",
+            street: "Av. Paulista",
+            number: "1000",
+            complement: "",
+            district: "Bela Vista",
+            city: "São Paulo",
+            state: "SP",
+          },
+        }),
+      }),
+    );
+
+    expect(createRes?.status).toBe(200);
+    const created = (await createRes!.json()) as Record<string, unknown>;
+    expect(created["status"]).toBe("PENDING");
+    expect(getTrackedLiberPayStatus(txId)).toBe("PENDING");
+    expect(String(created["qrImage"])).toMatch(/^data:image\/svg\+xml;utf8,/);
   });
 
   it("rejects unsigned vtxpag webhooks with 401 and processes signed sale.paid idempotently", async () => {
@@ -531,8 +583,187 @@ describe("vtxpag router end-to-end", () => {
     }
   });
 
-  it("returns a clear error if a public key (pk_...) is mistakenly set in FLUXA_API_KEY", async () => {
-    process.env["FLUXA_API_KEY"] = "pk_live_wrong_public_key";
+  it("sends configured FLUXA_API_KEY directly to vtxpag without assuming a prefix and surfaces real HTTP 401/409/429 errors", async () => {
+    const validCheckoutBody = JSON.stringify({
+      method: "pix",
+      shippingMethod: "correios-gratis",
+      items: [{ id: "croca-leite", qty: 1 }],
+      customer: {
+        name: "Maria Teste",
+        email: "cliente@exemplo.com",
+        document: "52998224725",
+        phone: "11999998888",
+      },
+      address: {
+        zipcode: "01310100",
+        street: "Av. Paulista",
+        number: "1000",
+        complement: "",
+        district: "Bela Vista",
+        city: "São Paulo",
+        state: "SP",
+      },
+    });
+
+    process.env["FLUXA_API_KEY"] = "custom_non_sk_credential";
+    let sentKey = "";
+    globalThis.fetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      sentKey = (init?.headers as Record<string, string>)["X-Api-Key"] ?? "";
+      return new Response(
+        JSON.stringify({
+          error: {
+            code: "unauthorized",
+            message: "Envie a chave no cabeçalho X-Api-Key",
+          },
+        }),
+        { status: 401, headers: { "content-type": "application/json" } },
+      );
+    }) as unknown as typeof fetch;
+
+    const res401 = await handlePaymentRouter(
+      new Request("https://www.croca.shop/api/public/payment", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: validCheckoutBody,
+      }),
+    );
+    expect(sentKey).toBe("custom_non_sk_credential");
+    expect(res401?.status).toBe(424);
+    const body401 = (await res401!.json()) as { error?: string };
+    expect(body401.error).toContain("HTTP 401");
+    expect(body401.error).toContain("unauthorized");
+
+    // 409 duplicate_external_id surfaces real 409 status
+    globalThis.fetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({ error: { code: "duplicate_external_id", message: "Pedido já existe" } }),
+        { status: 409, headers: { "content-type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+    const res409 = await handlePaymentRouter(
+      new Request("https://www.croca.shop/api/public/payment", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: validCheckoutBody,
+      }),
+    );
+    expect(res409?.status).toBe(409);
+    expect(((await res409!.json()) as { error?: string }).error).toContain("HTTP 409");
+
+    // 429 rate limit surfaces real 429 status
+    globalThis.fetch = vi.fn(async () =>
+      new Response(JSON.stringify({ error: { code: "rate_limited" } }), {
+        status: 429,
+        headers: { "content-type": "application/json" },
+      }),
+    ) as unknown as typeof fetch;
+    const res429 = await handlePaymentRouter(
+      new Request("https://www.croca.shop/api/public/payment", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: validCheckoutBody,
+      }),
+    );
+    expect(res429?.status).toBe(429);
+    expect(((await res429!.json()) as { error?: string }).error).toContain("HTTP 429");
+  });
+
+  it("fires paid confirmation side effects at most once across webhook and subsequent polling", async () => {
+    const txId = "vtx_once_tx_777";
+    process.env["RESEND_API_KEY"] = "re_test_key_once";
+    const resendCalls: string[] = [];
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const target = String(input);
+      if (target.includes("api.resend.com")) {
+        resendCalls.push(target);
+        return new Response(JSON.stringify({ id: "email_1" }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ id: txId, status: "paid" }), { status: 200 });
+    }) as unknown as typeof fetch;
+
+    registerLiberPayTransaction(txId, "PENDING", {
+      provider: "vtxpag",
+      code: "PS7777",
+      email: "comprador@exemplo.com",
+      name: "Comprador",
+      amount: 97,
+      items: [{ name: "Crocá", quantity: 1, price: 97 }],
+    });
+
+    const paidBody = JSON.stringify({ id: txId, status: "paid", external_id: "PS7777", amount: 97 });
+    const sig = signVtxPagPayload(paidBody, "whsec_vtxpag_router");
+    const whRes = await handlePaymentRouter(
+      new Request("https://www.croca.shop/api/public/vtxpag-webhook", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-vtxpag-event": "sale.paid",
+          "x-vtxpag-delivery": "vtx-deliv-once-1",
+          "x-vtxpag-timestamp": sig.timestamp,
+          "x-vtxpag-signature": sig.signature,
+        },
+        body: paidBody,
+      }),
+    );
+    expect(whRes?.status).toBe(200);
+
+    // Subsequent status poll after webhook must return PAID without re-firing email
+    const pollRes = await handlePaymentRouter(
+      new Request(`https://www.croca.shop/api/public/payment-status?id=${txId}`),
+    );
+    expect(pollRes?.status).toBe(200);
+    expect(await pollRes!.json()).toEqual({ status: "PAID" });
+    expect(resendCalls).toHaveLength(1);
+  });
+
+  it("ignores malformed optional VTXPAG_SPLITS_JSON instead of crashing checkout and falls back to GET /products on 404 product rejection", async () => {
+    process.env["VTXPAG_SPLITS_JSON"] = "MY_VTXPAG_SPLITS_JSON";
+    process.env["VTXPAG_PRODUCT_CODE"] = "MY_INVALID_CODE";
+
+    const cfg = getPaymentGatewayConfig();
+    expect(cfg?.provider).toBe("vtxpag");
+    if (cfg?.provider === "vtxpag") {
+      expect(cfg.splits).toBeUndefined();
+    }
+
+    const calledProducts: string[] = [];
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const target = String(input);
+      if (target === `${DEFAULT_VTXPAG_API_BASE}/products` && init?.method === "GET") {
+        return new Response(
+          JSON.stringify({
+            products: [
+              {
+                id: "589753b3-7b6b-4343-8560-9ec0bb129450",
+                active: true,
+                checkout_links: [{ url: "https://vtxpag.com/c/ReAl99" }],
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      if (target === `${DEFAULT_VTXPAG_API_BASE}/transactions` && init?.method === "POST") {
+        const sent = JSON.parse(String(init.body));
+        calledProducts.push(sent.product);
+        if (sent.product === "MY_INVALID_CODE") {
+          return new Response(
+            JSON.stringify({ error: { code: "not_found", message: "Produto não encontrado ou fora do ar" } }),
+            { status: 404, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            id: "vtx_tx_recovered_1",
+            status: "pending",
+            pix: { code: "00020126580014br.gov.bcb.pix0136recovered" },
+          }),
+          { status: 201, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response("unexpected", { status: 500 });
+    }) as unknown as typeof fetch;
+
     const res = await handlePaymentRouter(
       new Request("https://www.croca.shop/api/public/payment", {
         method: "POST",
@@ -559,9 +790,12 @@ describe("vtxpag router end-to-end", () => {
         }),
       }),
     );
-    expect(res?.status).toBe(424);
-    const body = (await res!.json()) as { error?: string };
-    expect(body.error).toContain("chave pública");
-    expect(body.error).toContain("sk_");
+
+    expect(calledProducts).toEqual(["MY_INVALID_CODE", "ReAl99"]);
+    expect(res?.status).toBe(200);
+    const body = (await res!.json()) as Record<string, unknown>;
+    expect(body["transaction"]).toBe("vtx_tx_recovered_1");
+    expect(body["status"]).toBe("PENDING");
+    expect(body["pix"]).toBe("00020126580014br.gov.bcb.pix0136recovered");
   });
 });

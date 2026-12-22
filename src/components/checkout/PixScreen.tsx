@@ -98,7 +98,13 @@ export function PixScreen({ pix, onDone }: { pix: PixResult; onDone: () => void 
             {pix.qrImage ? (
               <img src={pix.qrImage} alt="QR Code do Pix" width="224" height="224" className="mx-auto mt-6 size-56 rounded-xl border border-border bg-surface p-3" />
             ) : pix.qrSvg ? (
-              <div className="co-qr mx-auto mt-6 w-56 rounded-xl border border-border bg-surface p-3" aria-label="QR Code do Pix" dangerouslySetInnerHTML={{ __html: pix.qrSvg }} />
+              <img
+                src={`data:image/svg+xml;utf8,${encodeURIComponent(pix.qrSvg)}`}
+                alt="QR Code do Pix"
+                width="224"
+                height="224"
+                className="mx-auto mt-6 size-56 rounded-xl border border-border bg-surface p-3"
+              />
             ) : null}
 
             <label htmlFor="co-pix-code" className="mt-6 block text-left text-sm font-semibold">Pix Copia e Cola</label>
