@@ -10,6 +10,7 @@ import { handleCatalogoX } from "./lib/catalogo-x";
 import { handleCatalogoNatal } from "./lib/catalogo-natal";
 import { handleCatalogoAmor } from "./lib/catalogo-amor";
 import { handleCatalogoPanetones } from "./lib/catalogo-panetones";
+import { bindRuntimeEnv } from "./lib/recovery/edge-crypto";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -58,6 +59,7 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      bindRuntimeEnv(env);
       if (request.method === "POST" && new URL(request.url).pathname === "/api/public/vizzionpay-webhook") {
         return new Response(JSON.stringify({ error: "Gateway desativada. Somente vtxpag está ativa." }), {
           status: 410,

@@ -175,13 +175,42 @@ export function timingSafeEqualStrings(a: string, b: string): boolean {
   return diff === 0;
 }
 
-export function readEnv(name: string): string | undefined {
+let runtimeEnvBindings: Record<string, string | undefined> = {};
+
+export function bindRuntimeEnv(env: unknown): void {
+  if (!env || typeof env !== "object") return;
+  const next: Record<string, string | undefined> = {};
+  for (const [k, v] of Object.entries(env as Record<string, unknown>)) {
+    if (typeof v === "string") {
+      next[k] = v;
+    }
+  }
+  runtimeEnvBindings = next;
+}
+
+export function getRuntimeEnvMap(): Record<string, string | undefined> {
+  const merged: Record<string, string | undefined> = { ...runtimeEnvBindings };
   try {
     if (typeof process !== "undefined" && process.env) {
+      for (const [k, v] of Object.entries(process.env)) {
+        if (typeof v === "string" && v !== "") {
+          merged[k] = v;
+        }
+      }
+    }
+  } catch {
+    /* edge runtime without process.env */
+  }
+  return merged;
+}
+
+export function readEnv(name: string): string | undefined {
+  try {
+    if (typeof process !== "undefined" && process.env && process.env[name]) {
       return process.env[name];
     }
   } catch {
     /* edge runtime without process.env */
   }
-  return undefined;
+  return runtimeEnvBindings[name];
 }

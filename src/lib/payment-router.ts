@@ -250,7 +250,29 @@ async function handlePaymentPost(request: Request): Promise<Response> {
   }
 
   if (!activeGateway || activeGateway.provider !== "vtxpag") {
-    return json({ error: "Os pagamentos via vtxpag estão sendo configurados (configure FLUXA_API_KEY em Settings → Secrets)." }, 503);
+    const hasPublicKeyOnly = Boolean(
+      readEnv("VTXPAG_PUBLIC_KEY")?.trim() ||
+        readEnv("FLUXA_PUBLIC_KEY")?.trim() ||
+        readEnv("PUBLIC_KEY")?.trim(),
+    );
+    return json(
+      {
+        error: hasPublicKeyOnly
+          ? "A API da vtxpag não usa chave pública — cadastre a chave secreta (sk_...) na variável FLUXA_API_KEY e faça um Redeploy."
+          : "Os pagamentos via vtxpag estão sendo configurados (configure a chave secreta sk_... em FLUXA_API_KEY nas variáveis de ambiente e faça Redeploy).",
+      },
+      503,
+    );
+  }
+
+  if (/^pk_/i.test(activeGateway.apiKey)) {
+    return json(
+      {
+        error:
+          "Você cadastrou uma chave pública (pk_...) em FLUXA_API_KEY. A API da vtxpag exige a chave secreta (sk_...).",
+      },
+      424,
+    );
   }
 
   const code = "PS" + Date.now().toString(36).toUpperCase().slice(-5) + Math.random().toString(36).slice(2, 5).toUpperCase();
@@ -545,7 +567,10 @@ async function handlePaymentStatusGet(request: Request): Promise<Response> {
 }
 
 async function handleVtxPagWebhookPost(request: Request): Promise<Response> {
-  const secret = readEnv("VTXPAG_WEBHOOK_SECRET") || readEnv("FLUXA_WEBHOOK_SECRET");
+  const secret =
+    readEnv("VTXPAG_WEBHOOK_SECRET") ||
+    readEnv("FLUXA_WEBHOOK_SECRET") ||
+    readEnv("VTX_WEBHOOK_SECRET");
   const rawBody = await request.text().catch(() => "");
   if (
     !secret ||

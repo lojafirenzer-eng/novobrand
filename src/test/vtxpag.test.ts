@@ -26,6 +26,7 @@ import {
 } from "@/lib/vtxpag";
 import { getTrackedLiberPayStatus, registerLiberPayTransaction } from "@/lib/liberpay";
 import { handlePaymentRouter } from "@/lib/payment-router";
+import { bindRuntimeEnv } from "@/lib/recovery/edge-crypto";
 import type { ChargeInput, PricedOrder } from "@/lib/vizzionpay";
 
 function signVtxPagPayload(rawBody: string, secret: string, ts = String(Math.floor(Date.now() / 1000))) {
@@ -143,6 +144,23 @@ describe("vtxpag payment-config", () => {
     expect(status.providers.vizzionpay.configured).toBe(false);
     expect(status.providers.syncpay.configured).toBe(false);
     expect(status.providers.hidefy.configured).toBe(false);
+  });
+
+  it("supports Cloudflare Worker env bindings and common vtxpag secret key aliases", () => {
+    const prev = process.env["FLUXA_API_KEY"];
+    delete process.env["FLUXA_API_KEY"];
+    try {
+      bindRuntimeEnv({ VTXPAG_SECRET_KEY: "sk_worker_alias_123", VTXPAG_PRODUCT: "https://vtxpag.com/c/WkR42" });
+      const cfg = getPaymentGatewayConfig();
+      expect(cfg?.provider).toBe("vtxpag");
+      if (cfg?.provider === "vtxpag") {
+        expect(cfg.apiKey).toBe("sk_worker_alias_123");
+        expect(cfg.productCode).toBe("WkR42");
+      }
+    } finally {
+      bindRuntimeEnv({});
+      if (prev !== undefined) process.env["FLUXA_API_KEY"] = prev;
+    }
   });
 });
 
@@ -503,5 +521,39 @@ describe("vtxpag router end-to-end", () => {
       );
       expect(res?.status).toBe(410);
     }
+  });
+
+  it("returns a clear error if a public key (pk_...) is mistakenly set in FLUXA_API_KEY", async () => {
+    process.env["FLUXA_API_KEY"] = "pk_live_wrong_public_key";
+    const res = await handlePaymentRouter(
+      new Request("https://www.croca.shop/api/public/payment", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          method: "pix",
+          shippingMethod: "correios-gratis",
+          items: [{ id: "croca-leite", qty: 1 }],
+          customer: {
+            name: "Maria Teste",
+            email: "cliente@exemplo.com",
+            document: "52998224725",
+            phone: "11999998888",
+          },
+          address: {
+            zipcode: "01310100",
+            street: "Av. Paulista",
+            number: "1000",
+            complement: "",
+            district: "Bela Vista",
+            city: "São Paulo",
+            state: "SP",
+          },
+        }),
+      }),
+    );
+    expect(res?.status).toBe(424);
+    const body = (await res!.json()) as { error?: string };
+    expect(body.error).toContain("chave pública");
+    expect(body.error).toContain("sk_");
   });
 });

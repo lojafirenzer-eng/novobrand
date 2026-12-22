@@ -2,6 +2,8 @@
 // Reads credentials strictly from process.env (Settings -> Secrets) — never hardcode keys here,
 // never import this module in client/browser bundles, and never log or return credentials.
 
+import { getRuntimeEnvMap } from "@/lib/recovery/edge-crypto";
+
 export type PaymentProvider = "vtxpag" | "hidefy" | "liberpay" | "vizzionpay" | "syncpay";
 export type GatewayPreference = "auto" | PaymentProvider;
 export type LiberPayAuthMode = "basic" | "headers" | "client-headers" | "bearer";
@@ -306,14 +308,7 @@ function parseExplicitProvider(raw: string | undefined): PaymentProvider | null 
 }
 
 function defaultEnv(): Record<string, string | undefined> {
-  try {
-    if (typeof process !== "undefined" && process.env) {
-      return process.env;
-    }
-  } catch {
-    /* edge runtime without process.env */
-  }
-  return {};
+  return getRuntimeEnvMap();
 }
 
 export function getProviderConfig(
@@ -321,13 +316,31 @@ export function getProviderConfig(
   env: Record<string, string | undefined> = defaultEnv(),
 ): PaymentGatewayConfig | null {
   if (provider === "vtxpag") {
-    const apiKey = (env["FLUXA_API_KEY"] || env["VTXPAG_API_KEY"] || "").trim();
+    const apiKey = (
+      env["FLUXA_API_KEY"] ||
+      env["VTXPAG_API_KEY"] ||
+      env["VTXPAG_SECRET_KEY"] ||
+      env["FLUXA_SECRET_KEY"] ||
+      env["VTXPAG_KEY"] ||
+      env["FLUXA_KEY"] ||
+      env["VTXPAG_TOKEN"] ||
+      env["VTX_API_KEY"] ||
+      ""
+    ).trim();
     if (!apiKey) return null;
     const rawBase = (env["VTXPAG_BASE_URL"] || env["FLUXA_BASE_URL"] || DEFAULT_VTXPAG_API_BASE).trim();
-    const rawProductCode = (env["VTXPAG_PRODUCT_CODE"] || env["FLUXA_PRODUCT_CODE"] || "").trim();
+    const rawProductCode = (
+      env["VTXPAG_PRODUCT_CODE"] ||
+      env["FLUXA_PRODUCT_CODE"] ||
+      env["VTXPAG_PRODUCT"] ||
+      env["FLUXA_PRODUCT"] ||
+      ""
+    ).trim();
     const extractedProduct = rawProductCode.match(/\/c\/([A-Za-z0-9_-]{2,80})/)?.[1] ?? rawProductCode;
     const productCode = extractedProduct || undefined;
-    const webhookSecret = (env["VTXPAG_WEBHOOK_SECRET"] || env["FLUXA_WEBHOOK_SECRET"] || "").trim() || undefined;
+    const webhookSecret =
+      (env["VTXPAG_WEBHOOK_SECRET"] || env["FLUXA_WEBHOOK_SECRET"] || env["VTX_WEBHOOK_SECRET"] || "").trim() ||
+      undefined;
     const splits = parseVtxPagSplitsEnv(env["VTXPAG_SPLITS_JSON"] || env["FLUXA_SPLITS_JSON"]);
     return {
       provider: "vtxpag",
