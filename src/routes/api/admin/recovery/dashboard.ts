@@ -73,6 +73,8 @@ function buildDashboardPayload() {
     store.settings,
   );
   const maxSafeDiscountPct = computeMaxAllowedDiscountPct([{ id: "croca-leite", qty: 1 }], store.settings);
+  const paymentGateways = getPaymentGatewaysStatus();
+
   return {
     campaigns: store.campaigns,
     settings: store.settings,
@@ -81,7 +83,7 @@ function buildDashboardPayload() {
     recentOrders: store.orders.slice(-20).reverse(),
     recentEventsCount: store.events.length,
     activeTokensCount: store.tokens.filter((t) => !t.used && t.expiresAt > Date.now()).length,
-    paymentGateways: getPaymentGatewaysStatus(),
+    paymentGateways,
   };
 }
 
@@ -127,30 +129,31 @@ export const Route = createFileRoute("/api/admin/recovery/dashboard")({
           if (!updated) return json({ error: "Campanha não encontrada." }, 404);
         } else if (parsed.data.type === "gateway") {
           const requested = parsed.data.provider;
-          if (requested !== "auto" && requested !== "vtxpag") {
+          if (requested !== "auto" && requested !== "liberpay") {
             return json(
               {
-                error: "As demais gateways foram desativadas. Somente a vtxpag está ativa.",
+                error: "As demais gateways foram desativadas. Somente a LiberPay está ativa.",
               },
               400,
             );
           }
-          if (requested === "vtxpag") {
+          if (requested === "liberpay") {
             let configured = false;
             try {
-              configured = Boolean(getProviderConfig("vtxpag"));
+              configured = Boolean(getProviderConfig("liberpay"));
             } catch {
               configured = false;
             }
             if (!configured) {
               return json(
                 {
-                  error: "As credenciais da vtxpag (FLUXA_API_KEY) ainda não estão configuradas em Settings → Secrets.",
+                  error:
+                    "As credenciais da LiberPay (LIBERPAY_CLIENT_ID e LIBERPAY_CLIENT_SECRET) ainda não estão configuradas em Settings → Secrets.",
                 },
                 400,
               );
             }
-            setRuntimePaymentProviderOverride("vtxpag");
+            setRuntimePaymentProviderOverride("liberpay");
           } else {
             setRuntimePaymentProviderOverride(null);
           }

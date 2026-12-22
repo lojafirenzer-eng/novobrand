@@ -22,6 +22,7 @@ export type LiberPayConfig = {
   pixCreatePath: string;
   statusPathTemplate: string;
   authMode: LiberPayAuthMode;
+  webhookSecret?: string;
   // Optional fixed-IP relay (LIBERPAY_PROXY_URL + LIBERPAY_PROXY_SECRET): LiberPay only accepts whitelisted IPs.
   proxySecret?: string;
 };
@@ -84,6 +85,8 @@ export type PaymentGatewaysStatus = {
       apiBaseUrl: string | null;
       authMode: LiberPayAuthMode | null;
       pixCreatePath: string | null;
+      webhookSecretConfigured?: boolean;
+      proxyConfigured?: boolean;
       supportsPix: true;
       supportsCard: false;
     };
@@ -407,34 +410,43 @@ export function getProviderConfig(
   }
 
   if (provider === "liberpay") {
-    const authMode = parseAuthMode(env["LIBERPAY_AUTH_MODE"]);
-    const liberId = (env["LIBERPAY_CLIENT_ID"] || "").trim();
-    const liberSecret = (env["LIBERPAY_CLIENT_SECRET"] || "").trim();
+    const authMode = parseAuthMode(pickEnv(env, ["LIBERPAY_AUTH_MODE"]) || undefined);
+    const liberId = pickEnv(env, ["LIBERPAY_CLIENT_ID"]);
+    const liberSecret = pickEnv(env, ["LIBERPAY_CLIENT_SECRET"]);
     if (!liberSecret) return null;
     if (authMode !== "bearer" && !liberId) return null;
-    const proxyUrl = (env["LIBERPAY_PROXY_URL"] || "").trim();
-    const proxySecret = (env["LIBERPAY_PROXY_SECRET"] || "").trim();
+    const webhookSecret = pickEnv(env, ["LIBERPAY_WEBHOOK_SECRET"]) || undefined;
+    const proxyUrl = pickEnv(env, ["LIBERPAY_PROXY_URL"]);
+    const proxySecret = pickEnv(env, ["LIBERPAY_PROXY_SECRET"]);
     if (proxyUrl && proxySecret) {
       return {
         provider: "liberpay",
         clientId: liberId,
         clientSecret: liberSecret,
         apiBaseUrl: validateRelayBaseUrl(proxyUrl),
-        pixCreatePath: sanitizePath(env["LIBERPAY_PIX_PATH"], "/payments/deposit"),
-        statusPathTemplate: sanitizePath(env["LIBERPAY_STATUS_PATH"], "/payments/transactions/{id}/status?type=deposit"),
+        pixCreatePath: sanitizePath(pickEnv(env, ["LIBERPAY_PIX_PATH"]) || undefined, "/payments/deposit"),
+        statusPathTemplate: sanitizePath(
+          pickEnv(env, ["LIBERPAY_STATUS_PATH"]) || undefined,
+          "/payments/transactions/{id}/status?type=deposit",
+        ),
         authMode,
+        ...(webhookSecret ? { webhookSecret } : {}),
         proxySecret,
       };
     }
-    const rawBase = (env["LIBERPAY_API_BASE_URL"] || "https://api.liberpay.pro").trim();
+    const rawBase = pickEnv(env, ["LIBERPAY_API_BASE_URL"]) || "https://api.liberpay.pro";
     return {
       provider: "liberpay",
       clientId: liberId,
       clientSecret: liberSecret,
       apiBaseUrl: validateGatewayBaseUrl(rawBase),
-      pixCreatePath: sanitizePath(env["LIBERPAY_PIX_PATH"], "/payments/deposit"),
-      statusPathTemplate: sanitizePath(env["LIBERPAY_STATUS_PATH"], "/payments/transactions/{id}/status?type=deposit"),
+      pixCreatePath: sanitizePath(pickEnv(env, ["LIBERPAY_PIX_PATH"]) || undefined, "/payments/deposit"),
+      statusPathTemplate: sanitizePath(
+        pickEnv(env, ["LIBERPAY_STATUS_PATH"]) || undefined,
+        "/payments/transactions/{id}/status?type=deposit",
+      ),
       authMode,
+      ...(webhookSecret ? { webhookSecret } : {}),
     };
   }
 
@@ -459,9 +471,9 @@ export function getPaymentGatewayConfig(
   env: Record<string, string | undefined> = defaultEnv(),
   _options?: { overrideProvider?: PaymentProvider | null },
 ): PaymentGatewayConfig | null {
-  // Only vtxpag is active. Legacy gateways (LiberPay, VizzionPay, SyncPay, HideFy) are disabled
-  // so leftover PAYMENT_PROVIDER or old credentials in Secrets can never hijack checkout.
-  return getProviderConfig("vtxpag", env);
+  // Only LiberPay is active for new Pix charges. Other gateways (vtxpag, VizzionPay, SyncPay, HideFy)
+  // are disabled so leftover PAYMENT_PROVIDER or old credentials in Secrets can never hijack checkout.
+  return getProviderConfig("liberpay", env);
 }
 
 /**
@@ -472,26 +484,26 @@ export function getPaymentGatewaysStatus(
   env: Record<string, string | undefined> = defaultEnv(),
   _overrideProvider: PaymentProvider | null = runtimePaymentProviderOverride,
 ): PaymentGatewaysStatus {
-  let vtxpagCfg: VtxPagConfig | null = null;
+  let liberpayCfg: LiberPayConfig | null = null;
   try {
-    const cfg = getProviderConfig("vtxpag", env);
-    if (cfg && cfg.provider === "vtxpag") vtxpagCfg = cfg;
+    const cfg = getProviderConfig("liberpay", env);
+    if (cfg && cfg.provider === "liberpay") liberpayCfg = cfg;
   } catch {
-    vtxpagCfg = null;
+    liberpayCfg = null;
   }
 
   return {
-    activeProvider: vtxpagCfg ? "vtxpag" : null,
+    activeProvider: liberpayCfg ? "liberpay" : null,
     selectionSource: "auto",
     adminOverride: null,
     envProvider: null,
     providers: {
       vtxpag: {
-        configured: Boolean(vtxpagCfg),
-        apiBaseUrl: vtxpagCfg?.apiBaseUrl ?? null,
-        productCodeConfigured: Boolean(vtxpagCfg?.productCode),
-        webhookSecretConfigured: Boolean(vtxpagCfg?.webhookSecret),
-        splitsCount: vtxpagCfg?.splits?.length ?? 0,
+        configured: false,
+        apiBaseUrl: null,
+        productCodeConfigured: false,
+        webhookSecretConfigured: false,
+        splitsCount: 0,
         supportsPix: true,
         supportsCard: false,
       },
@@ -504,10 +516,12 @@ export function getPaymentGatewaysStatus(
         supportsCard: false,
       },
       liberpay: {
-        configured: false,
-        apiBaseUrl: null,
-        authMode: null,
-        pixCreatePath: null,
+        configured: Boolean(liberpayCfg),
+        apiBaseUrl: liberpayCfg?.apiBaseUrl ?? null,
+        authMode: liberpayCfg?.authMode ?? null,
+        pixCreatePath: liberpayCfg?.pixCreatePath ?? null,
+        webhookSecretConfigured: Boolean(liberpayCfg?.webhookSecret),
+        proxyConfigured: Boolean(liberpayCfg?.proxySecret),
         supportsPix: true,
         supportsCard: false,
       },

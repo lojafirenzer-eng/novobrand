@@ -281,6 +281,8 @@ describe("HideFy disabled in payment router", () => {
   beforeEach(() => {
     clearHideFyDeliveryCacheForTests();
     setRuntimePaymentProviderOverride(null);
+    delete process.env["LIBERPAY_CLIENT_ID"];
+    delete process.env["LIBERPAY_CLIENT_SECRET"];
     delete process.env["FLUXA_API_KEY"];
     delete process.env["VTXPAG_API_KEY"];
     process.env["HIDEFY_API_KEY"] = "sk_test_router_key";
@@ -325,7 +327,7 @@ describe("HideFy disabled in payment router", () => {
     );
     expect(createRes?.status).toBe(503);
     const body = (await createRes!.json()) as { error?: string };
-    expect(body.error).toContain("FLUXA_API_KEY");
+    expect(body.error).toContain("LIBERPAY_CLIENT_ID");
   });
 
   it("returns 410 Gone for legacy /api/public/hidefy-webhook", async () => {

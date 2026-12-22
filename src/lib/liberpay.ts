@@ -2,11 +2,46 @@
 // Bearer auth headers, webhook delivery deduplication, and server-side status store).
 // Credentials are supplied exclusively from server-side payment-config.ts.
 
+import { hmacSha256Hex, timingSafeEqualStrings } from "@/lib/recovery/edge-crypto";
 import type { LiberPayConfig } from "@/lib/payment-config";
 import { screenStatus, type ChargeInput, type PricedOrder } from "@/lib/vizzionpay";
 
 const digits = (s: string) => s.replace(/\D/g, "");
 const reais = (cents: number) => Math.round(cents) / 100;
+
+export type LiberPayApiError = Error & {
+  status?: number | undefined;
+  code?: string | undefined;
+  apiMessage?: string | undefined;
+};
+
+export function extractLiberPayErrorDetails(raw: unknown): { code: string; message: string } {
+  if (!raw || typeof raw !== "object") return { code: "", message: "" };
+  const r = raw as Record<string, unknown>;
+  const nestedErr = r["error"] && typeof r["error"] === "object" ? (r["error"] as Record<string, unknown>) : null;
+  const code =
+    typeof nestedErr?.["code"] === "string"
+      ? nestedErr["code"].trim().slice(0, 60)
+      : typeof r["code"] === "string"
+        ? r["code"].trim().slice(0, 60)
+        : "";
+  const rawMessage =
+    typeof nestedErr?.["message"] === "string"
+      ? nestedErr["message"]
+      : typeof r["error"] === "string"
+        ? r["error"]
+        : typeof r["message"] === "string"
+          ? r["message"]
+          : typeof r["detail"] === "string"
+            ? r["detail"]
+            : "";
+  const message = rawMessage
+    .replace(/<[^>]*>/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 180);
+  return { code, message };
+}
 
 export type NormalizedPixStatus = "PENDING" | "PAID" | "CANCELLED" | "FAILED";
 
@@ -61,8 +96,11 @@ export async function getLiberPayToken(
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   const token = typeof data["token"] === "string" ? data["token"] : typeof data["access_token"] === "string" ? data["access_token"] : "";
   if (!res.ok || !token) {
-    const err = new Error(`LiberPay auth ${res.status}`) as Error & { status?: number };
+    const details = extractLiberPayErrorDetails(data);
+    const err: LiberPayApiError = new Error(`LiberPay auth ${res.status}${details.message ? `: ${details.message}` : ""}`);
     err.status = res.status;
+    if (details.code) err.code = details.code;
+    if (details.message) err.apiMessage = details.message;
     throw err;
   }
   return token;
@@ -233,14 +271,69 @@ export function liberPayStatusUrl(config: LiberPayConfig, transactionId: string)
 
 export function mapLiberPayWebhookEventToStatus(event: string, rawStatus?: unknown): NormalizedPixStatus | null {
   const ev = event.trim().toLowerCase();
-  if (ev === "payment.paid") return "PAID";
-  if (ev === "payment.cancelled") return "CANCELLED";
+  if (ev === "payment.paid" || ev === "deposit.paid" || ev === "transaction.paid") return "PAID";
+  if (ev === "payment.cancelled" || ev === "payment.canceled" || ev === "payment.expired") return "CANCELLED";
   if (ev === "payment.failed" || ev === "payment.refunded" || ev === "payment.chargeback") return "FAILED";
-  if (ev === "payment.created") return "PENDING";
+  if (ev === "payment.created" || ev === "payment.pending") return "PENDING";
   if (rawStatus !== undefined && rawStatus !== null && String(rawStatus).trim()) {
     return screenStatus(rawStatus);
   }
   return null;
+}
+
+/**
+ * Edge-safe HMAC-SHA256 webhook signature verification for LiberPay.
+ * Supports raw hex or `sha256=<hex>` headers against `rawBody` or `${timestamp}.${rawBody}`.
+ */
+export function verifyLiberPayWebhookSignature(
+  signatureHeader: string | null,
+  timestampHeader: string | null,
+  rawBody: string,
+  secret: string,
+  toleranceSec = 300,
+  nowMs = Date.now(),
+): boolean {
+  if (!signatureHeader || !secret) return false;
+  const sigRaw = signatureHeader.trim();
+  const hex = sigRaw.toLowerCase().startsWith("sha256=")
+    ? sigRaw.slice("sha256=".length).trim().toLowerCase()
+    : sigRaw.toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(hex)) return false;
+
+  if (timestampHeader && timestampHeader.trim()) {
+    const tsRaw = timestampHeader.trim();
+    const parsedNum = Number(tsRaw);
+    let tsSec: number;
+    if (Number.isFinite(parsedNum) && parsedNum > 0) {
+      tsSec = parsedNum > 1e12 ? parsedNum / 1000 : parsedNum;
+    } else {
+      const parsedDate = Date.parse(tsRaw);
+      if (!Number.isFinite(parsedDate)) return false;
+      tsSec = parsedDate / 1000;
+    }
+    if (Math.abs(nowMs / 1000 - tsSec) > toleranceSec) return false;
+    const expectedTsHex = hmacSha256Hex(secret, `${tsRaw}.${rawBody}`).toLowerCase();
+    if (timingSafeEqualStrings(expectedTsHex, hex)) return true;
+  }
+
+  const expectedBodyHex = hmacSha256Hex(secret, rawBody).toLowerCase();
+  return timingSafeEqualStrings(expectedBodyHex, hex);
+}
+
+export function shouldApplyLiberPayStatusTransition(
+  current: NormalizedPixStatus | null,
+  incoming: NormalizedPixStatus,
+  eventType?: string,
+): boolean {
+  if (!current || current === "PENDING") return true;
+  if (current === "PAID") {
+    const ev = (eventType || "").trim().toLowerCase();
+    return (ev === "payment.refunded" || ev === "payment.chargeback") && incoming === "FAILED";
+  }
+  if ((current === "CANCELLED" || current === "FAILED") && incoming === "PAID") {
+    return true;
+  }
+  return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -314,4 +407,20 @@ export function recordLiberPayWebhookDelivery(
   }
   trackedLiberPayTx.set(transactionId, { ...existing, status });
   return { duplicate: false, updated: true };
+}
+
+export function claimLiberPayDeliveryId(deliveryId: string | null): boolean {
+  if (!deliveryId) return true;
+  if (processedDeliveryIds.has(deliveryId)) return false;
+  if (processedDeliveryIds.size >= MAX_DELIVERY_IDS) {
+    const oldest = processedDeliveryIds.values().next().value;
+    if (oldest) processedDeliveryIds.delete(oldest);
+  }
+  processedDeliveryIds.add(deliveryId);
+  return true;
+}
+
+export function clearLiberPayStateForTests(): void {
+  trackedLiberPayTx.clear();
+  processedDeliveryIds.clear();
 }

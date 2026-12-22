@@ -6,42 +6,44 @@ import { isSupabaseConfigured, upsertPedidoFromCheckout } from "@/lib/orders/sto
 import { sendOrderEmail } from "@/lib/order-email";
 import { buildTikTokPayload, sendTikTokEvent, tikTokRequestUser } from "@/lib/tiktok-events";
 import {
+  claimLiberPayDeliveryId,
+  extractLiberPayErrorDetails,
   getTrackedLiberPayOrder,
   getTrackedLiberPayStatus,
+  liberPayAuthHeaders,
+  liberPayPixBody,
+  liberPayStatusUrl,
+  mapLiberPayWebhookEventToStatus,
+  parseLiberPayPixResponse,
+  parseLiberPayStatusResponse,
   registerLiberPayTransaction,
+  shouldApplyLiberPayStatusTransition,
+  verifyLiberPayWebhookSignature,
+  type LiberPayApiError,
+  type NormalizedPixStatus,
 } from "@/lib/liberpay";
 import {
   getPaymentGatewayConfig,
+  type LiberPayConfig,
   type PaymentGatewayConfig,
   type PaymentProvider,
 } from "@/lib/payment-config";
-import {
-  claimVtxPagDeliveryId,
-  clearVtxPagProductCache,
-  extractVtxPagErrorDetails,
-  formatVtxPagValidationError,
-  mapVtxPagWebhookEventToStatus,
-  parseVtxPagStatusResponse,
-  parseVtxPagTransactionResponse,
-  resolveVtxPagProductCode,
-  shouldApplyVtxPagStatusTransition,
-  verifyVtxPagSignature,
-  vtxPagAuthHeaders,
-  vtxPagPixBody,
-  vtxPagTransactionUrl,
-  type VtxPagApiError,
-} from "@/lib/vtxpag";
 import { readEnv } from "@/lib/recovery/edge-crypto";
-import { markAttributedOrderStatus, recordAttributedOrder, redeemRecoveryToken, validateRecoveryToken } from "@/lib/recovery/store";
+import {
+  markAttributedOrderStatus,
+  recordAttributedOrder,
+  redeemRecoveryToken,
+  validateRecoveryToken,
+} from "@/lib/recovery/store";
 import type { RecoveryCycleId } from "@/lib/recovery/types";
 // @ts-expect-error plain browser module without type declarations
 import { buildOrder, isSellableKit, isValidCpf, isValidPhone, isValidCep, normalizeCoupon, MAX_INSTALLMENTS, MAX_ORDER_VALUE } from "../../public/cart/cart-core.js";
 
-// Centralized server-side payment router (vtxpag only):
+// Centralized server-side payment router (LiberPay exclusive):
 //   - GET / POST /api/public/payment
 //   - GET /api/public/payment-status
-//   - POST /api/public/vtxpag-webhook
-// Legacy gateways (HideFy, SyncPay, LiberPay, VizzionPay) are disabled and return 410.
+//   - POST /api/public/liberpay-webhook
+// Other gateways (vtxpag, HideFy, SyncPay, VizzionPay) are disabled and return 410.
 
 const digits = (s: string) => s.replace(/\D/g, "");
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -107,9 +109,20 @@ const PaymentBody = z.object({
 });
 
 const FIELD_LABELS: Record<string, string> = {
-  name: "Nome", email: "E-mail", document: "CPF", phone: "Celular", zipcode: "CEP", street: "Rua",
-  number: "Número", district: "Bairro", city: "Cidade", state: "Estado",
-  holderName: "Nome no cartão", expiryMonth: "Validade", expiryYear: "Validade", cvv: "CVV",
+  name: "Nome",
+  email: "E-mail",
+  document: "CPF",
+  phone: "Celular",
+  zipcode: "CEP",
+  street: "Rua",
+  number: "Número",
+  district: "Bairro",
+  city: "Cidade",
+  state: "Estado",
+  holderName: "Nome no cartão",
+  expiryMonth: "Validade",
+  expiryYear: "Validade",
+  cvv: "CVV",
 };
 
 const json = (body: unknown, status = 200) =>
@@ -207,6 +220,28 @@ async function syncPaidOrderAndSendConfirmation(params: {
   }
 }
 
+async function fetchLiberPayAuthoritativeStatus(
+  gateway: LiberPayConfig,
+  transactionId: string,
+): Promise<{ ok: true; status: NormalizedPixStatus; raw: Record<string, unknown> } | { ok: false; status: number }> {
+  try {
+    const authHeaders = await liberPayAuthHeaders(gateway);
+    const res = await fetch(liberPayStatusUrl(gateway, transactionId), {
+      method: "GET",
+      headers: {
+        accept: "application/json",
+        ...authHeaders,
+      },
+    });
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) return { ok: false, status: res.status };
+    return { ok: true, status: parseLiberPayStatusResponse(data), raw: data };
+  } catch (err) {
+    const status = Number((err as LiberPayApiError | null)?.status ?? 0);
+    return { ok: false, status };
+  }
+}
+
 async function handlePaymentGet(): Promise<Response> {
   return json({ cardEnabled: false, xCompraServidor: Boolean(readEnv("X_PIXEL_TOKEN")) });
 }
@@ -225,9 +260,7 @@ async function handlePaymentPost(request: Request): Promise<Response> {
   }
 
   const { items, coupon, address, method, shippingMethod, recovery } = parsed.data;
-  const isCard = method === "card";
-
-  if (isCard) {
+  if (method === "card") {
     return json(
       {
         error:
@@ -262,6 +295,10 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     order.totals.total = Math.max(0, order.totals.products + order.totals.shipping - discountCents);
   }
 
+  if (Math.round(order.totals.total) < 100) {
+    return json({ error: "O valor mínimo do pedido para pagamento Pix é R$ 1,00." }, 400);
+  }
+
   let activeGateway: PaymentGatewayConfig | null = null;
   try {
     activeGateway = getPaymentGatewayConfig();
@@ -271,31 +308,30 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     return json(
       {
         error: reason
-          ? `Configuração do gateway de pagamento inválida: ${reason}`
-          : "Configuração do gateway de pagamento inválida. Revise as variáveis de ambiente.",
+          ? `Configuração da LiberPay inválida: ${reason}`
+          : "Configuração da LiberPay inválida. Revise as variáveis de ambiente.",
       },
       503,
     );
   }
 
-  if (!activeGateway || activeGateway.provider !== "vtxpag") {
-    const hasPublicKeyOnly = Boolean(
-      readEnv("VTXPAG_PUBLIC_KEY")?.trim() ||
-        readEnv("FLUXA_PUBLIC_KEY")?.trim() ||
-        readEnv("PUBLIC_KEY")?.trim(),
-    );
+  if (!activeGateway || activeGateway.provider !== "liberpay") {
     return json(
       {
-        error: hasPublicKeyOnly
-          ? "Variável FLUXA_API_KEY ausente no servidor (apenas chave pública configurada). Cadastre a credencial privada da API da vtxpag em FLUXA_API_KEY nas variáveis de ambiente de produção."
-          : "Variável FLUXA_API_KEY não encontrada no ambiente do servidor. Configure FLUXA_API_KEY nas variáveis de ambiente de produção e republique a aplicação.",
+        error:
+          "Credenciais da LiberPay não encontradas no ambiente do servidor. Configure LIBERPAY_CLIENT_ID e LIBERPAY_CLIENT_SECRET em Settings → Secrets e republique a aplicação.",
       },
       503,
     );
   }
 
-  const code = "PS" + Date.now().toString(36).toUpperCase().slice(-5) + Math.random().toString(36).slice(2, 5).toUpperCase();
-  const ip = ((request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "").split(",")[0]?.trim().slice(0, 45)) || "";
+  const code =
+    "PS" + Date.now().toString(36).toUpperCase().slice(-5) + Math.random().toString(36).slice(2, 5).toUpperCase();
+  const ip =
+    (request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "")
+      .split(",")[0]
+      ?.trim()
+      .slice(0, 45) || "";
   const trackingWithAttribution = validatedRecovery
     ? {
         ...(parsed.data.tracking ?? {}),
@@ -309,7 +345,9 @@ async function handlePaymentPost(request: Request): Promise<Response> {
   };
   const amount = order.totals.total / 100;
 
-  const tikTokContents = (order.products as { code: string; name: string; unit_price: number; quantity: number }[]).map((p) => ({
+  const tikTokContents = (
+    order.products as { code: string; name: string; unit_price: number; quantity: number }[]
+  ).map((p) => ({
     content_id: p.code,
     content_type: "product" as const,
     content_name: p.name,
@@ -330,7 +368,7 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     price: p.unit_price / 100,
   }));
 
-  const recordOrder = (transaction: string, status: "PENDING" | "PAID" | "CANCELLED" | "FAILED") => {
+  const recordOrder = (transaction: string, status: NormalizedPixStatus) => {
     if (validatedRecovery) {
       redeemRecoveryToken(validatedRecovery.promo.id, code, transaction);
     }
@@ -362,180 +400,115 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     }
   };
 
-  let productCode: string | null = null;
+  let authHeaders: Record<string, string>;
   try {
-    productCode = await resolveVtxPagProductCode(activeGateway);
+    authHeaders = await liberPayAuthHeaders(activeGateway);
   } catch (err) {
-    const vtxErr = err as VtxPagApiError | null;
-    const authStatus = Number(vtxErr?.status ?? 0);
-    const errCode = vtxErr?.code ?? "";
-    const errMsg = vtxErr?.apiMessage ?? "";
-    const detail = `${errCode ? ` · ${errCode}` : ""}${errMsg ? `: ${errMsg}` : ""}`;
-    console.error("vtxpag products lookup error", authStatus || (err instanceof Error ? err.message : ""), errCode, errMsg);
-    if (authStatus === 401 || authStatus === 403) {
+    const lpErr = err as LiberPayApiError | null;
+    const authStatus = Number(lpErr?.status ?? 0);
+    const detail = `${lpErr?.code ? ` · ${lpErr.code}` : ""}${lpErr?.apiMessage ? `: ${lpErr.apiMessage}` : ""}`;
+    console.error("LiberPay auth error", authStatus || (err instanceof Error ? err.message : ""), lpErr?.apiMessage ?? "");
+    if (authStatus === 401) {
       return json(
         {
-          error: `Credenciais rejeitadas pela vtxpag (HTTP ${authStatus}${detail}). Confira a chave cadastrada em FLUXA_API_KEY.`,
+          error: `Credenciais rejeitadas pela LiberPay (HTTP 401${detail}). Confira LIBERPAY_CLIENT_ID e LIBERPAY_CLIENT_SECRET em Settings → Secrets.`,
+        },
+        424,
+      );
+    }
+    if (authStatus === 403) {
+      return json(
+        {
+          error: `Acesso recusado pela LiberPay (HTTP 403${detail}). Confira LIBERPAY_CLIENT_ID, LIBERPAY_CLIENT_SECRET e se o IP de origem está autorizado no painel da LiberPay (ou configure LIBERPAY_PROXY_URL).`,
         },
         424,
       );
     }
     if (authStatus === 429) {
-      return json(
-        {
-          error: "Limite de requisições da vtxpag atingido (HTTP 429). Aguarde alguns segundos e tente novamente.",
-        },
-        429,
-      );
+      return json({ error: "Limite de requisições da LiberPay atingido (HTTP 429). Tente novamente em instantes." }, 429);
     }
-    if (authStatus >= 400) {
-      return json(
-        {
-          error: `Erro ao consultar produtos na vtxpag (HTTP ${authStatus}${detail}).`,
-        },
-        424,
-      );
-    }
-    return json({ error: "Falha de comunicação com a API da vtxpag ao consultar produtos. Tente novamente em instantes." }, 424);
-  }
-
-  if (!productCode) {
     return json(
       {
-        error:
-          "Nenhum produto ativo foi encontrado na sua conta vtxpag. Crie um produto de pagamento único no painel da vtxpag ou configure VTXPAG_PRODUCT_CODE em Settings → Secrets.",
+        error: authStatus
+          ? `Falha na autenticação com a LiberPay (HTTP ${authStatus}${detail}).`
+          : "Falha de comunicação ao autenticar na API da LiberPay. Tente novamente em instantes.",
       },
-      503,
+      424,
     );
   }
 
-  const url = `${activeGateway.apiBaseUrl}/transactions`;
-  const postVtxPagTransaction = async (targetProductCode: string, extPrefix: string) => {
-    let status = 0;
-    let raw: any = {};
-    // On 502 acquirer_error or pix_error, retry once with a fresh external_id to avoid 409 duplicate_external_id.
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const extId = attempt === 0 ? extPrefix : `${extPrefix}-r${attempt}`;
-      const body = vtxPagPixBody(order, chargeInput, extId, targetProductCode, activeGateway.splits);
-      const res = await fetch(url, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          ...vtxPagAuthHeaders(activeGateway),
-        },
-        body: JSON.stringify(body),
-      });
-      status = res.status;
-      raw = await res.json().catch(() => ({}));
-      const hasPix = Boolean(parseVtxPagTransactionResponse(raw));
-      const hasPixError = Boolean(raw?.pix_error);
-      const errCode = String(raw?.error?.code ?? "");
-      if (hasPix) break;
-      const retryable = status === 502 || status === 503 || errCode === "acquirer_error" || hasPixError;
-      if (!retryable) break;
-      if (attempt === 0) await new Promise((r) => setTimeout(r, 500));
-    }
-    return { status, raw };
-  };
-
-  let vtxStatus = 0;
-  let vtxRaw: any = {};
-  let fallbackProductsCount: number | null = null;
-  let fallbackProductsErrorStatus: number | null = null;
-  let usedProductCode = productCode;
+  const depositUrl = `${activeGateway.apiBaseUrl}${activeGateway.pixCreatePath}`;
+  const payload = liberPayPixBody(order, chargeInput, code, origin);
+  let lpStatus = 0;
+  let lpRaw: any = {};
   try {
-    const firstAttempt = await postVtxPagTransaction(productCode, code);
-    vtxStatus = firstAttempt.status;
-    vtxRaw = firstAttempt.raw;
-
-    const firstTx = vtxStatus >= 200 && vtxStatus < 300 ? parseVtxPagTransactionResponse(vtxRaw) : null;
-    if (!firstTx && activeGateway.productCode) {
-      const firstErr = extractVtxPagErrorDetails(vtxRaw);
-      const isProductRejection =
-        vtxStatus === 404 ||
-        firstErr.code === "not_found" ||
-        firstErr.fields.includes("product");
-      if (isProductRejection) {
-        clearVtxPagProductCache();
-        const { productCode: _ignored, ...gatewayWithoutProduct } = activeGateway;
-        let discovered: string | null = null;
-        try {
-          discovered = await resolveVtxPagProductCode(gatewayWithoutProduct);
-        } catch (fallbackErr) {
-          fallbackProductsErrorStatus = Number((fallbackErr as VtxPagApiError | null)?.status ?? 0) || -1;
-        }
-        fallbackProductsCount = discovered ? 1 : 0;
-        if (discovered && discovered !== productCode) {
-          console.warn("vtxpag configured productCode rejected; retrying with discovered account product");
-          usedProductCode = discovered;
-          const fallbackAttempt = await postVtxPagTransaction(discovered, `${code}-p1`);
-          vtxStatus = fallbackAttempt.status;
-          vtxRaw = fallbackAttempt.raw;
-        }
-      }
-    }
+    const res = await fetch(depositUrl, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json",
+        ...authHeaders,
+      },
+      body: JSON.stringify(payload),
+    });
+    lpStatus = res.status;
+    lpRaw = await res.json().catch(() => ({}));
   } catch (err) {
-    console.error("vtxpag create error", err instanceof Error ? err.message : "");
-    return json({ error: "Falha de comunicação com a API da vtxpag ao criar a cobrança Pix. Tente novamente em instantes." }, 424);
+    console.error("LiberPay deposit network error", err instanceof Error ? err.message : "");
+    return json(
+      { error: "Falha de comunicação com a API da LiberPay ao gerar o Pix. Tente novamente em instantes." },
+      424,
+    );
   }
 
-  const vtxTx = vtxStatus >= 200 && vtxStatus < 300 ? parseVtxPagTransactionResponse(vtxRaw) : null;
-  if (!vtxTx) {
-    const { code: errCode, message: errMsg, fields: errFields } = extractVtxPagErrorDetails(vtxRaw);
+  const lpTx = lpStatus >= 200 && lpStatus < 300 ? parseLiberPayPixResponse(lpRaw) : null;
+  if (!lpTx) {
+    const { code: errCode, message: errMsg } = extractLiberPayErrorDetails(lpRaw);
     const detail = `${errCode ? ` · ${errCode}` : ""}${errMsg ? `: ${errMsg}` : ""}`;
-    console.error("vtxpag create failed", vtxStatus, errCode, errFields.join(","), errMsg, "productSource:", activeGateway.productCode ? "env" : "auto", "fallbackFound:", fallbackProductsCount, "fallbackErr:", fallbackProductsErrorStatus);
-    if (vtxStatus === 404 || errCode === "not_found" || errFields.includes("product")) {
-      clearVtxPagProductCache();
-    }
-    if (vtxStatus === 401 || vtxStatus === 403) {
+    console.error("LiberPay deposit failed", lpStatus, errCode, errMsg);
+    if (lpStatus === 401) {
       return json(
         {
-          error: `Credenciais rejeitadas pela vtxpag (HTTP ${vtxStatus}${detail}). Confira a chave cadastrada em FLUXA_API_KEY.`,
+          error: `Token ou credenciais rejeitados pela LiberPay (HTTP 401${detail}). Confira LIBERPAY_CLIENT_ID e LIBERPAY_CLIENT_SECRET.`,
         },
         424,
       );
     }
-    if (vtxStatus === 404 || errCode === "not_found") {
-      const noAccountProductHint =
-        fallbackProductsErrorStatus && fallbackProductsErrorStatus > 0
-          ? ` Falha ao listar produtos automaticamente (GET /products retornou HTTP ${fallbackProductsErrorStatus}).`
-          : fallbackProductsCount === 0
-            ? " Nenhum produto ativo de pagamento único foi retornado por GET /products na sua conta vtxpag — crie ou ative um produto no painel da vtxpag (ou informe o código válido do link /c/<código> em VTXPAG_PRODUCT_CODE)."
-            : ` Confira o código do produto ("${usedProductCode.slice(0, 32)}") em VTXPAG_PRODUCT_CODE no painel da vtxpag.`;
+    if (lpStatus === 403) {
       return json(
         {
-          error: `Produto da vtxpag não encontrado (HTTP ${vtxStatus}${detail}).${noAccountProductHint}`,
+          error: `Requisição bloqueada pela LiberPay (HTTP 403${detail}). Verifique o IP autorizado no painel da LiberPay ou configure LIBERPAY_PROXY_URL.`,
         },
         424,
       );
     }
-    if (vtxStatus === 409 || errCode === "duplicate_external_id") {
+    if (lpStatus === 409) {
       return json(
-        {
-          error: `Pedido duplicado na vtxpag (HTTP 409${detail}). Tente gerar o Pix novamente.`,
-        },
+        { error: `Pedido duplicado na LiberPay (HTTP 409${detail}). Tente gerar o Pix novamente.` },
         409,
       );
     }
-    if (vtxStatus === 429) {
-      return json(
-        {
-          error: "Limite de requisições da vtxpag atingido (HTTP 429). Aguarde alguns segundos e tente novamente.",
-        },
-        429,
-      );
+    if (lpStatus === 429) {
+      return json({ error: "Limite de requisições da LiberPay atingido (HTTP 429). Aguarde alguns segundos e tente novamente." }, 429);
     }
-    return json({ error: formatVtxPagValidationError(vtxRaw, vtxStatus || undefined) }, 424);
+    return json(
+      {
+        error: errMsg
+          ? `Erro da LiberPay (HTTP ${lpStatus || 502}${errCode ? ` · ${errCode}` : ""}): ${errMsg}`
+          : `Não foi possível gerar o Pix na LiberPay (HTTP ${lpStatus || 502}). Confira os dados e tente novamente.`,
+      },
+      424,
+    );
   }
 
   // A newly created Pix charge must ALWAYS start as PENDING — never treat creation as paid.
-  // Payment approval only happens via verified webhook (sale.paid) or subsequent status polling.
   const initialStatus = "PENDING" as const;
-  const vtxProvider: PaymentProvider = "vtxpag";
-  const qrSvg = buildQrSvg(vtxTx.pixCode);
-  const qrImage = vtxTx.qrImage ?? (qrSvg ? `data:image/svg+xml;utf8,${encodeURIComponent(qrSvg)}` : undefined);
-  registerLiberPayTransaction(vtxTx.transactionId, initialStatus, {
-    provider: "vtxpag",
+  const provider: PaymentProvider = "liberpay";
+  const qrSvg = buildQrSvg(lpTx.pixCode);
+  const qrImage = qrSvg ? `data:image/svg+xml;utf8,${encodeURIComponent(qrSvg)}` : undefined;
+
+  registerLiberPayTransaction(lpTx.transactionId, initialStatus, {
+    provider: "liberpay",
     code,
     email: parsed.data.customer.email,
     name: parsed.data.customer.name,
@@ -544,21 +517,28 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     sourceUrl: `${origin}/checkout`,
     twclid: parsed.data.tracking?.["twclid"],
   });
-  recordOrder(vtxTx.transactionId, initialStatus);
+  recordOrder(lpTx.transactionId, initialStatus);
   await sendTikTokEvent(
     readEnv("TIKTOK_ACCESS_TOKEN"),
-    buildTikTokPayload("Purchase", `pix-${vtxTx.transactionId}`, { currency: "BRL", value: amount, contents: tikTokContents }, `${origin}/checkout`, tikTokUser),
+    buildTikTokPayload(
+      "Purchase",
+      `pix-${lpTx.transactionId}`,
+      { currency: "BRL", value: amount, contents: tikTokContents },
+      `${origin}/checkout`,
+      tikTokUser,
+    ),
   );
+
   return json({
-    transaction: vtxTx.transactionId,
+    transaction: lpTx.transactionId,
     code,
     amount,
     status: initialStatus,
-    pix: vtxTx.pixCode,
+    pix: lpTx.pixCode,
     qrSvg,
     qrImage,
-    expiresAt: vtxTx.expiresAt,
-    provider: vtxProvider,
+    expiresAt: lpTx.expiresAt,
+    provider,
   });
 }
 
@@ -574,131 +554,123 @@ async function handlePaymentStatusGet(request: Request): Promise<Response> {
     return json({ error: "Pagamentos indisponíveis." }, 503);
   }
 
-  if (!gateway || gateway.provider !== "vtxpag") return json({ error: "Pagamentos indisponíveis." }, 503);
-
+  const tracked = getTrackedLiberPayStatus(id);
   const tw = url.searchParams.get("tw") || "";
   const validTw = /^[A-Za-z0-9_-]{1,200}$/.test(tw) ? tw : undefined;
   const clientIp =
-    ((request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "").split(",")[0]?.trim().slice(0, 45)) ||
-    undefined;
+    (request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "")
+      .split(",")[0]
+      ?.trim()
+      .slice(0, 45) || undefined;
   const userAgent = request.headers.get("user-agent") || undefined;
 
-  try {
-    const fireVtxPagPaidSideEffects = async (rawTx?: Record<string, unknown>) => {
-      if (!claimPaidSideEffects(id)) return;
-      const trackedOrder = getTrackedLiberPayOrder(id);
-      const cust =
-        rawTx?.["customer"] && typeof rawTx["customer"] === "object"
+  const firePaidSideEffects = async (rawTx?: Record<string, unknown>) => {
+    if (!claimPaidSideEffects(id)) return;
+    const trackedOrder = getTrackedLiberPayOrder(id);
+    const payer =
+      rawTx?.["payer"] && typeof rawTx["payer"] === "object"
+        ? (rawTx["payer"] as Record<string, unknown>)
+        : rawTx?.["customer"] && typeof rawTx["customer"] === "object"
           ? (rawTx["customer"] as Record<string, unknown>)
           : undefined;
-      const email =
-        trackedOrder?.email ||
-        (typeof cust?.["email"] === "string" ? cust["email"].trim() : "");
-      const name =
-        trackedOrder?.name ||
-        (typeof cust?.["name"] === "string" ? cust["name"].trim() : undefined);
-      const phone = typeof cust?.["phone"] === "string" ? cust["phone"].trim() : undefined;
-      const rawCents = Number(rawTx?.["amount_cents"] ?? rawTx?.["total_cents"]);
-      const amount =
-        trackedOrder?.amount ??
-        (Number.isFinite(rawCents) && rawCents > 0 ? rawCents / 100 : 0);
-      const code = trackedOrder?.code || String(rawTx?.["external_id"] ?? id).slice(0, 40);
-      const items = trackedOrder?.items ?? [];
+    const email =
+      trackedOrder?.email ||
+      (typeof payer?.["email"] === "string" ? payer["email"].trim() : "");
+    const name =
+      trackedOrder?.name ||
+      (typeof payer?.["name"] === "string" ? payer["name"].trim() : undefined);
+    const phone = typeof payer?.["phone"] === "string" ? payer["phone"].trim() : undefined;
+    const rawAmount = Number(rawTx?.["amount"]);
+    const amount =
+      trackedOrder?.amount ?? (Number.isFinite(rawAmount) && rawAmount > 0 ? rawAmount : 0);
+    const code = trackedOrder?.code || String(rawTx?.["external_id"] ?? id).slice(0, 40);
+    const items = trackedOrder?.items ?? [];
 
-      await Promise.all([
-        syncPaidOrderAndSendConfirmation({
-          customerEmail: email,
-          customerName: name,
-          customerPhone: phone,
-          orderCode: code,
-          transactionId: id,
-          amount,
-          items,
-          method: "pix",
-        }),
-        sendXPurchase({
-          conversionId: id,
-          value: Number.isFinite(amount) && amount > 0 ? amount : 0,
-          contents: [],
-          sourceUrl: trackedOrder?.sourceUrl || `${url.origin}/checkout`,
-          identifiers: {
-            twclid: validTw || trackedOrder?.twclid,
-            email: email || undefined,
-            phone,
-            ip: clientIp,
-            userAgent,
-          },
-        }),
-      ]);
-    };
+    await Promise.all([
+      syncPaidOrderAndSendConfirmation({
+        customerEmail: email,
+        customerName: name,
+        customerPhone: phone,
+        orderCode: code,
+        transactionId: id,
+        amount,
+        items,
+        method: "pix",
+      }),
+      sendXPurchase({
+        conversionId: id,
+        value: Number.isFinite(amount) && amount > 0 ? amount : 0,
+        contents: [],
+        sourceUrl: trackedOrder?.sourceUrl || `${url.origin}/checkout`,
+        identifiers: {
+          twclid: validTw || trackedOrder?.twclid,
+          email: email || undefined,
+          phone,
+          ip: clientIp,
+          userAgent,
+        },
+      }),
+    ]);
+  };
 
-    const tracked = getTrackedLiberPayStatus(id);
-    if (tracked && tracked !== "PENDING") {
-      markAttributedOrderStatus(id, tracked);
-      if (tracked === "PAID") {
-        await fireVtxPagPaidSideEffects();
-      }
-      return json({ status: tracked });
+  if (tracked && tracked !== "PENDING") {
+    markAttributedOrderStatus(id, tracked);
+    if (tracked === "PAID") {
+      await firePaidSideEffects();
     }
-
-    const res = await fetch(vtxPagTransactionUrl(gateway, id, true), {
-      headers: vtxPagAuthHeaders(gateway),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.status === 429) return json({ status: tracked ?? "PENDING" });
-    if (!res.ok) {
-      if (tracked) return json({ status: tracked });
-      return json({ error: "Não encontrado." }, res.status === 404 ? 404 : 424);
-    }
-
-    const incoming = parseVtxPagStatusResponse(data);
-    const effectiveStatus = shouldApplyVtxPagStatusTransition(tracked, incoming) ? incoming : (tracked ?? incoming);
-    registerLiberPayTransaction(id, effectiveStatus, { provider: "vtxpag" });
-    if (effectiveStatus !== "PENDING") {
-      markAttributedOrderStatus(id, effectiveStatus);
-    }
-    if (effectiveStatus === "PAID") {
-      await fireVtxPagPaidSideEffects(data && typeof data === "object" ? (data as Record<string, unknown>) : undefined);
-    }
-    return json({ status: effectiveStatus });
-  } catch (err) {
-    if ((err as { status?: number } | null)?.status === 404) return json({ error: "Não encontrado." }, 404);
-    return json({ error: "Tente novamente." }, 424);
+    return json({ status: tracked });
   }
+
+  if (!gateway || gateway.provider !== "liberpay") {
+    return json({ error: "Pagamentos indisponíveis." }, 503);
+  }
+
+  const check = await fetchLiberPayAuthoritativeStatus(gateway, id);
+  if (!check.ok) {
+    if (check.status === 429) return json({ status: tracked ?? "PENDING" });
+    if (tracked) return json({ status: tracked });
+    return json({ error: "Não encontrado." }, check.status === 404 ? 404 : 424);
+  }
+
+  const incoming = check.status;
+  const effectiveStatus = shouldApplyLiberPayStatusTransition(tracked, incoming) ? incoming : (tracked ?? incoming);
+  registerLiberPayTransaction(id, effectiveStatus, { provider: "liberpay" });
+  if (effectiveStatus !== "PENDING") {
+    markAttributedOrderStatus(id, effectiveStatus);
+  }
+  if (effectiveStatus === "PAID") {
+    await firePaidSideEffects(check.raw);
+  }
+  return json({ status: effectiveStatus });
 }
 
-async function handleVtxPagWebhookPost(request: Request): Promise<Response> {
-  const secret =
-    readEnv("VTXPAG_WEBHOOK_SECRET") ||
-    readEnv("FLUXA_WEBHOOK_SECRET") ||
-    readEnv("VTX_WEBHOOK_SECRET");
+async function handleLiberPayWebhookPost(request: Request): Promise<Response> {
   const rawBody = await request.text().catch(() => "");
-  if (
-    !secret ||
-    !verifyVtxPagSignature(
-      request.headers.get("x-vtxpag-signature"),
-      request.headers.get("x-vtxpag-timestamp"),
-      rawBody,
-      secret,
-    )
-  ) {
-    return new Response("invalid signature", { status: 401 });
+  const webhookSecret = readEnv("LIBERPAY_WEBHOOK_SECRET")?.trim() || "";
+  const sigHeader =
+    request.headers.get("x-liberpay-signature") ||
+    request.headers.get("x-signature") ||
+    request.headers.get("x-hub-signature-256") ||
+    request.headers.get("signature");
+  const tsHeader =
+    request.headers.get("x-liberpay-timestamp") ||
+    request.headers.get("x-timestamp");
+
+  if (webhookSecret) {
+    if (!verifyLiberPayWebhookSignature(sigHeader, tsHeader, rawBody, webhookSecret)) {
+      return new Response("invalid signature", { status: 401 });
+    }
   }
 
   let body: any;
   try {
     body = JSON.parse(rawBody);
   } catch {
-    return okText();
-  }
-
-  const deliveryId = request.headers.get("x-vtxpag-delivery")?.trim().slice(0, 120) || null;
-  if (!claimVtxPagDeliveryId(deliveryId)) {
-    return okText();
+    return webhookSecret ? okText() : new Response("invalid payload", { status: 400 });
   }
 
   const eventType =
-    request.headers.get("x-vtxpag-event")?.trim().slice(0, 80) ||
+    request.headers.get("x-liberpay-event")?.trim().slice(0, 80) ||
     (typeof body?.event === "string" ? body.event.trim().slice(0, 80) : "") ||
     (typeof body?.type === "string" ? body.type.trim().slice(0, 80) : "");
   const payload =
@@ -706,44 +678,91 @@ async function handleVtxPagWebhookPost(request: Request): Promise<Response> {
       ? (body.data as Record<string, unknown>)
       : body?.transaction && typeof body.transaction === "object"
         ? (body.transaction as Record<string, unknown>)
-        : body && typeof body === "object"
-          ? (body as Record<string, unknown>)
-          : null;
+        : body?.qrCodeResponse && typeof body.qrCodeResponse === "object"
+          ? (body.qrCodeResponse as Record<string, unknown>)
+          : body && typeof body === "object"
+            ? (body as Record<string, unknown>)
+            : null;
 
-  const mapped = mapVtxPagWebhookEventToStatus(eventType, payload?.["status"]);
-  if (!mapped || !payload) return okText();
+  const mapped = mapLiberPayWebhookEventToStatus(eventType, payload?.["status"] ?? payload?.["transactionStatus"]);
+  if (!mapped || !payload) {
+    return webhookSecret ? okText() : new Response("invalid webhook event", { status: 401 });
+  }
 
-  const rawId = payload["id"] ?? payload["transaction_id"];
+  const rawId =
+    payload["transactionId"] ??
+    payload["transaction_id"] ??
+    payload["id"] ??
+    body?.transactionId ??
+    body?.transaction_id ??
+    body?.id;
   const txId = typeof rawId === "string" ? rawId.trim() : "";
-  if (!/^[A-Za-z0-9_-]{4,120}$/.test(txId)) return okText();
+  if (!/^[A-Za-z0-9_-]{4,120}$/.test(txId)) {
+    return webhookSecret ? okText() : new Response("invalid transaction", { status: 401 });
+  }
+
+  let gateway: PaymentGatewayConfig | null = null;
+  try {
+    gateway = getPaymentGatewayConfig();
+  } catch {
+    gateway = null;
+  }
+
+  // Defense-in-depth / Fail-closed verification:
+  // - If LIBERPAY_WEBHOOK_SECRET is not set, we MUST authoritatively verify the transaction
+  //   directly with LiberPay's status API before trusting the webhook.
+  // - Even when HMAC is valid, if LiberPay API is reachable and disputes PAID, never mark PAID.
+  let authoritativeStatus: NormalizedPixStatus = mapped;
+  let authoritativeRaw: Record<string, unknown> | undefined;
+  if (!webhookSecret) {
+    if (!gateway || gateway.provider !== "liberpay") {
+      return new Response("unverified webhook", { status: 401 });
+    }
+    const check = await fetchLiberPayAuthoritativeStatus(gateway, txId);
+    if (!check.ok || check.status !== mapped) {
+      return new Response("unverified webhook", { status: 401 });
+    }
+    authoritativeStatus = check.status;
+    authoritativeRaw = check.raw;
+  } else if (mapped === "PAID" && gateway && gateway.provider === "liberpay") {
+    const check = await fetchLiberPayAuthoritativeStatus(gateway, txId);
+    if (check.ok && check.status !== "PAID") {
+      return okText();
+    }
+    if (check.ok) authoritativeRaw = check.raw;
+  }
+
+  const deliveryId =
+    request.headers.get("x-liberpay-delivery-id")?.trim().slice(0, 120) ||
+    request.headers.get("x-delivery-id")?.trim().slice(0, 120) ||
+    null;
+  if (!claimLiberPayDeliveryId(deliveryId)) {
+    return okText();
+  }
 
   const currentStatus = getTrackedLiberPayStatus(txId);
-  if (!shouldApplyVtxPagStatusTransition(currentStatus, mapped, eventType)) {
+  if (!shouldApplyLiberPayStatusTransition(currentStatus, authoritativeStatus, eventType)) {
     return okText();
   }
 
   const tracked = getTrackedLiberPayOrder(txId);
-  const cust =
-    payload["customer"] && typeof payload["customer"] === "object"
-      ? (payload["customer"] as Record<string, unknown>)
-      : undefined;
-  const rawReais = Number(payload["amount"] ?? payload["total"]);
-  const rawCents = Number(payload["amount_cents"] ?? payload["total_cents"]);
-  const amount =
-    tracked?.amount ??
-    (Number.isFinite(rawReais) && rawReais > 0
-      ? rawReais
-      : Number.isFinite(rawCents) && rawCents > 0
-        ? rawCents / 100
-        : 0);
-  const email = tracked?.email || (typeof cust?.["email"] === "string" ? cust["email"].trim() : "");
-  const name = tracked?.name || (typeof cust?.["name"] === "string" ? cust["name"].trim() : undefined);
-  const phone = typeof cust?.["phone"] === "string" ? cust["phone"].trim() : undefined;
+  const payerSource = authoritativeRaw ?? payload;
+  const payer =
+    payerSource["payer"] && typeof payerSource["payer"] === "object"
+      ? (payerSource["payer"] as Record<string, unknown>)
+      : payload["customer"] && typeof payload["customer"] === "object"
+        ? (payload["customer"] as Record<string, unknown>)
+        : undefined;
+  const rawReais = Number(payload["amount"] ?? authoritativeRaw?.["amount"]);
+  const amount = tracked?.amount ?? (Number.isFinite(rawReais) && rawReais > 0 ? rawReais : 0);
+  const email = tracked?.email || (typeof payer?.["email"] === "string" ? payer["email"].trim() : "");
+  const name = tracked?.name || (typeof payer?.["name"] === "string" ? payer["name"].trim() : undefined);
+  const phone = typeof payer?.["phone"] === "string" ? payer["phone"].trim() : undefined;
   const code = tracked?.code || String(payload["external_id"] ?? txId).slice(0, 40);
   const items = tracked?.items ?? [];
 
-  registerLiberPayTransaction(txId, mapped, {
-    provider: "vtxpag",
+  registerLiberPayTransaction(txId, authoritativeStatus, {
+    provider: "liberpay",
     code,
     email,
     name,
@@ -753,11 +772,11 @@ async function handleVtxPagWebhookPost(request: Request): Promise<Response> {
     twclid: tracked?.twclid,
   });
 
-  if (mapped !== "PENDING") {
-    markAttributedOrderStatus(txId, mapped);
+  if (authoritativeStatus !== "PENDING") {
+    markAttributedOrderStatus(txId, authoritativeStatus);
   }
 
-  if (mapped === "PAID" && claimPaidSideEffects(txId)) {
+  if (authoritativeStatus === "PAID" && claimPaidSideEffects(txId)) {
     await Promise.all([
       syncPaidOrderAndSendConfirmation({
         customerEmail: email,
@@ -796,17 +815,17 @@ export async function handlePaymentRouter(request: Request): Promise<Response | 
   if (pathname === "/api/public/payment-status" && request.method === "GET") {
     return handlePaymentStatusGet(request);
   }
-  if (pathname === "/api/public/vtxpag-webhook" && request.method === "POST") {
-    return handleVtxPagWebhookPost(request);
+  if (pathname === "/api/public/liberpay-webhook" && request.method === "POST") {
+    return handleLiberPayWebhookPost(request);
   }
   if (
-    (pathname === "/api/public/hidefy-webhook" ||
+    (pathname === "/api/public/vtxpag-webhook" ||
+      pathname === "/api/public/hidefy-webhook" ||
       pathname === "/api/public/syncpay-webhook" ||
-      pathname === "/api/public/liberpay-webhook" ||
       pathname === "/api/public/vizzionpay-webhook") &&
     request.method === "POST"
   ) {
-    return json({ error: "Gateway desativada. Somente vtxpag está ativa." }, 410);
+    return json({ error: "Gateway desativada. Somente LiberPay está ativa." }, 410);
   }
   return null;
 }

@@ -449,6 +449,23 @@ function RecoveryAdminPage() {
             {saveError}
           </div>
         )}
+        {data?.paymentGateways && !data.paymentGateways.providers.liberpay.configured && tab !== "gateways" && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f3c2c8] bg-[#fff5f6] px-4 py-3 text-xs text-[#8d1628]">
+            <div>
+              <p className="font-bold">Credenciais da LiberPay pendentes</p>
+              <p className="mt-0.5 leading-relaxed">
+                Configure LIBERPAY_CLIENT_ID e LIBERPAY_CLIENT_SECRET em Settings → Secrets para gerar cobranças Pix.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTab("gateways")}
+              className="shrink-0 rounded-lg border border-[#d81f3a] bg-white px-3 py-1.5 text-xs font-bold text-[#a6192e] hover:bg-[#fff0f2]"
+            >
+              Ver configuração LiberPay
+            </button>
+          </div>
+        )}
 
         {!data && loadingData && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -962,33 +979,37 @@ function RecoveryAdminPage() {
                 <div className="rounded-lg border border-[#f2dfd4] bg-[#fff8f1] px-3.5 py-2 text-xs">
                   <span className="text-[#6b4c45]">Ativo no checkout (Pix): </span>
                   <strong className="text-[#3a1d18]">
-                    {data.paymentGateways.activeProvider === "vtxpag" ? "vtxpag" : "vtxpag pendente (configure FLUXA_API_KEY)"}
+                    {data.paymentGateways.activeProvider === "liberpay"
+                      ? "LiberPay"
+                      : "LiberPay pendente (configure LIBERPAY_CLIENT_ID e LIBERPAY_CLIENT_SECRET)"}
                   </strong>
                 </div>
               </div>
 
               <div className="mt-5 grid gap-4 md:grid-cols-2">
-                {/* vtxpag */}
+                {/* LiberPay */}
                 <div
                   className={`rounded-xl border p-5 ${
-                    data.paymentGateways.activeProvider === "vtxpag"
+                    data.paymentGateways.activeProvider === "liberpay"
                       ? "border-[#d81f3a] bg-[#fffafb]"
                       : "border-[#e7dcd2] bg-white"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h3 className="text-sm font-bold">vtxpag</h3>
-                      <p className="mt-0.5 text-xs text-[#6b4c45]">API v1 · Pix com split e webhook assinado HMAC-SHA256</p>
+                      <h3 className="text-sm font-bold">LiberPay</h3>
+                      <p className="mt-0.5 text-xs text-[#6b4c45]">
+                        API v1 (api.liberpay.pro) · Pix via OAuth2 Bearer e webhook verificado
+                      </p>
                     </div>
                     <span
                       className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
-                        data.paymentGateways.providers.vtxpag.configured
+                        data.paymentGateways.providers.liberpay.configured
                           ? "bg-[#eefaf3] text-[#16794c]"
                           : "bg-[#f3eeea] text-[#7c6159]"
                       }`}
                     >
-                      {data.paymentGateways.providers.vtxpag.configured
+                      {data.paymentGateways.providers.liberpay.configured
                         ? "Ativa nos Secrets"
                         : "Pendente nos Secrets"}
                     </span>
@@ -1000,23 +1021,23 @@ function RecoveryAdminPage() {
                       <dd className="font-semibold">Pix</dd>
                     </div>
                     <div className="flex justify-between gap-2">
-                      <dt className="text-[#7c6159]">Produto vinculado</dt>
-                      <dd className="font-semibold">
-                        {data.paymentGateways.providers.vtxpag.productCodeConfigured
-                          ? "Código fixo (VTXPAG_PRODUCT_CODE)"
-                          : "Automático via /products"}
+                      <dt className="text-[#7c6159]">Endpoint API</dt>
+                      <dd className="font-mono text-[11px] font-semibold">
+                        {data.paymentGateways.providers.liberpay.apiBaseUrl ?? "https://api.liberpay.pro"}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-2">
                       <dt className="text-[#7c6159]">Segredo do Webhook</dt>
                       <dd className="font-semibold">
-                        {data.paymentGateways.providers.vtxpag.webhookSecretConfigured ? "Configurado" : "Pendente"}
+                        {data.paymentGateways.providers.liberpay.webhookSecretConfigured
+                          ? "Configurado (HMAC + consulta API)"
+                          : "Consulta autoritativa na API"}
                       </dd>
                     </div>
-                    {data.paymentGateways.providers.vtxpag.splitsCount > 0 && (
+                    {data.paymentGateways.providers.liberpay.proxyConfigured && (
                       <div className="flex justify-between gap-2">
-                        <dt className="text-[#7c6159]">Splits configurados</dt>
-                        <dd className="font-semibold">{data.paymentGateways.providers.vtxpag.splitsCount} recebedor(es)</dd>
+                        <dt className="text-[#7c6159]">Relay IP fixo</dt>
+                        <dd className="font-semibold">Ativo (LIBERPAY_PROXY_URL)</dd>
                       </div>
                     )}
                   </dl>
@@ -1026,9 +1047,9 @@ function RecoveryAdminPage() {
                 <div className="rounded-xl border border-[#e7dcd2] bg-[#faf8f6] p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h3 className="text-sm font-bold text-[#6b4c45]">Gateways anteriores desativadas</h3>
+                      <h3 className="text-sm font-bold text-[#6b4c45]">Demais gateways desativadas</h3>
                       <p className="mt-0.5 text-xs text-[#7c6159]">
-                        LiberPay, VizzionPay, SyncPay e HideFy não são mais chamadas pelo checkout nem aceitam webhooks.
+                        vtxpag, VizzionPay, SyncPay e HideFy estão desativadas para novas cobranças e seus webhooks retornam 410.
                       </p>
                     </div>
                     <span className="rounded bg-[#f3eeea] px-2 py-0.5 text-[11px] font-semibold text-[#7c6159]">
@@ -1036,35 +1057,37 @@ function RecoveryAdminPage() {
                     </span>
                   </div>
                   <p className="mt-4 text-xs leading-relaxed text-[#6b4c45]">
-                    Mesmo que variáveis antigas como <code className="font-mono">PAYMENT_PROVIDER=liberpay</code> ou{" "}
-                    <code className="font-mono">LIBERPAY_*</code> continuem salvas na hospedagem, elas são ignoradas
-                    automaticamente.
+                    Mesmo que variáveis antigas como <code className="font-mono">PAYMENT_PROVIDER=vtxpag</code> ou{" "}
+                    <code className="font-mono">FLUXA_API_KEY</code> continuem salvas na hospedagem, elas são ignoradas
+                    automaticamente. O histórico de pedidos anteriores é preservado.
                   </p>
                 </div>
               </div>
 
               <div className="mt-4 rounded-lg border border-[#f1e9e2] bg-[#faf8f6] px-4 py-3 text-xs text-[#5c3d36]">
-                <strong>Webhook vtxpag (cadastre em Painel vtxpag → Webhooks):</strong>{" "}
+                <strong>Webhook LiberPay (cadastre no painel da LiberPay):</strong>{" "}
                 <code className="font-mono text-[11px]">
-                  {typeof window !== "undefined" ? `${window.location.origin}/api/public/vtxpag-webhook` : "/api/public/vtxpag-webhook"}
+                  {typeof window !== "undefined"
+                    ? `${window.location.origin}/api/public/liberpay-webhook`
+                    : "/api/public/liberpay-webhook"}
                 </code>{" "}
-                <span className="text-[#7c6159]">(eventos: sale.pending, sale.paid, sale.refunded)</span>
+                <span className="text-[#7c6159]">(eventos: payment.created, payment.paid, payment.cancelled, payment.failed)</span>
               </div>
             </div>
 
             <div className="rounded-xl border border-[#e7dcd2] bg-white p-6">
-              <h3 className="text-sm font-bold">Onde cadastrar as chaves da vtxpag (somente no servidor)</h3>
+              <h3 className="text-sm font-bold">Onde cadastrar as chaves da LiberPay (somente no servidor)</h3>
               <p className="mt-1 text-xs leading-relaxed text-[#6b4c45]">
                 Por segurança, chaves de API nunca são digitadas nem exibidas no navegador. Cadastre ou atualize as
                 variáveis abaixo em <strong>Settings → Secrets</strong> (ou nas variáveis de ambiente da hospedagem):
               </p>
               <div className="mt-4 rounded-lg border border-[#f1e9e2] bg-[#faf8f6] p-4 text-xs">
-                <p className="font-bold text-[#3a1d18]">vtxpag</p>
+                <p className="font-bold text-[#3a1d18]">LiberPay</p>
                 <ul className="mt-2 space-y-1 font-mono text-[11px] text-[#5c3d36]">
-                  <li>FLUXA_API_KEY (sk_...)</li>
-                  <li>VTXPAG_WEBHOOK_SECRET</li>
-                  <li className="text-[#7c6159]">VTXPAG_PRODUCT_CODE (opcional — automático via /products)</li>
-                  <li className="text-[#7c6159]">VTXPAG_SPLITS_JSON (opcional — até 5 recebedores)</li>
+                  <li>LIBERPAY_CLIENT_ID</li>
+                  <li>LIBERPAY_CLIENT_SECRET</li>
+                  <li className="text-[#7c6159]">LIBERPAY_WEBHOOK_SECRET (recomendado — validação HMAC-SHA256)</li>
+                  <li className="text-[#7c6159]">LIBERPAY_PROXY_URL / LIBERPAY_PROXY_SECRET (opcional — relay de IP fixo)</li>
                 </ul>
               </div>
             </div>

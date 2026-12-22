@@ -61,7 +61,7 @@ export default {
     try {
       bindRuntimeEnv(env);
       if (request.method === "POST" && new URL(request.url).pathname === "/api/public/vizzionpay-webhook") {
-        return new Response(JSON.stringify({ error: "Gateway desativada. Somente vtxpag está ativa." }), {
+        return new Response(JSON.stringify({ error: "Gateway desativada. Somente LiberPay está ativa." }), {
           status: 410,
           headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
         });
