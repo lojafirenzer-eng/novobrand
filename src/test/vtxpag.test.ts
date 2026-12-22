@@ -12,6 +12,7 @@ import {
   claimVtxPagDeliveryId,
   clearVtxPagDeliveryCacheForTests,
   clearVtxPagProductCacheForTests,
+  formatVtxPagValidationError,
   mapVtxPagStatus,
   mapVtxPagWebhookEventToStatus,
   parseVtxPagStatusResponse,
@@ -170,7 +171,7 @@ describe("vtxpag adapter", () => {
     });
   });
 
-  it("resolves product code automatically from GET /products and caches it", async () => {
+  it("extracts /c/<code> from checkout_url instead of returning UUID id and normalizes full URLs", async () => {
     const cfg = {
       provider: "vtxpag" as const,
       apiKey: "sk_test_products",
@@ -179,18 +180,27 @@ describe("vtxpag adapter", () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
-          data: [
-            { code: "subOnly", active: true, billing_type: "subscription" },
-            { code: "aB3dE9", active: true, billing_type: "one_time", checkout_url: "https://vtxpag.com/c/aB3dE9" },
+          products: [
+            { id: "11111111-1111-1111-1111-111111111111", active: true, billing_type: "subscription", checkout_url: "https://vtxpag.com/c/sub99" },
+            { id: "589753b3-7b6b-4343-8560-9ec0bb129450", active: true, name: "Crocá", checkout_url: "https://vtxpag.com/c/aB3dE9" },
           ],
         }),
         { status: 200, headers: { "content-type": "application/json" } },
       ),
     );
+    // Must pick "aB3dE9" from checkout_url, NOT the UUID "589753b3-..."!
     expect(await resolveVtxPagProductCode(cfg, fetchMock as unknown as typeof fetch)).toBe("aB3dE9");
     // Second call hits cache
     expect(await resolveVtxPagProductCode(cfg, fetchMock as unknown as typeof fetch)).toBe("aB3dE9");
     expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // Full URL in VTXPAG_PRODUCT_CODE is automatically normalized to the code after /c/
+    const fromFullUrl = getPaymentGatewayConfig({
+      FLUXA_API_KEY: "sk_live_test",
+      VTXPAG_PRODUCT_CODE: "https://vtxpag.com/c/XyZ987?utm=1",
+    });
+    expect(fromFullUrl?.provider === "vtxpag" && fromFullUrl.productCode).toBe("XyZ987");
+
     expect(vtxPagAuthHeaders(cfg)).toEqual({ "X-Api-Key": "sk_test_products", Accept: "application/json" });
     expect(vtxPagTransactionUrl(cfg, "tx_123", true)).toBe("https://vtxpag.com/api/v1/transactions/tx_123?pix=1");
   });
@@ -253,6 +263,18 @@ describe("vtxpag adapter", () => {
     expect(shouldApplyVtxPagStatusTransition("PENDING", "PAID", "sale.paid")).toBe(true);
     expect(shouldApplyVtxPagStatusTransition("PAID", "PENDING", "sale.pending")).toBe(false);
     expect(shouldApplyVtxPagStatusTransition("PAID", "CANCELLED", "sale.refunded")).toBe(true);
+  });
+
+  it("formats safe Portuguese validation messages for vtxpag 400 invalid_param responses", () => {
+    expect(formatVtxPagValidationError({ error: { code: "invalid_param", fields: { product: "invalid" } } })).toContain(
+      "VTXPAG_PRODUCT_CODE",
+    );
+    expect(formatVtxPagValidationError({ error: { code: "invalid_param", fields: ["amount_cents"] } })).toContain(
+      "pagamento único",
+    );
+    expect(formatVtxPagValidationError({ error: { code: "invalid_param", fields: { "customer.document": "CPF inválido" } } })).toContain(
+      "CPF recusado",
+    );
   });
 });
 

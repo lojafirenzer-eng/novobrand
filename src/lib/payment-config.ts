@@ -324,7 +324,9 @@ export function getProviderConfig(
     const apiKey = (env["FLUXA_API_KEY"] || env["VTXPAG_API_KEY"] || "").trim();
     if (!apiKey) return null;
     const rawBase = (env["VTXPAG_BASE_URL"] || env["FLUXA_BASE_URL"] || DEFAULT_VTXPAG_API_BASE).trim();
-    const productCode = (env["VTXPAG_PRODUCT_CODE"] || env["FLUXA_PRODUCT_CODE"] || "").trim() || undefined;
+    const rawProductCode = (env["VTXPAG_PRODUCT_CODE"] || env["FLUXA_PRODUCT_CODE"] || "").trim();
+    const extractedProduct = rawProductCode.match(/\/c\/([A-Za-z0-9_-]{2,80})/)?.[1] ?? rawProductCode;
+    const productCode = extractedProduct || undefined;
     const webhookSecret = (env["VTXPAG_WEBHOOK_SECRET"] || env["FLUXA_WEBHOOK_SECRET"] || "").trim() || undefined;
     const splits = parseVtxPagSplitsEnv(env["VTXPAG_SPLITS_JSON"] || env["FLUXA_SPLITS_JSON"]);
     return {

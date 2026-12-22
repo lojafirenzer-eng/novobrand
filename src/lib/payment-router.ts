@@ -38,6 +38,9 @@ import {
 } from "@/lib/hidefy";
 import {
   claimVtxPagDeliveryId,
+  clearVtxPagProductCache,
+  extractVtxPagErrorFields,
+  formatVtxPagValidationError,
   mapVtxPagWebhookEventToStatus,
   parseVtxPagStatusResponse,
   parseVtxPagTransactionResponse,
@@ -471,8 +474,12 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     const vtxTx = vtxStatus >= 200 && vtxStatus < 300 ? parseVtxPagTransactionResponse(vtxRaw) : null;
     if (!vtxTx) {
       const errCode = String(vtxRaw?.error?.code ?? (vtxRaw?.pix_error ? "pix_error" : ""));
+      const errFields = extractVtxPagErrorFields(vtxRaw);
       const errMsg = String(vtxRaw?.error?.message ?? vtxRaw?.pix_error ?? "").slice(0, 200);
-      console.error("vtxpag create failed", vtxStatus, errCode, errMsg);
+      console.error("vtxpag create failed", vtxStatus, errCode, errFields.join(","), errMsg);
+      if (vtxStatus === 404 || errCode === "not_found" || errFields.includes("product")) {
+        clearVtxPagProductCache();
+      }
       if (vtxStatus === 401 || vtxStatus === 403) {
         return json(
           {
@@ -491,7 +498,7 @@ async function handlePaymentPost(request: Request): Promise<Response> {
       }
       const msg =
         vtxStatus === 400 || vtxStatus === 422
-          ? "Não foi possível gerar o Pix. Confira seus dados e tente novamente."
+          ? formatVtxPagValidationError(vtxRaw)
           : "Não foi possível gerar o Pix agora. Tente novamente em instantes.";
       return json({ error: msg }, 424);
     }
@@ -578,9 +585,18 @@ async function handlePaymentPost(request: Request): Promise<Response> {
           424,
         );
       }
+      const detailPaths = Array.isArray(hfRaw?.error?.details)
+        ? (hfRaw.error.details as Array<{ path?: unknown }>)
+            .map((d) => String(d?.path ?? "").trim())
+            .filter((p) => /^[a-zA-Z0-9_.-]{1,60}$/.test(p))
+            .slice(0, 5)
+        : [];
+      const safeTag = [errCode, detailPaths.join(", ")].filter(Boolean).join(" · ");
       const msg =
         hfStatus === 400 || hfStatus === 422
-          ? "Não foi possível gerar o Pix. Confira seus dados e tente novamente."
+          ? safeTag
+            ? `Não foi possível gerar o Pix (${safeTag}). Confira seus dados e tente novamente.`
+            : "Não foi possível gerar o Pix. Confira seus dados e tente novamente."
           : "Não foi possível gerar o Pix agora. Tente novamente em instantes.";
       return json({ error: msg }, 424);
     }
