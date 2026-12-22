@@ -404,36 +404,11 @@ export function getProviderConfig(
 
 export function getPaymentGatewayConfig(
   env: Record<string, string | undefined> = defaultEnv(),
-  options?: { overrideProvider?: PaymentProvider | null },
+  _options?: { overrideProvider?: PaymentProvider | null },
 ): PaymentGatewayConfig | null {
-  const override = options && "overrideProvider" in options ? options.overrideProvider ?? null : null;
-  const envProvider = parseExplicitProvider(env["PAYMENT_PROVIDER"]);
-  const chosen = override ?? envProvider;
-
-  if (chosen === "vtxpag") {
-    return getProviderConfig("vtxpag", env);
-  }
-  if (chosen === "hidefy") {
-    return getProviderConfig("hidefy", env);
-  }
-  if (chosen === "liberpay") {
-    return getProviderConfig("liberpay", env);
-  }
-  if (chosen === "vizzionpay") {
-    return getProviderConfig("vizzionpay", env);
-  }
-  if (chosen === "syncpay") {
-    return getProviderConfig("syncpay", env);
-  }
-
-  // Automatic mode: vtxpag when configured, then HideFy, then SyncPay, then LiberPay, then VizzionPay.
-  return (
-    getProviderConfig("vtxpag", env) ??
-    getProviderConfig("hidefy", env) ??
-    getProviderConfig("syncpay", env) ??
-    getProviderConfig("liberpay", env) ??
-    getProviderConfig("vizzionpay", env)
-  );
+  // Only vtxpag is active. Legacy gateways (LiberPay, VizzionPay, SyncPay, HideFy) are disabled
+  // so leftover PAYMENT_PROVIDER or old credentials in Secrets can never hijack checkout.
+  return getProviderConfig("vtxpag", env);
 }
 
 /**
@@ -442,7 +417,7 @@ export function getPaymentGatewayConfig(
  */
 export function getPaymentGatewaysStatus(
   env: Record<string, string | undefined> = defaultEnv(),
-  overrideProvider: PaymentProvider | null = runtimePaymentProviderOverride,
+  _overrideProvider: PaymentProvider | null = runtimePaymentProviderOverride,
 ): PaymentGatewaysStatus {
   let vtxpagCfg: VtxPagConfig | null = null;
   try {
@@ -452,44 +427,11 @@ export function getPaymentGatewaysStatus(
     vtxpagCfg = null;
   }
 
-  let hidefyCfg: HideFyConfig | null = null;
-  try {
-    const cfg = getProviderConfig("hidefy", env);
-    if (cfg && cfg.provider === "hidefy") hidefyCfg = cfg;
-  } catch {
-    hidefyCfg = null;
-  }
-
-  let liberCfg: LiberPayConfig | null = null;
-  try {
-    const cfg = getProviderConfig("liberpay", env);
-    if (cfg && cfg.provider === "liberpay") liberCfg = cfg;
-  } catch {
-    liberCfg = null;
-  }
-
-  const vizzionCfg = getProviderConfig("vizzionpay", env);
-  const syncCfg = getProviderConfig("syncpay", env);
-  const envProvider = parseExplicitProvider(env["PAYMENT_PROVIDER"]);
-  const activeCfg = (() => {
-    try {
-      return getPaymentGatewayConfig(env, { overrideProvider });
-    } catch {
-      return null;
-    }
-  })();
-
-  const selectionSource: "admin" | "env" | "auto" = overrideProvider
-    ? "admin"
-    : envProvider
-      ? "env"
-      : "auto";
-
   return {
-    activeProvider: activeCfg?.provider ?? null,
-    selectionSource,
-    adminOverride: overrideProvider,
-    envProvider,
+    activeProvider: vtxpagCfg ? "vtxpag" : null,
+    selectionSource: "auto",
+    adminOverride: null,
+    envProvider: null,
     providers: {
       vtxpag: {
         configured: Boolean(vtxpagCfg),
@@ -501,28 +443,28 @@ export function getPaymentGatewaysStatus(
         supportsCard: false,
       },
       hidefy: {
-        configured: Boolean(hidefyCfg),
-        apiBaseUrl: hidefyCfg?.apiBaseUrl ?? null,
-        mode: hidefyCfg?.mode ?? null,
-        webhookSecretConfigured: Boolean(hidefyCfg?.webhookSecret),
+        configured: false,
+        apiBaseUrl: null,
+        mode: null,
+        webhookSecretConfigured: false,
         supportsPix: true,
         supportsCard: false,
       },
       liberpay: {
-        configured: Boolean(liberCfg),
-        apiBaseUrl: liberCfg?.apiBaseUrl ?? null,
-        authMode: liberCfg?.authMode ?? null,
-        pixCreatePath: liberCfg?.pixCreatePath ?? null,
+        configured: false,
+        apiBaseUrl: null,
+        authMode: null,
+        pixCreatePath: null,
         supportsPix: true,
         supportsCard: false,
       },
       vizzionpay: {
-        configured: Boolean(vizzionCfg),
+        configured: false,
         supportsPix: true,
         supportsCard: true,
       },
       syncpay: {
-        configured: Boolean(syncCfg),
+        configured: false,
         supportsPix: true,
         supportsCard: false,
       },

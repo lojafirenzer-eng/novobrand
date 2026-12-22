@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   DEFAULT_HIDEFY_API_BASE,
   getPaymentGatewayConfig,
@@ -35,12 +35,14 @@ describe("HideFy payment-config", () => {
     setRuntimePaymentProviderOverride(null);
   });
 
-  it("auto-selects HideFy with official HIDEFY_SECRET_KEY + HIDEFY_BASE_URL and supports HIDEFY_API_KEY alias", () => {
-    const liveCfg = getPaymentGatewayConfig({
+  it("parses HIDEFY_SECRET_KEY + HIDEFY_BASE_URL via getProviderConfig while active gateway ignores HideFy", () => {
+    const liveEnv = {
       HIDEFY_SECRET_KEY: "sk_live_abc123",
       HIDEFY_WEBHOOK_SECRET: "whsec_secret_xyz",
       HIDEFY_BASE_URL: "https://app.hidefypagamentos.com",
-    });
+    };
+    expect(getPaymentGatewayConfig(liveEnv)).toBeNull();
+    const liveCfg = getProviderConfig("hidefy", liveEnv);
     expect(liveCfg).toEqual({
       provider: "hidefy",
       apiKey: "sk_live_abc123",
@@ -60,7 +62,7 @@ describe("HideFy payment-config", () => {
     });
   });
 
-  it("honors explicit PAYMENT_PROVIDER and admin override without leaking secrets in status", () => {
+  it("marks HideFy disabled in gateway status and never leaks secrets", () => {
     const multiEnv = {
       HIDEFY_API_KEY: "sk_live_ultra_secret_hidefy_key",
       HIDEFY_WEBHOOK_SECRET: "whsec_ultra_secret_hidefy_wh",
@@ -68,23 +70,12 @@ describe("HideFy payment-config", () => {
       VIZZIONPAY_SECRET_KEY: "vizz_sec_1",
     };
 
-    expect(getPaymentGatewayConfig(multiEnv)?.provider).toBe("hidefy");
-    expect(getPaymentGatewayConfig({ ...multiEnv, PAYMENT_PROVIDER: "vizzionpay" })?.provider).toBe("vizzionpay");
-    expect(
-      getPaymentGatewayConfig({ ...multiEnv, PAYMENT_PROVIDER: "vizzionpay" }, { overrideProvider: "hidefy" })?.provider,
-    ).toBe("hidefy");
+    expect(getPaymentGatewayConfig(multiEnv)).toBeNull();
+    expect(getPaymentGatewayConfig({ ...multiEnv, PAYMENT_PROVIDER: "hidefy" }, { overrideProvider: "hidefy" })).toBeNull();
 
     const status = getPaymentGatewaysStatus(multiEnv, "hidefy");
-    expect(status.activeProvider).toBe("hidefy");
-    expect(status.selectionSource).toBe("admin");
-    expect(status.providers.hidefy).toEqual({
-      configured: true,
-      apiBaseUrl: DEFAULT_HIDEFY_API_BASE,
-      mode: "live",
-      webhookSecretConfigured: true,
-      supportsPix: true,
-      supportsCard: false,
-    });
+    expect(status.activeProvider).toBeNull();
+    expect(status.providers.hidefy.configured).toBe(false);
 
     const serialized = JSON.stringify(status);
     expect(serialized).not.toContain("sk_live_ultra_secret_hidefy_key");
@@ -284,25 +275,20 @@ describe("HideFy adapter", () => {
   });
 });
 
-describe("HideFy router end-to-end", () => {
+describe("HideFy disabled in payment router", () => {
   const originalEnv = { ...process.env };
-  const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
     clearHideFyDeliveryCacheForTests();
     setRuntimePaymentProviderOverride(null);
+    delete process.env["FLUXA_API_KEY"];
+    delete process.env["VTXPAG_API_KEY"];
     process.env["HIDEFY_API_KEY"] = "sk_test_router_key";
     process.env["HIDEFY_WEBHOOK_SECRET"] = "whsec_router_secret";
     process.env["PAYMENT_PROVIDER"] = "hidefy";
-    delete process.env["RESEND_API_KEY"];
-    delete process.env["TIKTOK_ACCESS_TOKEN"];
-    delete process.env["X_PIXEL_TOKEN"];
-    delete process.env["SUPABASE_URL"];
-    delete process.env["SUPABASE_SERVICE_ROLE_KEY"];
   });
 
   afterEach(() => {
-    globalThis.fetch = originalFetch;
     setRuntimePaymentProviderOverride(null);
     for (const k of Object.keys(process.env)) {
       if (!(k in originalEnv)) delete process.env[k];
@@ -310,91 +296,39 @@ describe("HideFy router end-to-end", () => {
     Object.assign(process.env, originalEnv);
   });
 
-  it("creates a Pix charge via POST /api/public/payment and polls GET /api/public/payment-status", async () => {
-    const chargeId = "9c3a1f4e-7b21-4a0f-9f52-6f2a1c8b0d31";
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const target = String(input);
-      if (target === `${DEFAULT_HIDEFY_API_BASE}/charges` && init?.method === "POST") {
-        const headers = init.headers as Record<string, string>;
-        expect(headers["Authorization"]).toBe("Bearer sk_test_router_key");
-        expect(headers["Idempotency-Key"]).toMatch(/^PS/);
-        const sent = JSON.parse(String(init.body));
-        expect(sent.amount_cents).toBeGreaterThanOrEqual(100);
-        expect(sent.customer.email).toBe("cliente@exemplo.com");
-        return new Response(
-          JSON.stringify({
-            id: chargeId,
-            object: "charge",
-            status: "pending",
-            mode: "test",
-            method: "pix",
-            amount_cents: sent.amount_cents,
-            pix: { code: "00020126580014br.gov.bcb.pix0136hidefy-test-code" },
-            checkout_url: `https://app.hidefypagamentos.com/pay/${chargeId}`,
-            expires_at: "2026-12-31T23:59:59.000Z",
-          }),
-          { status: 201, headers: { "content-type": "application/json" } },
-        );
-      }
-      if (target === `${DEFAULT_HIDEFY_API_BASE}/charges/${chargeId}`) {
-        return new Response(
-          JSON.stringify({
-            id: chargeId,
-            object: "charge",
-            status: "paid",
-            amount_cents: 3589,
-            external_id: "PS12345",
-            customer: { name: "Maria Teste", email: "cliente@exemplo.com" },
-          }),
-          { status: 200, headers: { "content-type": "application/json" } },
-        );
-      }
-      return new Response("not mocked", { status: 500 });
-    });
-    globalThis.fetch = fetchMock as unknown as typeof fetch;
-
-    const createReq = new Request("https://www.croca.shop/api/public/payment", {
-      method: "POST",
-      headers: { "content-type": "application/json", "user-agent": "VitestUA" },
-      body: JSON.stringify({
-        method: "pix",
-        shippingMethod: "correios-gratis",
-        items: [{ id: "croca-leite", qty: 1 }],
-        customer: {
-          name: "Maria Teste",
-          email: "cliente@exemplo.com",
-          document: "52998224725",
-          phone: "11999998888",
-        },
-        address: {
-          zipcode: "01310100",
-          street: "Av. Paulista",
-          number: "1000",
-          complement: "",
-          district: "Bela Vista",
-          city: "São Paulo",
-          state: "SP",
-        },
+  it("does not route checkout to HideFy even when HIDEFY_API_KEY and PAYMENT_PROVIDER=hidefy are set", async () => {
+    const createRes = await handlePaymentRouter(
+      new Request("https://www.croca.shop/api/public/payment", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          method: "pix",
+          shippingMethod: "correios-gratis",
+          items: [{ id: "croca-leite", qty: 1 }],
+          customer: {
+            name: "Maria Teste",
+            email: "cliente@exemplo.com",
+            document: "52998224725",
+            phone: "11999998888",
+          },
+          address: {
+            zipcode: "01310100",
+            street: "Av. Paulista",
+            number: "1000",
+            complement: "",
+            district: "Bela Vista",
+            city: "São Paulo",
+            state: "SP",
+          },
+        }),
       }),
-    });
-
-    const createRes = await handlePaymentRouter(createReq);
-    expect(createRes?.status).toBe(200);
-    const created = (await createRes!.json()) as Record<string, unknown>;
-    expect(created["provider"]).toBe("hidefy");
-    expect(created["transaction"]).toBe(chargeId);
-    expect(created["pix"]).toBe("00020126580014br.gov.bcb.pix0136hidefy-test-code");
-    expect(created["status"]).toBe("PENDING");
-    expect(created["checkoutUrl"]).toBe(`https://app.hidefypagamentos.com/pay/${chargeId}`);
-
-    const pollReq = new Request(`https://www.croca.shop/api/public/payment-status?id=${chargeId}`);
-    const pollRes = await handlePaymentRouter(pollReq);
-    expect(pollRes?.status).toBe(200);
-    expect(await pollRes!.json()).toEqual({ status: "PAID" });
-    expect(getTrackedLiberPayStatus(chargeId)).toBe("PAID");
+    );
+    expect(createRes?.status).toBe(503);
+    const body = (await createRes!.json()) as { error?: string };
+    expect(body.error).toContain("FLUXA_API_KEY");
   });
 
-  it("rejects unsigned webhooks with 401 and processes signed charge.paid + ignores late charge.expired", async () => {
+  it("returns 410 Gone for legacy /api/public/hidefy-webhook", async () => {
     const txId = "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d";
     registerLiberPayTransaction(txId, "PENDING", {
       provider: "hidefy",
@@ -405,71 +339,22 @@ describe("HideFy router end-to-end", () => {
       items: [],
     });
 
-    // 1. Unsigned request -> 401
-    const badRes = await handlePaymentRouter(
-      new Request("https://www.croca.shop/api/public/hidefy-webhook", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ type: "charge.paid", data: { id: txId, status: "paid" } }),
-      }),
-    );
-    expect(badRes?.status).toBe(401);
-    expect(getTrackedLiberPayStatus(txId)).toBe("PENDING");
-
-    // 2. Signed charge.paid -> 200 and updates status to PAID
     const paidPayload = JSON.stringify({
       id: "deliv-paid-001",
-      object: "event",
       type: "charge.paid",
-      data: {
-        id: txId,
-        object: "charge",
-        status: "paid",
-        mode: "test",
-        amount_cents: 4990,
-        external_id: "PS7777",
-      },
+      data: { id: txId, status: "paid" },
     });
-    const paidRes = await handlePaymentRouter(
+    const res = await handlePaymentRouter(
       new Request("https://www.croca.shop/api/public/hidefy-webhook", {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-hidefy-event": "charge.paid",
-          "x-hidefy-delivery-id": "deliv-paid-001",
           "x-hidefy-signature": signHideFyPayload(paidPayload, "whsec_router_secret"),
         },
         body: paidPayload,
       }),
     );
-    expect(paidRes?.status).toBe(200);
-    expect(getTrackedLiberPayStatus(txId)).toBe("PAID");
-
-    // 3. Out-of-order late charge.expired -> 200 OK, does NOT revert PAID status
-    const expiredPayload = JSON.stringify({
-      id: "deliv-exp-002",
-      object: "event",
-      type: "charge.expired",
-      data: {
-        id: txId,
-        object: "charge",
-        status: "expired",
-        mode: "test",
-      },
-    });
-    const expiredRes = await handlePaymentRouter(
-      new Request("https://www.croca.shop/api/public/hidefy-webhook", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-hidefy-event": "charge.expired",
-          "x-hidefy-delivery-id": "deliv-exp-002",
-          "x-hidefy-signature": signHideFyPayload(expiredPayload, "whsec_router_secret"),
-        },
-        body: expiredPayload,
-      }),
-    );
-    expect(expiredRes?.status).toBe(200);
-    expect(getTrackedLiberPayStatus(txId)).toBe("PAID");
+    expect(res?.status).toBe(410);
+    expect(getTrackedLiberPayStatus(txId)).toBe("PENDING");
   });
 });

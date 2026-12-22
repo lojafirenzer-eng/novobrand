@@ -14,7 +14,7 @@ import {
   TrendingUp,
   Zap,
 } from "lucide-react";
-import type { GatewayPreference, PaymentGatewaysStatus } from "@/lib/payment-config";
+import type { PaymentGatewaysStatus } from "@/lib/payment-config";
 import type {
   AttributedOrderRecord,
   RecoveryCampaign,
@@ -258,22 +258,6 @@ function RecoveryAdminPage() {
       },
       "Regras de margem e proteções salvas.",
     );
-  }
-
-  async function switchGateway(provider: GatewayPreference) {
-    const label =
-      provider === "vtxpag"
-        ? "vtxpag ativada para novos pagamentos Pix."
-        : provider === "hidefy"
-          ? "HideFy Pagamentos ativada para novos pagamentos Pix."
-          : provider === "syncpay"
-            ? "SyncPay ativada para novos pagamentos Pix."
-            : provider === "liberpay"
-              ? "LiberPay ativada para novos pagamentos Pix."
-              : provider === "vizzionpay"
-                ? "VizzionPay (gateway anterior) reativada."
-                : "Seleção automática via Secrets restaurada.";
-    await patchDashboard({ type: "gateway", provider }, label);
   }
 
   if (!authToken) {
@@ -968,37 +952,18 @@ function RecoveryAdminPage() {
             <div className="rounded-xl border border-[#e7dcd2] bg-white p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-base font-bold">Gateways de Pagamento (vtxpag · HideFy · SyncPay · LiberPay · VizzionPay)</h2>
+                  <h2 className="text-base font-bold">Gateway de Pagamento (somente vtxpag)</h2>
                   <p className="mt-1 text-xs leading-relaxed text-[#6b4c45]">
-                    Mantenha os gateways configurados nos Secrets do servidor e alterne entre eles a qualquer
-                    momento sem perder a opção anterior.
+                    As demais gateways (LiberPay, VizzionPay, SyncPay e HideFy) foram desativadas para evitar
+                    conflitos de variáveis antigas. Todo o checkout Pix usa exclusivamente a vtxpag.
                   </p>
                 </div>
 
                 <div className="rounded-lg border border-[#f2dfd4] bg-[#fff8f1] px-3.5 py-2 text-xs">
                   <span className="text-[#6b4c45]">Ativo no checkout (Pix): </span>
                   <strong className="text-[#3a1d18]">
-                    {data.paymentGateways.activeProvider === "vtxpag"
-                      ? "vtxpag"
-                      : data.paymentGateways.activeProvider === "hidefy"
-                        ? "HideFy"
-                        : data.paymentGateways.activeProvider === "syncpay"
-                          ? "SyncPay"
-                          : data.paymentGateways.activeProvider === "liberpay"
-                            ? "LiberPay"
-                            : data.paymentGateways.activeProvider === "vizzionpay"
-                              ? "VizzionPay"
-                              : "Nenhum configurado"}
+                    {data.paymentGateways.activeProvider === "vtxpag" ? "vtxpag" : "vtxpag pendente (configure FLUXA_API_KEY)"}
                   </strong>
-                  <span className="ml-2 text-[#7c6159]">
-                    (
-                    {data.paymentGateways.selectionSource === "admin"
-                      ? "selecionado no painel"
-                      : data.paymentGateways.selectionSource === "env"
-                        ? "definido por PAYMENT_PROVIDER"
-                        : "automático"}
-                    )
-                  </span>
                 </div>
               </div>
 
@@ -1024,7 +989,7 @@ function RecoveryAdminPage() {
                       }`}
                     >
                       {data.paymentGateways.providers.vtxpag.configured
-                        ? "Configurado nos Secrets"
+                        ? "Ativa nos Secrets"
                         : "Pendente nos Secrets"}
                     </span>
                   </div>
@@ -1055,332 +1020,52 @@ function RecoveryAdminPage() {
                       </div>
                     )}
                   </dl>
-
-                  <div className="mt-4">
-                    <button
-                      type="button"
-                      disabled={
-                        !data.paymentGateways.providers.vtxpag.configured ||
-                        (data.paymentGateways.activeProvider === "vtxpag" &&
-                          data.paymentGateways.adminOverride === "vtxpag")
-                      }
-                      onClick={() => void switchGateway("vtxpag")}
-                      className="h-9 w-full rounded-lg bg-[#d81f3a] px-4 text-xs font-bold text-white transition-colors hover:bg-[#b81830] disabled:cursor-not-allowed disabled:bg-[#e8dcd5] disabled:text-[#7c6159]"
-                    >
-                      {data.paymentGateways.activeProvider === "vtxpag"
-                        ? "vtxpag ativa agora"
-                        : "Usar vtxpag"}
-                    </button>
-                  </div>
                 </div>
 
-                {/* HideFy */}
-                <div
-                  className={`rounded-xl border p-5 ${
-                    data.paymentGateways.activeProvider === "hidefy"
-                      ? "border-[#d81f3a] bg-[#fffafb]"
-                      : "border-[#e7dcd2] bg-white"
-                  }`}
-                >
+                {/* Legacy disabled notice */}
+                <div className="rounded-xl border border-[#e7dcd2] bg-[#faf8f6] p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h3 className="text-sm font-bold">HideFy Pagamentos</h3>
-                      <p className="mt-0.5 text-xs text-[#6b4c45]">API v1 · Pix imediato com webhook assinado HMAC-SHA256</p>
-                    </div>
-                    <span
-                      className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
-                        data.paymentGateways.providers.hidefy.configured
-                          ? "bg-[#eefaf3] text-[#16794c]"
-                          : "bg-[#f3eeea] text-[#7c6159]"
-                      }`}
-                    >
-                      {data.paymentGateways.providers.hidefy.configured
-                        ? "Configurado nos Secrets"
-                        : "Pendente nos Secrets"}
-                    </span>
-                  </div>
-
-                  <dl className="mt-4 space-y-1.5 text-xs text-[#5c3d36]">
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-[#7c6159]">Métodos</dt>
-                      <dd className="font-semibold">Pix</dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-[#7c6159]">Ambiente</dt>
-                      <dd className="font-mono text-[11px]">
-                        {data.paymentGateways.providers.hidefy.mode === "test"
-                          ? "sandbox (sk_test_)"
-                          : data.paymentGateways.providers.hidefy.mode === "live"
-                            ? "produção (sk_live_)"
-                            : "—"}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-[#7c6159]">Segredo do Webhook</dt>
-                      <dd className="font-semibold">
-                        {data.paymentGateways.providers.hidefy.webhookSecretConfigured ? "Configurado" : "Pendente"}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <div className="mt-4">
-                    <button
-                      type="button"
-                      disabled={
-                        !data.paymentGateways.providers.hidefy.configured ||
-                        (data.paymentGateways.activeProvider === "hidefy" &&
-                          data.paymentGateways.adminOverride === "hidefy")
-                      }
-                      onClick={() => void switchGateway("hidefy")}
-                      className="h-9 w-full rounded-lg bg-[#d81f3a] px-4 text-xs font-bold text-white transition-colors hover:bg-[#b81830] disabled:cursor-not-allowed disabled:bg-[#e8dcd5] disabled:text-[#7c6159]"
-                    >
-                      {data.paymentGateways.activeProvider === "hidefy"
-                        ? "HideFy ativa agora"
-                        : "Usar HideFy"}
-                    </button>
-                  </div>
-                </div>
-
-                {/* SyncPay */}
-                <div
-                  className={`rounded-xl border p-5 ${
-                    data.paymentGateways.activeProvider === "syncpay"
-                      ? "border-[#d81f3a] bg-[#fffafb]"
-                      : "border-[#e7dcd2] bg-white"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="text-sm font-bold">SyncPay</h3>
-                      <p className="mt-0.5 text-xs text-[#6b4c45]">Pix com QR Code, Copia e Cola e webhook assinado</p>
-                    </div>
-                    <span
-                      className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
-                        data.paymentGateways.providers.syncpay.configured
-                          ? "bg-[#eefaf3] text-[#16794c]"
-                          : "bg-[#f3eeea] text-[#7c6159]"
-                      }`}
-                    >
-                      {data.paymentGateways.providers.syncpay.configured
-                        ? "Configurado nos Secrets"
-                        : "Pendente nos Secrets"}
-                    </span>
-                  </div>
-
-                  <dl className="mt-4 space-y-1.5 text-xs text-[#5c3d36]">
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-[#7c6159]">Métodos</dt>
-                      <dd className="font-semibold">Pix</dd>
-                    </div>
-                  </dl>
-
-                  <div className="mt-4">
-                    <button
-                      type="button"
-                      disabled={
-                        !data.paymentGateways.providers.syncpay.configured ||
-                        (data.paymentGateways.activeProvider === "syncpay" &&
-                          data.paymentGateways.adminOverride === "syncpay")
-                      }
-                      onClick={() => void switchGateway("syncpay")}
-                      className="h-9 w-full rounded-lg bg-[#d81f3a] px-4 text-xs font-bold text-white transition-colors hover:bg-[#b81830] disabled:cursor-not-allowed disabled:bg-[#e8dcd5] disabled:text-[#7c6159]"
-                    >
-                      {data.paymentGateways.activeProvider === "syncpay"
-                        ? "SyncPay ativa agora"
-                        : "Usar SyncPay"}
-                    </button>
-                  </div>
-                </div>
-
-                {/* LiberPay */}
-                <div
-                  className={`rounded-xl border p-5 ${
-                    data.paymentGateways.activeProvider === "liberpay"
-                      ? "border-[#d81f3a] bg-[#fffafb]"
-                      : "border-[#e7dcd2] bg-white"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="text-sm font-bold">LiberPay</h3>
-                      <p className="mt-0.5 text-xs text-[#6b4c45]">Pix com QR Code e Copia e Cola</p>
-                    </div>
-                    <span
-                      className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
-                        data.paymentGateways.providers.liberpay.configured
-                          ? "bg-[#eefaf3] text-[#16794c]"
-                          : "bg-[#f3eeea] text-[#7c6159]"
-                      }`}
-                    >
-                      {data.paymentGateways.providers.liberpay.configured
-                        ? "Configurado nos Secrets"
-                        : "Pendente nos Secrets"}
-                    </span>
-                  </div>
-
-                  <dl className="mt-4 space-y-1.5 text-xs text-[#5c3d36]">
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-[#7c6159]">Métodos</dt>
-                      <dd className="font-semibold">Pix</dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-[#7c6159]">Rota Pix</dt>
-                      <dd className="font-mono text-[11px]">
-                        {(data.paymentGateways.providers.liberpay.apiBaseUrl ?? "https://api.liberpay.pro") +
-                          (data.paymentGateways.providers.liberpay.pixCreatePath ?? "/payments/deposit")}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-[#7c6159]">Autenticação</dt>
-                      <dd className="font-mono text-[11px]">
-                        {data.paymentGateways.providers.liberpay.authMode ?? "bearer"}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <div className="mt-4">
-                    <button
-                      type="button"
-                      disabled={
-                        !data.paymentGateways.providers.liberpay.configured ||
-                        (data.paymentGateways.activeProvider === "liberpay" &&
-                          data.paymentGateways.adminOverride === "liberpay")
-                      }
-                      onClick={() => void switchGateway("liberpay")}
-                      className="h-9 w-full rounded-lg bg-[#d81f3a] px-4 text-xs font-bold text-white transition-colors hover:bg-[#b81830] disabled:cursor-not-allowed disabled:bg-[#e8dcd5] disabled:text-[#7c6159]"
-                    >
-                      {data.paymentGateways.activeProvider === "liberpay"
-                        ? "LiberPay ativa agora"
-                        : "Usar LiberPay"}
-                    </button>
-                  </div>
-                </div>
-
-                {/* VizzionPay */}
-                <div
-                  className={`rounded-xl border p-5 ${
-                    data.paymentGateways.activeProvider === "vizzionpay"
-                      ? "border-[#d81f3a] bg-[#fffafb]"
-                      : "border-[#e7dcd2] bg-white"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="text-sm font-bold">VizzionPay (gateway anterior)</h3>
-                      <p className="mt-0.5 text-xs text-[#6b4c45]">
-                        Mantido pronto para voltar a qualquer hora · Pix e Cartão
+                      <h3 className="text-sm font-bold text-[#6b4c45]">Gateways anteriores desativadas</h3>
+                      <p className="mt-0.5 text-xs text-[#7c6159]">
+                        LiberPay, VizzionPay, SyncPay e HideFy não são mais chamadas pelo checkout nem aceitam webhooks.
                       </p>
                     </div>
-                    <span
-                      className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
-                        data.paymentGateways.providers.vizzionpay.configured
-                          ? "bg-[#eefaf3] text-[#16794c]"
-                          : "bg-[#f3eeea] text-[#7c6159]"
-                      }`}
-                    >
-                      {data.paymentGateways.providers.vizzionpay.configured
-                        ? "Configurado nos Secrets"
-                        : "Pendente nos Secrets"}
+                    <span className="rounded bg-[#f3eeea] px-2 py-0.5 text-[11px] font-semibold text-[#7c6159]">
+                      Desativadas
                     </span>
                   </div>
-
-                  <dl className="mt-4 space-y-1.5 text-xs text-[#5c3d36]">
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-[#7c6159]">Métodos ao ativar</dt>
-                      <dd className="font-semibold">Pix + Cartão de Crédito</dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-[#7c6159]">Enquanto outro gateway está ativo</dt>
-                      <dd className="font-semibold">Em espera (checkout somente Pix)</dd>
-                    </div>
-                  </dl>
-
-                  <div className="mt-4">
-                    <button
-                      type="button"
-                      disabled={
-                        !data.paymentGateways.providers.vizzionpay.configured ||
-                        (data.paymentGateways.activeProvider === "vizzionpay" &&
-                          data.paymentGateways.adminOverride === "vizzionpay")
-                      }
-                      onClick={() => void switchGateway("vizzionpay")}
-                      className="h-9 w-full rounded-lg border border-[#3a1d18] bg-[#3a1d18] px-4 text-xs font-bold text-white transition-colors hover:bg-[#522922] disabled:cursor-not-allowed disabled:border-[#e8dcd5] disabled:bg-[#e8dcd5] disabled:text-[#7c6159]"
-                    >
-                      {data.paymentGateways.activeProvider === "vizzionpay"
-                        ? "VizzionPay ativa agora"
-                        : "Voltar para VizzionPay"}
-                    </button>
-                  </div>
+                  <p className="mt-4 text-xs leading-relaxed text-[#6b4c45]">
+                    Mesmo que variáveis antigas como <code className="font-mono">PAYMENT_PROVIDER=liberpay</code> ou{" "}
+                    <code className="font-mono">LIBERPAY_*</code> continuem salvas na hospedagem, elas são ignoradas
+                    automaticamente.
+                  </p>
                 </div>
               </div>
 
-              <div className="mt-4 space-y-2 rounded-lg border border-[#f1e9e2] bg-[#faf8f6] px-4 py-3 text-xs text-[#5c3d36]">
-                <div>
-                  <strong>Webhook vtxpag (cadastre em Painel vtxpag → Webhooks):</strong>{" "}
-                  <code className="font-mono text-[11px]">
-                    {typeof window !== "undefined" ? `${window.location.origin}/api/public/vtxpag-webhook` : "/api/public/vtxpag-webhook"}
-                  </code>{" "}
-                  <span className="text-[#7c6159]">(eventos: sale.pending, sale.paid, sale.refunded)</span>
-                </div>
-                <div>
-                  <strong>Webhook HideFy (cadastre em Painel HideFy → Webhooks):</strong>{" "}
-                  <code className="font-mono text-[11px]">
-                    {typeof window !== "undefined" ? `${window.location.origin}/api/public/hidefy-webhook` : "/api/public/hidefy-webhook"}
-                  </code>{" "}
-                  <span className="text-[#7c6159]">(eventos: charge.paid, charge.expired, charge.refunded, charge.failed)</span>
-                </div>
-                <div>
-                  <strong>Webhook LiberPay (cadastre no portal da LiberPay):</strong>{" "}
-                  <code className="font-mono text-[11px]">
-                    {typeof window !== "undefined" ? `${window.location.origin}/api/public/liberpay-webhook` : "/api/public/liberpay-webhook"}
-                  </code>{" "}
-                  <span className="text-[#7c6159]">(eventos: payment.paid, payment.failed, payment.cancelled)</span>
-                </div>
+              <div className="mt-4 rounded-lg border border-[#f1e9e2] bg-[#faf8f6] px-4 py-3 text-xs text-[#5c3d36]">
+                <strong>Webhook vtxpag (cadastre em Painel vtxpag → Webhooks):</strong>{" "}
+                <code className="font-mono text-[11px]">
+                  {typeof window !== "undefined" ? `${window.location.origin}/api/public/vtxpag-webhook` : "/api/public/vtxpag-webhook"}
+                </code>{" "}
+                <span className="text-[#7c6159]">(eventos: sale.pending, sale.paid, sale.refunded)</span>
               </div>
-
-              {data.paymentGateways.adminOverride && (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e7dcd2] bg-[#faf8f6] px-4 py-3 text-xs">
-                  <span className="text-[#5c3d36]">
-                    O painel está fixando o gateway em <strong>{data.paymentGateways.adminOverride}</strong>. Você
-                    também pode voltar para a escolha automática definida em <code className="font-mono">PAYMENT_PROVIDER</code>.
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void switchGateway("auto")}
-                    className="h-8 rounded-lg border border-[#dccfc4] bg-white px-3 font-semibold text-[#3a1d18] hover:bg-[#f4ece6]"
-                  >
-                    Usar padrão dos Secrets
-                  </button>
-                </div>
-              )}
             </div>
 
             <div className="rounded-xl border border-[#e7dcd2] bg-white p-6">
-              <h3 className="text-sm font-bold">Onde cadastrar as chaves (somente no servidor)</h3>
+              <h3 className="text-sm font-bold">Onde cadastrar as chaves da vtxpag (somente no servidor)</h3>
               <p className="mt-1 text-xs leading-relaxed text-[#6b4c45]">
                 Por segurança, chaves de API nunca são digitadas nem exibidas no navegador. Cadastre ou atualize as
                 variáveis abaixo em <strong>Settings → Secrets</strong> (ou nas variáveis de ambiente da hospedagem):
               </p>
-              <div className="mt-4 grid gap-4 text-xs md:grid-cols-2">
-                <div className="rounded-lg border border-[#f1e9e2] bg-[#faf8f6] p-4">
-                  <p className="font-bold text-[#3a1d18]">vtxpag</p>
-                  <ul className="mt-2 space-y-1 font-mono text-[11px] text-[#5c3d36]">
-                    <li>FLUXA_API_KEY (sk_...)</li>
-                    <li>VTXPAG_WEBHOOK_SECRET</li>
-                    <li className="text-[#7c6159]">VTXPAG_PRODUCT_CODE (opcional — automático via /products)</li>
-                    <li className="text-[#7c6159]">VTXPAG_SPLITS_JSON (opcional — até 5 recebedores)</li>
-                  </ul>
-                </div>
-                <div className="rounded-lg border border-[#f1e9e2] bg-[#faf8f6] p-4">
-                  <p className="font-bold text-[#3a1d18]">HideFy · SyncPay · LiberPay · VizzionPay</p>
-                  <ul className="mt-2 space-y-1 font-mono text-[11px] text-[#5c3d36]">
-                    <li>HIDEFY_SECRET_KEY / HIDEFY_WEBHOOK_SECRET / HIDEFY_BASE_URL</li>
-                    <li>SYNCPAY_CLIENT_ID / SYNCPAY_CLIENT_SECRET / SYNCPAY_WEBHOOK_SECRET</li>
-                    <li>LIBERPAY_CLIENT_ID / LIBERPAY_CLIENT_SECRET</li>
-                    <li>VIZZIONPAY_PUBLIC_KEY / VIZZIONPAY_SECRET_KEY</li>
-                    <li className="text-[#7c6159]">PAYMENT_PROVIDER (vtxpag | hidefy | syncpay | liberpay | vizzionpay)</li>
-                  </ul>
-                </div>
+              <div className="mt-4 rounded-lg border border-[#f1e9e2] bg-[#faf8f6] p-4 text-xs">
+                <p className="font-bold text-[#3a1d18]">vtxpag</p>
+                <ul className="mt-2 space-y-1 font-mono text-[11px] text-[#5c3d36]">
+                  <li>FLUXA_API_KEY (sk_...)</li>
+                  <li>VTXPAG_WEBHOOK_SECRET</li>
+                  <li className="text-[#7c6159]">VTXPAG_PRODUCT_CODE (opcional — automático via /products)</li>
+                  <li className="text-[#7c6159]">VTXPAG_SPLITS_JSON (opcional — até 5 recebedores)</li>
+                </ul>
               </div>
             </div>
           </section>

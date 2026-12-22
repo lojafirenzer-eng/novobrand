@@ -112,6 +112,38 @@ describe("vtxpag payment-config", () => {
     ).toThrow();
     expect(() => parseVtxPagSplitsEnv(JSON.stringify([{ account_id: uuid2, percent: 10.123 }]))).toThrow();
   });
+
+  it("ignores legacy PAYMENT_PROVIDER=liberpay and all other gateway keys so only vtxpag can run", () => {
+    const pollutedEnv = {
+      PAYMENT_PROVIDER: "liberpay",
+      LIBERPAY_CLIENT_ID: "lp_id",
+      LIBERPAY_CLIENT_SECRET: "lp_secret",
+      VIZZIONPAY_PUBLIC_KEY: "vizz_pub",
+      VIZZIONPAY_SECRET_KEY: "vizz_sec",
+      SYNCPAY_CLIENT_ID: "sp_id",
+      SYNCPAY_CLIENT_SECRET: "sp_sec",
+      HIDEFY_SECRET_KEY: "sk_live_hidefy",
+    };
+
+    // Without FLUXA_API_KEY, must return null — never fall back to LiberPay or any legacy gateway
+    expect(getPaymentGatewayConfig(pollutedEnv)).toBeNull();
+    expect(getPaymentGatewayConfig(pollutedEnv, { overrideProvider: "liberpay" })).toBeNull();
+
+    // With FLUXA_API_KEY, must always resolve to vtxpag even if PAYMENT_PROVIDER=liberpay
+    const active = getPaymentGatewayConfig(
+      { ...pollutedEnv, FLUXA_API_KEY: "sk_live_vtxpag_only" },
+      { overrideProvider: "liberpay" },
+    );
+    expect(active?.provider).toBe("vtxpag");
+
+    const status = getPaymentGatewaysStatus({ ...pollutedEnv, FLUXA_API_KEY: "sk_live_vtxpag_only" }, "liberpay");
+    expect(status.activeProvider).toBe("vtxpag");
+    expect(status.providers.vtxpag.configured).toBe(true);
+    expect(status.providers.liberpay.configured).toBe(false);
+    expect(status.providers.vizzionpay.configured).toBe(false);
+    expect(status.providers.syncpay.configured).toBe(false);
+    expect(status.providers.hidefy.configured).toBe(false);
+  });
 });
 
 describe("vtxpag adapter", () => {
@@ -453,5 +485,23 @@ describe("vtxpag router end-to-end", () => {
     );
     expect(pendingRes?.status).toBe(200);
     expect(getTrackedLiberPayStatus(txId)).toBe("PAID");
+  });
+
+  it("returns 410 Gone for all disabled legacy gateway webhooks", async () => {
+    for (const path of [
+      "/api/public/liberpay-webhook",
+      "/api/public/syncpay-webhook",
+      "/api/public/hidefy-webhook",
+      "/api/public/vizzionpay-webhook",
+    ]) {
+      const res = await handlePaymentRouter(
+        new Request(`https://www.croca.shop${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ event: "payment.paid" }),
+        }),
+      );
+      expect(res?.status).toBe(410);
+    }
   });
 });

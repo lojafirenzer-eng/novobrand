@@ -127,30 +127,30 @@ export const Route = createFileRoute("/api/admin/recovery/dashboard")({
           if (!updated) return json({ error: "Campanha não encontrada." }, 404);
         } else if (parsed.data.type === "gateway") {
           const requested = parsed.data.provider;
-          if (requested !== "auto") {
+          if (requested !== "auto" && requested !== "vtxpag") {
+            return json(
+              {
+                error: "As demais gateways foram desativadas. Somente a vtxpag está ativa.",
+              },
+              400,
+            );
+          }
+          if (requested === "vtxpag") {
             let configured = false;
             try {
-              configured = Boolean(getProviderConfig(requested));
+              configured = Boolean(getProviderConfig("vtxpag"));
             } catch {
               configured = false;
             }
             if (!configured) {
-              const labels: Record<string, string> = {
-                vtxpag: "vtxpag",
-                hidefy: "HideFy",
-                syncpay: "SyncPay",
-                liberpay: "LiberPay",
-                vizzionpay: "VizzionPay",
-              };
-              const label = labels[requested] ?? requested;
               return json(
                 {
-                  error: `As credenciais da ${label} ainda não estão configuradas em Settings → Secrets.`,
+                  error: "As credenciais da vtxpag (FLUXA_API_KEY) ainda não estão configuradas em Settings → Secrets.",
                 },
                 400,
               );
             }
-            setRuntimePaymentProviderOverride(requested);
+            setRuntimePaymentProviderOverride("vtxpag");
           } else {
             setRuntimePaymentProviderOverride(null);
           }

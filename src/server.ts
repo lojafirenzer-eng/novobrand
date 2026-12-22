@@ -4,7 +4,6 @@ import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { handleOrdersApiRouter } from "./lib/orders/router";
 import { handlePaymentRouter } from "./lib/payment-router";
-import { handleVizzionWebhookPost } from "./lib/vizzionpay-webhook";
 import { handleChatConversao } from "./lib/agente/chat";
 import { handleAgenteAdmin } from "./lib/agente/admin-router";
 import { handleCatalogoX } from "./lib/catalogo-x";
@@ -60,7 +59,10 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       if (request.method === "POST" && new URL(request.url).pathname === "/api/public/vizzionpay-webhook") {
-        return await handleVizzionWebhookPost(request);
+        return new Response(JSON.stringify({ error: "Gateway desativada. Somente vtxpag está ativa." }), {
+          status: 410,
+          headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+        });
       }
       if ((request.method === "GET" || request.method === "HEAD") && new URL(request.url).pathname === "/api/public/catalogo-x.csv") {
         return handleCatalogoX();

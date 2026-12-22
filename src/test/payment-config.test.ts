@@ -24,12 +24,13 @@ describe("payment-config", () => {
     expect(getPaymentGatewayConfig({})).toBeNull();
   });
 
-  it("auto-selects LiberPay with official /payments/deposit and bearer defaults", () => {
-    const cfg = getPaymentGatewayConfig({
+  it("keeps legacy LiberPay and VizzionPay disabled in getPaymentGatewayConfig while getProviderConfig parses defaults", () => {
+    const lpEnv = {
       LIBERPAY_CLIENT_ID: "test_client_id",
       LIBERPAY_CLIENT_SECRET: "test_client_secret",
-    });
-    expect(cfg).toEqual({
+    };
+    expect(getPaymentGatewayConfig(lpEnv)).toBeNull();
+    expect(getProviderConfig("liberpay", lpEnv)).toEqual({
       provider: "liberpay",
       clientId: "test_client_id",
       clientSecret: "test_client_secret",
@@ -38,29 +39,18 @@ describe("payment-config", () => {
       statusPathTemplate: "/payments/transactions/{id}/status?type=deposit",
       authMode: "bearer",
     });
-  });
 
-  it("honors explicit PAYMENT_PROVIDER=vizzionpay even when LiberPay keys exist", () => {
-    const cfg = getPaymentGatewayConfig({
+    const vizzEnv = {
       PAYMENT_PROVIDER: "vizzionpay",
-      LIBERPAY_CLIENT_ID: "test_client_id",
-      LIBERPAY_CLIENT_SECRET: "test_client_secret",
       VIZZIONPAY_PUBLIC_KEY: "vizz_pub",
       VIZZIONPAY_SECRET_KEY: "vizz_sec",
-    });
-    expect(cfg).toEqual({
+    };
+    expect(getPaymentGatewayConfig(vizzEnv)).toBeNull();
+    expect(getProviderConfig("vizzionpay", vizzEnv)).toEqual({
       provider: "vizzionpay",
       publicKey: "vizz_pub",
       secretKey: "vizz_sec",
     });
-  });
-
-  it("falls back to VizzionPay when only VizzionPay keys are set", () => {
-    const cfg = getPaymentGatewayConfig({
-      VIZZIONPAY_PUBLIC_KEY: "vizz_pub",
-      VIZZIONPAY_SECRET_KEY: "vizz_sec",
-    });
-    expect(cfg?.provider).toBe("vizzionpay");
   });
 
   it("validates allowed HTTPS LiberPay base URLs and blocks unsafe URLs", () => {
@@ -76,7 +66,7 @@ describe("payment-config", () => {
     expect(() => validateGatewayBaseUrl("https://evil.example.com")).toThrow();
   });
 
-  it("supports switching back and forth between LiberPay and VizzionPay without leaking secrets", () => {
+  it("reports legacy gateways as disabled in status and never leaks secrets", () => {
     const dualEnv = {
       LIBERPAY_CLIENT_ID: "lp_client_sensitive_123",
       LIBERPAY_CLIENT_SECRET: "lp_sk_super_secret_456",
@@ -86,19 +76,14 @@ describe("payment-config", () => {
 
     expect(getProviderConfig("liberpay", dualEnv)?.provider).toBe("liberpay");
     expect(getProviderConfig("vizzionpay", dualEnv)?.provider).toBe("vizzionpay");
-
-    expect(getPaymentGatewayConfig(dualEnv)?.provider).toBe("liberpay");
-    expect(getPaymentGatewayConfig(dualEnv, { overrideProvider: "vizzionpay" })?.provider).toBe("vizzionpay");
-    expect(
-      getPaymentGatewayConfig({ ...dualEnv, PAYMENT_PROVIDER: "vizzionpay" }, { overrideProvider: "liberpay" })
-        ?.provider,
-    ).toBe("liberpay");
+    expect(getPaymentGatewayConfig(dualEnv)).toBeNull();
+    expect(getPaymentGatewayConfig(dualEnv, { overrideProvider: "vizzionpay" })).toBeNull();
 
     const status = getPaymentGatewaysStatus(dualEnv, "vizzionpay");
-    expect(status.activeProvider).toBe("vizzionpay");
-    expect(status.selectionSource).toBe("admin");
-    expect(status.providers.liberpay.configured).toBe(true);
-    expect(status.providers.vizzionpay.configured).toBe(true);
+    expect(status.activeProvider).toBeNull();
+    expect(status.selectionSource).toBe("auto");
+    expect(status.providers.liberpay.configured).toBe(false);
+    expect(status.providers.vizzionpay.configured).toBe(false);
 
     const serialized = JSON.stringify(status);
     expect(serialized).not.toContain("lp_client_sensitive_123");
@@ -109,14 +94,14 @@ describe("payment-config", () => {
 
   it("rejects path traversal or protocol injection in configured paths", () => {
     expect(() =>
-      getPaymentGatewayConfig({
+      getProviderConfig("liberpay", {
         LIBERPAY_CLIENT_ID: "id",
         LIBERPAY_CLIENT_SECRET: "sec",
         LIBERPAY_PIX_PATH: "/payments/../secret",
       }),
     ).toThrow();
     expect(() =>
-      getPaymentGatewayConfig({
+      getProviderConfig("liberpay", {
         LIBERPAY_CLIENT_ID: "id",
         LIBERPAY_CLIENT_SECRET: "sec",
         LIBERPAY_PIX_PATH: "https://evil.example.com/pay",
@@ -208,7 +193,7 @@ describe("liberpay adapter", () => {
   });
 
   it("builds safe URL-encoded status URLs", () => {
-    const cfg = getPaymentGatewayConfig({
+    const cfg = getProviderConfig("liberpay", {
       LIBERPAY_CLIENT_ID: "id",
       LIBERPAY_CLIENT_SECRET: "sec",
     });
@@ -278,7 +263,7 @@ describe("liberpay adapter", () => {
   });
 
   it("sends traffic through the fixed-IP relay when LIBERPAY_PROXY_URL and secret are set", async () => {
-    const cfg = getPaymentGatewayConfig({
+    const cfg = getProviderConfig("liberpay", {
       LIBERPAY_CLIENT_ID: "cid",
       LIBERPAY_CLIENT_SECRET: "sec",
       LIBERPAY_PROXY_URL: "https://pix.croca.shop/",
@@ -291,7 +276,7 @@ describe("liberpay adapter", () => {
     expect(headers).toEqual({ Authorization: "Bearer tok", "x-proxy-secret": "relay-secret" });
     expect(fetchMock.mock.calls[0]![0]).toBe("https://pix.croca.shop/auth/token");
     expect(() =>
-      getPaymentGatewayConfig({ LIBERPAY_CLIENT_ID: "c", LIBERPAY_CLIENT_SECRET: "s", LIBERPAY_PROXY_URL: "http://10.0.0.5", LIBERPAY_PROXY_SECRET: "x" }),
+      getProviderConfig("liberpay", { LIBERPAY_CLIENT_ID: "c", LIBERPAY_CLIENT_SECRET: "s", LIBERPAY_PROXY_URL: "http://10.0.0.5", LIBERPAY_PROXY_SECRET: "x" }),
     ).toThrow();
   });
 });
