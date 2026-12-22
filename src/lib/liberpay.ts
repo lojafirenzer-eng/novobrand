@@ -33,6 +33,7 @@ export type LiberPayDiagnosticEntry = {
   orderCode: string;
   transactionId: string | null;
   httpStatus: number;
+  requestId?: string | null;
   rawStatus: string | null;
   amount: number;
   errorCode: string | null;
@@ -40,6 +41,16 @@ export type LiberPayDiagnosticEntry = {
   acquirerMessage: string | null;
   responseKeys: string[];
 };
+
+export function parseLiberPayResponseBody(rawText: string): unknown {
+  const trimmed = rawText.trim();
+  if (!trimmed) return {};
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return { error: sanitizeDiagnosticText(trimmed, 180) };
+  }
+}
 
 const MAX_DIAGNOSTICS = 30;
 const recentDiagnostics: LiberPayDiagnosticEntry[] = [];
@@ -254,7 +265,9 @@ export async function getLiberPayToken(
     },
     body: JSON.stringify({ client_id: config.clientId, client_secret: config.clientSecret }),
   });
-  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  const rawText = await res.text().catch(() => "");
+  const parsed = parseLiberPayResponseBody(rawText);
+  const data = (parsed && typeof parsed === "object" ? parsed : {}) as Record<string, unknown>;
   const token = typeof data["token"] === "string" ? data["token"] : typeof data["access_token"] === "string" ? data["access_token"] : "";
   if (!res.ok || !token) {
     const details = extractLiberPayErrorDetails(data);

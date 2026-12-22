@@ -799,6 +799,56 @@ describe("liberpay router end-to-end", () => {
     expect(JSON.stringify(diags[0])).not.toContain("52998224725");
   });
 
+  it("handles LiberPay HTTP 500 and HTTP 422 without masking, captures cf-ray, and requests a fresh OAuth2 token per charge", async () => {
+    let tokenCount = 0;
+    let depositCount = 0;
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const target = String(input);
+      if (target.endsWith("/auth/token")) {
+        tokenCount += 1;
+        return new Response(JSON.stringify({ token: `jwt_fresh_${tokenCount}` }), { status: 200 });
+      }
+      depositCount += 1;
+      if (depositCount === 1) {
+        return new Response(
+          JSON.stringify({ error: "Não foi possível processar a requisição neste momento. Tente novamente." }),
+          { status: 500, headers: { "content-type": "application/json", "cf-ray": "ray-liberpay-500" } },
+        );
+      }
+      return new Response(JSON.stringify({ error: "Dados da requisição inválidos" }), {
+        status: 422,
+        headers: { "content-type": "application/json" },
+      });
+    }) as unknown as typeof fetch;
+
+    const res500 = await handlePaymentRouter(
+      new Request("https://www.croca.shop/api/public/payment", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(VALID_CHECKOUT_PAYLOAD),
+      }),
+    );
+    expect(res500?.status).toBe(502);
+    const body500 = (await res500!.json()) as { error?: string; pix?: string };
+    expect(body500.pix).toBeUndefined();
+    expect(body500.error).toContain("HTTP 500");
+    expect(body500.error).toContain("ray-liberpay-500");
+    expect(getLiberPayDiagnostics()[0]?.requestId).toBe("ray-liberpay-500");
+
+    const res422 = await handlePaymentRouter(
+      new Request("https://www.croca.shop/api/public/payment", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(VALID_CHECKOUT_PAYLOAD),
+      }),
+    );
+    expect(res422?.status).toBe(422);
+    expect(((await res422!.json()) as { error?: string }).error).toContain("Dados da requisição inválidos");
+    // Fresh token issued for each request (never reused) and zero infinite retries
+    expect(tokenCount).toBe(2);
+    expect(depositCount).toBe(2);
+  });
+
   it("returns 410 Gone for all disabled payment gateway webhooks (vtxpag, hidefy, syncpay, vizzionpay)", async () => {
     for (const path of [
       "/api/public/vtxpag-webhook",

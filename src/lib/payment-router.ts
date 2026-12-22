@@ -14,6 +14,7 @@ import {
   liberPayPixBody,
   liberPayStatusUrl,
   mapLiberPayWebhookEventToStatus,
+  parseLiberPayResponseBody,
   parseLiberPayStatusResponse,
   recordLiberPayDiagnostic,
   registerLiberPayTransaction,
@@ -458,6 +459,7 @@ async function handlePaymentPost(request: Request): Promise<Response> {
   const payload = liberPayPixBody(order, chargeInput, code, origin);
   let lpStatus = 0;
   let lpRaw: unknown = {};
+  let lpRequestId: string | null = null;
   try {
     const res = await fetch(depositUrl, {
       method: "POST",
@@ -469,7 +471,9 @@ async function handlePaymentPost(request: Request): Promise<Response> {
       body: JSON.stringify(payload),
     });
     lpStatus = res.status;
-    lpRaw = await res.json().catch(() => ({}));
+    lpRequestId = (res.headers.get("x-request-id") || res.headers.get("cf-ray") || "").trim().slice(0, 80) || null;
+    const rawText = await res.text().catch(() => "");
+    lpRaw = parseLiberPayResponseBody(rawText);
   } catch (err) {
     const msg = err instanceof Error ? err.message : "network error";
     recordLiberPayDiagnostic({
@@ -477,6 +481,7 @@ async function handlePaymentPost(request: Request): Promise<Response> {
       orderCode: code,
       transactionId: null,
       httpStatus: 0,
+      requestId: null,
       rawStatus: null,
       amount,
       errorCode: "network_error",
@@ -498,6 +503,7 @@ async function handlePaymentPost(request: Request): Promise<Response> {
       orderCode: code,
       transactionId: inspection.transactionId || null,
       httpStatus: lpStatus,
+      requestId: lpRequestId,
       rawStatus: inspection.rawStatus || null,
       amount,
       errorCode: inspection.errorCode || null,
@@ -515,6 +521,7 @@ async function handlePaymentPost(request: Request): Promise<Response> {
         orderCode: diag.orderCode,
         transactionId: diag.transactionId,
         httpStatus: diag.httpStatus,
+        requestId: diag.requestId ?? null,
         rawStatus: diag.rawStatus,
         errorCode: diag.errorCode,
         errorMessage: diag.errorMessage,
@@ -544,8 +551,29 @@ async function handlePaymentPost(request: Request): Promise<Response> {
         409,
       );
     }
+    if (lpStatus === 422) {
+      return json(
+        {
+          error: errMsg
+            ? `Dados recusados pela validação da LiberPay (HTTP 422${errCode ? ` · ${errCode}` : ""}): ${errMsg}`
+            : "Dados recusados pela validação da LiberPay (HTTP 422). Confira nome completo, CPF, e-mail e celular.",
+        },
+        422,
+      );
+    }
     if (lpStatus === 429) {
       return json({ error: "Limite de requisições da LiberPay atingido (HTTP 429). Aguarde alguns segundos e tente novamente." }, 429);
+    }
+    if (lpStatus >= 500) {
+      const ref = diag.requestId ? ` · Ref: ${diag.requestId}` : "";
+      return json(
+        {
+          error: errMsg
+            ? `Erro interno na LiberPay/adquirente (HTTP ${lpStatus}${ref}): ${errMsg}`
+            : `Erro interno na LiberPay/adquirente ao gerar o Pix (HTTP ${lpStatus}${ref}). Não foi possível emitir o QR Code.`,
+        },
+        502,
+      );
     }
     if (inspection.reason === "acquirer_failed") {
       return json(
