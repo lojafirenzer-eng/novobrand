@@ -311,37 +311,77 @@ function defaultEnv(): Record<string, string | undefined> {
   return getRuntimeEnvMap();
 }
 
+function pickEnv(env: Record<string, string | undefined>, names: readonly string[]): string {
+  for (const name of names) {
+    const direct = env[name];
+    if (typeof direct === "string" && direct.trim()) return direct.trim();
+  }
+  const wanted = new Set(names.map((n) => n.toLowerCase()));
+  for (const [k, v] of Object.entries(env)) {
+    if (typeof v === "string" && v.trim() && wanted.has(k.trim().toLowerCase())) {
+      return v.trim();
+    }
+  }
+  return "";
+}
+
+function normalizeSecretValue(raw: string): string {
+  let v = raw.trim();
+  if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+    v = v.slice(1, -1).trim();
+  }
+  v = v.replace(/^(?:authorization\s*:\s*)?bearer\s+/i, "").trim();
+  v = v.replace(/^x-api-key\s*:\s*/i, "").trim();
+  return v;
+}
+
+const VTXPAG_API_KEY_ENV_NAMES = [
+  "FLUXA_API_KEY",
+  "VTXPAG_API_KEY",
+  "VTXPAG_SECRET_KEY",
+  "FLUXA_SECRET_KEY",
+  "VTXPAG_SECRET",
+  "FLUXA_SECRET",
+  "VTXPAG_KEY",
+  "FLUXA_KEY",
+  "VTXPAG_TOKEN",
+  "FLUXA_TOKEN",
+  "VTX_API_KEY",
+  "VTX_SECRET_KEY",
+  "VTXPAG_PRIVATE_KEY",
+  "FLUXA_PRIVATE_KEY",
+  "VTXPAG_ACCESS_TOKEN",
+  "FLUXA_ACCESS_TOKEN",
+  "API_KEY_VTXPAG",
+  "API_KEY_FLUXA",
+] as const;
+
 export function getProviderConfig(
   provider: PaymentProvider,
   env: Record<string, string | undefined> = defaultEnv(),
 ): PaymentGatewayConfig | null {
   if (provider === "vtxpag") {
-    const apiKey = (
-      env["FLUXA_API_KEY"] ||
-      env["VTXPAG_API_KEY"] ||
-      env["VTXPAG_SECRET_KEY"] ||
-      env["FLUXA_SECRET_KEY"] ||
-      env["VTXPAG_KEY"] ||
-      env["FLUXA_KEY"] ||
-      env["VTXPAG_TOKEN"] ||
-      env["VTX_API_KEY"] ||
-      ""
-    ).trim();
+    const apiKey = normalizeSecretValue(pickEnv(env, VTXPAG_API_KEY_ENV_NAMES));
     if (!apiKey) return null;
-    const rawBase = (env["VTXPAG_BASE_URL"] || env["FLUXA_BASE_URL"] || DEFAULT_VTXPAG_API_BASE).trim();
-    const rawProductCode = (
-      env["VTXPAG_PRODUCT_CODE"] ||
-      env["FLUXA_PRODUCT_CODE"] ||
-      env["VTXPAG_PRODUCT"] ||
-      env["FLUXA_PRODUCT"] ||
-      ""
-    ).trim();
+    const rawBase =
+      pickEnv(env, ["VTXPAG_BASE_URL", "FLUXA_BASE_URL", "VTXPAG_API_BASE_URL"]) || DEFAULT_VTXPAG_API_BASE;
+    const rawProductCode = pickEnv(env, [
+      "VTXPAG_PRODUCT_CODE",
+      "FLUXA_PRODUCT_CODE",
+      "VTXPAG_PRODUCT",
+      "FLUXA_PRODUCT",
+    ]);
     const extractedProduct = rawProductCode.match(/\/c\/([A-Za-z0-9_-]{2,80})/)?.[1] ?? rawProductCode;
     const productCode = extractedProduct || undefined;
-    const webhookSecret =
-      (env["VTXPAG_WEBHOOK_SECRET"] || env["FLUXA_WEBHOOK_SECRET"] || env["VTX_WEBHOOK_SECRET"] || "").trim() ||
-      undefined;
-    const splits = parseVtxPagSplitsEnv(env["VTXPAG_SPLITS_JSON"] || env["FLUXA_SPLITS_JSON"]);
+    const rawWebhook = pickEnv(env, [
+      "VTXPAG_WEBHOOK_SECRET",
+      "FLUXA_WEBHOOK_SECRET",
+      "VTX_WEBHOOK_SECRET",
+      "VTXPAG_WEBHOOK_KEY",
+    ]);
+    const webhookSecret = rawWebhook ? normalizeSecretValue(rawWebhook) : undefined;
+    const rawSplits = pickEnv(env, ["VTXPAG_SPLITS_JSON", "FLUXA_SPLITS_JSON"]);
+    const splits = parseVtxPagSplitsEnv(rawSplits || undefined);
     return {
       provider: "vtxpag",
       apiKey,

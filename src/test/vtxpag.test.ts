@@ -161,6 +161,14 @@ describe("vtxpag payment-config", () => {
       bindRuntimeEnv({});
       if (prev !== undefined) process.env["FLUXA_API_KEY"] = prev;
     }
+
+    const fromQuotedBearer = getPaymentGatewayConfig({
+      " fluxa_api_key ": '  "Bearer sk_live_clean_999"  ',
+    });
+    expect(fromQuotedBearer?.provider === "vtxpag" && fromQuotedBearer.apiKey).toBe("sk_live_clean_999");
+
+    // Public-key env names must NOT be treated as the secret API key
+    expect(getPaymentGatewayConfig({ VTXPAG_PUBLIC_KEY: "pk_live_123" })).toBeNull();
   });
 });
 

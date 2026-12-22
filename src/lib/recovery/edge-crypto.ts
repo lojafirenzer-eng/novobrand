@@ -188,8 +188,26 @@ export function bindRuntimeEnv(env: unknown): void {
   runtimeEnvBindings = next;
 }
 
+function readGlobalEnvObject(): Record<string, string | undefined> {
+  const out: Record<string, string | undefined> = {};
+  try {
+    const g = (globalThis as Record<string, unknown>)["__env__"];
+    if (g && typeof g === "object") {
+      for (const [k, v] of Object.entries(g as Record<string, unknown>)) {
+        if (typeof v === "string" && v !== "") out[k] = v;
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return out;
+}
+
 export function getRuntimeEnvMap(): Record<string, string | undefined> {
-  const merged: Record<string, string | undefined> = { ...runtimeEnvBindings };
+  const merged: Record<string, string | undefined> = {
+    ...readGlobalEnvObject(),
+    ...runtimeEnvBindings,
+  };
   try {
     if (typeof process !== "undefined" && process.env) {
       for (const [k, v] of Object.entries(process.env)) {
@@ -205,12 +223,11 @@ export function getRuntimeEnvMap(): Record<string, string | undefined> {
 }
 
 export function readEnv(name: string): string | undefined {
-  try {
-    if (typeof process !== "undefined" && process.env && process.env[name]) {
-      return process.env[name];
-    }
-  } catch {
-    /* edge runtime without process.env */
+  const all = getRuntimeEnvMap();
+  if (all[name]) return all[name];
+  const target = name.trim().toLowerCase();
+  for (const [k, v] of Object.entries(all)) {
+    if (v && k.trim().toLowerCase() === target) return v;
   }
-  return runtimeEnvBindings[name];
+  return undefined;
 }
