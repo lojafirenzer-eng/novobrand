@@ -7,15 +7,15 @@ import { sendOrderEmail } from "@/lib/order-email";
 import { buildTikTokPayload, sendTikTokEvent, tikTokRequestUser } from "@/lib/tiktok-events";
 import {
   claimLiberPayDeliveryId,
-  extractLiberPayErrorDetails,
   getTrackedLiberPayOrder,
   getTrackedLiberPayStatus,
+  inspectLiberPayDepositResponse,
   liberPayAuthHeaders,
   liberPayPixBody,
   liberPayStatusUrl,
   mapLiberPayWebhookEventToStatus,
-  parseLiberPayPixResponse,
   parseLiberPayStatusResponse,
+  recordLiberPayDiagnostic,
   registerLiberPayTransaction,
   shouldApplyLiberPayStatusTransition,
   verifyLiberPayWebhookSignature,
@@ -64,7 +64,12 @@ const PaymentBody = z.object({
     .refine((items) => items.some((i) => i.id !== "bump-1"), "Escolha um kit"),
   coupon: z.string().max(40).nullish(),
   customer: z.object({
-    name: z.string().trim().min(3).max(120),
+    name: z
+      .string()
+      .trim()
+      .min(3)
+      .max(120)
+      .refine((v) => v.split(/\s+/).filter(Boolean).length >= 2, "Informe nome e sobrenome"),
     email: z.string().trim().email().max(160),
     document: z.string().refine((v) => isValidCpf(v), "CPF inválido"),
     phone: z.string().refine((v) => isValidPhone(v), "Telefone inválido"),
@@ -407,6 +412,18 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     const lpErr = err as LiberPayApiError | null;
     const authStatus = Number(lpErr?.status ?? 0);
     const detail = `${lpErr?.code ? ` · ${lpErr.code}` : ""}${lpErr?.apiMessage ? `: ${lpErr.apiMessage}` : ""}`;
+    recordLiberPayDiagnostic({
+      stage: authStatus ? "auth" : "network",
+      orderCode: code,
+      transactionId: null,
+      httpStatus: authStatus,
+      rawStatus: null,
+      amount,
+      errorCode: lpErr?.code || null,
+      errorMessage: lpErr?.apiMessage || (err instanceof Error ? err.message : "Auth failed"),
+      acquirerMessage: null,
+      responseKeys: [],
+    });
     console.error("LiberPay auth error", authStatus || (err instanceof Error ? err.message : ""), lpErr?.apiMessage ?? "");
     if (authStatus === 401) {
       return json(
@@ -440,7 +457,7 @@ async function handlePaymentPost(request: Request): Promise<Response> {
   const depositUrl = `${activeGateway.apiBaseUrl}${activeGateway.pixCreatePath}`;
   const payload = liberPayPixBody(order, chargeInput, code, origin);
   let lpStatus = 0;
-  let lpRaw: any = {};
+  let lpRaw: unknown = {};
   try {
     const res = await fetch(depositUrl, {
       method: "POST",
@@ -454,18 +471,57 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     lpStatus = res.status;
     lpRaw = await res.json().catch(() => ({}));
   } catch (err) {
-    console.error("LiberPay deposit network error", err instanceof Error ? err.message : "");
+    const msg = err instanceof Error ? err.message : "network error";
+    recordLiberPayDiagnostic({
+      stage: "network",
+      orderCode: code,
+      transactionId: null,
+      httpStatus: 0,
+      rawStatus: null,
+      amount,
+      errorCode: "network_error",
+      errorMessage: msg,
+      acquirerMessage: null,
+      responseKeys: [],
+    });
+    console.error("LiberPay deposit network error", msg);
     return json(
       { error: "Falha de comunicação com a API da LiberPay ao gerar o Pix. Tente novamente em instantes." },
       424,
     );
   }
 
-  const lpTx = lpStatus >= 200 && lpStatus < 300 ? parseLiberPayPixResponse(lpRaw) : null;
-  if (!lpTx) {
-    const { code: errCode, message: errMsg } = extractLiberPayErrorDetails(lpRaw);
+  const inspection = inspectLiberPayDepositResponse(lpStatus, lpRaw);
+  if (!inspection.ok) {
+    const diag = recordLiberPayDiagnostic({
+      stage: inspection.reason,
+      orderCode: code,
+      transactionId: inspection.transactionId || null,
+      httpStatus: lpStatus,
+      rawStatus: inspection.rawStatus || null,
+      amount,
+      errorCode: inspection.errorCode || null,
+      errorMessage: inspection.errorMessage || null,
+      acquirerMessage: inspection.acquirerMessage || null,
+      responseKeys: inspection.responseKeys,
+    });
+    const errCode = diag.errorCode ?? "";
+    const errMsg = diag.acquirerMessage || diag.errorMessage || "";
     const detail = `${errCode ? ` · ${errCode}` : ""}${errMsg ? `: ${errMsg}` : ""}`;
-    console.error("LiberPay deposit failed", lpStatus, errCode, errMsg);
+    console.error(
+      "LiberPay deposit failed",
+      JSON.stringify({
+        stage: diag.stage,
+        orderCode: diag.orderCode,
+        transactionId: diag.transactionId,
+        httpStatus: diag.httpStatus,
+        rawStatus: diag.rawStatus,
+        errorCode: diag.errorCode,
+        errorMessage: diag.errorMessage,
+        acquirerMessage: diag.acquirerMessage,
+        responseKeys: diag.responseKeys,
+      }),
+    );
     if (lpStatus === 401) {
       return json(
         {
@@ -491,6 +547,24 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     if (lpStatus === 429) {
       return json({ error: "Limite de requisições da LiberPay atingido (HTTP 429). Aguarde alguns segundos e tente novamente." }, 429);
     }
+    if (inspection.reason === "acquirer_failed") {
+      return json(
+        {
+          error: errMsg
+            ? `Cobrança Pix recusada pelo adquirente na LiberPay (HTTP ${lpStatus || 502}${errCode ? ` · ${errCode}` : ""}): ${errMsg}`
+            : `Cobrança Pix retornou status Failed no adquirente da LiberPay (HTTP ${lpStatus || 502}, sem QR Code gerado). Verifique a habilitação do adquirente (ex.: N2), limites da conta e dados do pagador no painel da LiberPay.`,
+        },
+        424,
+      );
+    }
+    if (inspection.reason === "missing_qr" || inspection.reason === "invalid_qr") {
+      return json(
+        {
+          error: `A LiberPay criou o registro da cobrança (HTTP ${lpStatus || 200}), mas o adquirente não retornou um código Pix Copia e Cola válido${errMsg ? `: ${errMsg}` : ""}.`,
+        },
+        424,
+      );
+    }
     return json(
       {
         error: errMsg
@@ -501,11 +575,25 @@ async function handlePaymentPost(request: Request): Promise<Response> {
     );
   }
 
-  // A newly created Pix charge must ALWAYS start as PENDING — never treat creation as paid.
+  const lpTx = inspection.tx;
+  // A newly created Pix charge with a valid EMV code starts as PENDING — never treat creation as paid.
   const initialStatus = "PENDING" as const;
   const provider: PaymentProvider = "liberpay";
   const qrSvg = buildQrSvg(lpTx.pixCode);
   const qrImage = qrSvg ? `data:image/svg+xml;utf8,${encodeURIComponent(qrSvg)}` : undefined;
+
+  recordLiberPayDiagnostic({
+    stage: "created",
+    orderCode: code,
+    transactionId: lpTx.transactionId,
+    httpStatus: lpStatus,
+    rawStatus: lpTx.status,
+    amount,
+    errorCode: null,
+    errorMessage: null,
+    acquirerMessage: null,
+    responseKeys: [],
+  });
 
   registerLiberPayTransaction(lpTx.transactionId, initialStatus, {
     provider: "liberpay",

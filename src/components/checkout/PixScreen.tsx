@@ -21,6 +21,7 @@ export function PixScreen({ pix, onDone }: { pix: PixResult; onDone: () => void 
   const [status, setStatus] = useState(pix.status || "PENDING");
   const paid = status === "PAID";
   const cancelled = status === "CANCELLED";
+  const failed = status === "FAILED";
 
   // X Purchase: disparado pela PaidScreen só quando o Pix é confirmado como pago.
 
@@ -48,7 +49,7 @@ export function PixScreen({ pix, onDone }: { pix: PixResult; onDone: () => void 
   // Check every few seconds whether the Pix was paid.
   useEffect(() => {
     const transaction = pix.transaction;
-    if (!transaction || paid || cancelled) return;
+    if (!transaction || paid || cancelled || failed) return;
     let stop = false;
     const check = async () => {
       try {
@@ -59,12 +60,12 @@ export function PixScreen({ pix, onDone }: { pix: PixResult; onDone: () => void 
         /* try again on the next tick */
       }
     };
-    const t = setInterval(check, 10000); // gentle: VizzionPay blocks aggressive status polling
+    const t = setInterval(check, 10000);
     return () => {
       stop = true;
       clearInterval(t);
     };
-  }, [pix.transaction, paid, cancelled]);
+  }, [pix.transaction, paid, cancelled, failed]);
 
   const copy = async () => {
     try {
@@ -89,9 +90,11 @@ export function PixScreen({ pix, onDone }: { pix: PixResult; onDone: () => void 
         </p>
         <p className="mt-4 text-4xl font-extrabold">{formatBRL(pix.amount)}</p>
 
-        {cancelled ? (
+        {cancelled || failed ? (
           <p role="alert" className="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm font-medium text-destructive">
-            Este Pix expirou. Volte à loja para gerar um novo.
+            {failed
+              ? "Esta cobrança Pix falhou no adquirente e não pôde ser concluída. Volte à loja para gerar uma nova cobrança."
+              : "Este Pix expirou. Volte à loja para gerar um novo."}
           </p>
         ) : (
           <>

@@ -8,6 +8,7 @@ import {
   getProviderConfig,
   setRuntimePaymentProviderOverride,
 } from "@/lib/payment-config";
+import { getLiberPayDiagnostics } from "@/lib/liberpay";
 import { getStoreSnapshot, updateCampaign, updateSettings } from "@/lib/recovery/store";
 import type { RecoveryCycleId } from "@/lib/recovery/types";
 
@@ -84,6 +85,7 @@ function buildDashboardPayload() {
     recentEventsCount: store.events.length,
     activeTokensCount: store.tokens.filter((t) => !t.used && t.expiresAt > Date.now()).length,
     paymentGateways,
+    liberpayDiagnostics: getLiberPayDiagnostics(),
   };
 }
 

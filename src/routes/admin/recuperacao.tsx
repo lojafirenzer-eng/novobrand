@@ -14,6 +14,7 @@ import {
   TrendingUp,
   Zap,
 } from "lucide-react";
+import type { LiberPayDiagnosticEntry } from "@/lib/liberpay";
 import type { PaymentGatewaysStatus } from "@/lib/payment-config";
 import type {
   AttributedOrderRecord,
@@ -44,6 +45,7 @@ interface DashboardResponse {
   recentEventsCount: number;
   activeTokensCount: number;
   paymentGateways?: PaymentGatewaysStatus;
+  liberpayDiagnostics?: LiberPayDiagnosticEntry[];
 }
 
 function brl(value: number): string {
@@ -969,10 +971,10 @@ function RecoveryAdminPage() {
             <div className="rounded-xl border border-[#e7dcd2] bg-white p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-base font-bold">Gateway de Pagamento (somente vtxpag)</h2>
+                  <h2 className="text-base font-bold">Gateway de Pagamento (somente LiberPay)</h2>
                   <p className="mt-1 text-xs leading-relaxed text-[#6b4c45]">
-                    As demais gateways (LiberPay, VizzionPay, SyncPay e HideFy) foram desativadas para evitar
-                    conflitos de variáveis antigas. Todo o checkout Pix usa exclusivamente a vtxpag.
+                    As demais gateways (vtxpag, VizzionPay, SyncPay e HideFy) foram desativadas para evitar
+                    conflitos de variáveis antigas. Todo o checkout Pix usa exclusivamente a LiberPay.
                   </p>
                 </div>
 
@@ -1091,6 +1093,43 @@ function RecoveryAdminPage() {
                 </ul>
               </div>
             </div>
+
+            {data.liberpayDiagnostics && data.liberpayDiagnostics.length > 0 && (
+              <div className="rounded-xl border border-[#e7dcd2] bg-white p-6">
+                <h3 className="text-sm font-bold">Histórico técnico recente da API LiberPay (sem dados sensíveis)</h3>
+                <p className="mt-1 text-xs text-[#6b4c45]">
+                  Mostra HTTP status, etapa e retorno sanitizado da LiberPay/adquirente para diagnosticar cobranças Failed sem expor credenciais ou dados pessoais.
+                </p>
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#efe4dc] text-[11px] uppercase text-[#7c6159]">
+                        <th className="py-2 pr-3">Pedido</th>
+                        <th className="py-2 pr-3">Etapa</th>
+                        <th className="py-2 pr-3">HTTP</th>
+                        <th className="py-2 pr-3">Status API</th>
+                        <th className="py-2 pr-3">Valor</th>
+                        <th className="py-2">Detalhe técnico</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#f5ece5]">
+                      {data.liberpayDiagnostics.slice(0, 10).map((entry, idx) => (
+                        <tr key={`${entry.orderCode}-${entry.timestamp}-${idx}`}>
+                          <td className="py-2 pr-3 font-mono text-[11px] font-semibold">{entry.orderCode}</td>
+                          <td className="py-2 pr-3 font-mono text-[11px]">{entry.stage}</td>
+                          <td className="py-2 pr-3 font-mono text-[11px]">{entry.httpStatus || "—"}</td>
+                          <td className="py-2 pr-3 font-mono text-[11px]">{entry.rawStatus || "—"}</td>
+                          <td className="py-2 pr-3">{brl(entry.amount)}</td>
+                          <td className="py-2 text-[#5c3d36]">
+                            {entry.acquirerMessage || entry.errorMessage || (entry.stage === "created" ? "Pix EMV gerado" : "Sem mensagem detalhada")}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </section>
         )}
       </main>

@@ -23,7 +23,8 @@ export type LiberPayConfig = {
   statusPathTemplate: string;
   authMode: LiberPayAuthMode;
   webhookSecret?: string;
-  // Optional fixed-IP relay (LIBERPAY_PROXY_URL + LIBERPAY_PROXY_SECRET): LiberPay only accepts whitelisted IPs.
+  // Optional fixed-IP relay (LIBERPAY_PROXY_URL + optional LIBERPAY_PROXY_SECRET): LiberPay only accepts whitelisted IPs.
+  proxyConfigured?: boolean;
   proxySecret?: string;
 };
 
@@ -418,7 +419,7 @@ export function getProviderConfig(
     const webhookSecret = pickEnv(env, ["LIBERPAY_WEBHOOK_SECRET"]) || undefined;
     const proxyUrl = pickEnv(env, ["LIBERPAY_PROXY_URL"]);
     const proxySecret = pickEnv(env, ["LIBERPAY_PROXY_SECRET"]);
-    if (proxyUrl && proxySecret) {
+    if (proxyUrl) {
       return {
         provider: "liberpay",
         clientId: liberId,
@@ -431,7 +432,8 @@ export function getProviderConfig(
         ),
         authMode,
         ...(webhookSecret ? { webhookSecret } : {}),
-        proxySecret,
+        proxyConfigured: true,
+        ...(proxySecret ? { proxySecret } : {}),
       };
     }
     const rawBase = pickEnv(env, ["LIBERPAY_API_BASE_URL"]) || "https://api.liberpay.pro";
@@ -521,7 +523,7 @@ export function getPaymentGatewaysStatus(
         authMode: liberpayCfg?.authMode ?? null,
         pixCreatePath: liberpayCfg?.pixCreatePath ?? null,
         webhookSecretConfigured: Boolean(liberpayCfg?.webhookSecret),
-        proxyConfigured: Boolean(liberpayCfg?.proxySecret),
+        proxyConfigured: Boolean(liberpayCfg?.proxyConfigured || liberpayCfg?.proxySecret),
         supportsPix: true,
         supportsCard: false,
       },

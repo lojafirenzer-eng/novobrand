@@ -9,7 +9,11 @@ import {
 } from "@/lib/payment-config";
 import {
   clearLiberPayStateForTests,
+  extractLiberPayErrorDetails,
+  getLiberPayDiagnostics,
   getTrackedLiberPayStatus,
+  inspectLiberPayDepositResponse,
+  isValidPixEmvCode,
   liberPayAuthHeaders,
   liberPayHeaders,
   liberPayPixBody,
@@ -19,6 +23,7 @@ import {
   parseLiberPayStatusResponse,
   recordLiberPayWebhookDelivery,
   registerLiberPayTransaction,
+  sanitizeDiagnosticText,
   shouldApplyLiberPayStatusTransition,
   verifyLiberPayWebhookSignature,
 } from "@/lib/liberpay";
@@ -229,25 +234,72 @@ describe("liberpay adapter", () => {
     });
   });
 
-  it("parses official LiberPay 201 Created qrCodeResponse and fallback shapes", () => {
+  it("parses official LiberPay 201 Created qrCodeResponse and rejects Failed or non-EMV payloads", () => {
+    const validEmv =
+      "00020126870014br.gov.bcb.pix2565pix.liberpay.pro/qr/v2/d92411404bd04e77bf925204000053039865802BR5910CROCA6009SAO PAULO62070503***6304ABCD";
+    expect(isValidPixEmvCode(validEmv)).toBe(true);
+    expect(isValidPixEmvCode("not-a-pix-code")).toBe(false);
+    expect(isValidPixEmvCode("https://evil.example.com")).toBe(false);
+
     expect(
       parseLiberPayPixResponse({
         message: "Deposit created successfully.",
         qrCodeResponse: {
           transactionId: "d9241140-4bd0-4e77-bf92-189c5f815450",
           status: "pending",
-          qrcode: "00020126870014br.gov.bcb.pix...",
+          qrcode: validEmv,
           amount: 150,
         },
       }),
     ).toEqual({
       transactionId: "d9241140-4bd0-4e77-bf92-189c5f815450",
-      pixCode: "00020126870014br.gov.bcb.pix...",
+      pixCode: validEmv,
       status: "PENDING",
       expiresAt: null,
     });
 
+    // Missing QR code or Failed acquirer status MUST return null and never be treated as pending
     expect(parseLiberPayPixResponse({ id: "tx_missing_code" })).toBeNull();
+    expect(
+      parseLiberPayPixResponse({
+        message: "Deposit created successfully.",
+        qrCodeResponse: {
+          transactionId: "tx_failed_n2",
+          status: "failed",
+          qrcode: validEmv,
+        },
+      }),
+    ).toBeNull();
+
+    const failedInsp = inspectLiberPayDepositResponse(201, {
+      message: "Deposit created successfully.",
+      qrCodeResponse: {
+        transactionId: "tx_failed_n2",
+        status: "failed",
+        acquirerError: "Adquirente N2 indisponivel para a conta",
+        qrcode: "",
+      },
+    });
+    expect(failedInsp.ok).toBe(false);
+    if (!failedInsp.ok) {
+      expect(failedInsp.reason).toBe("acquirer_failed");
+      expect(failedInsp.transactionId).toBe("tx_failed_n2");
+      expect(failedInsp.acquirerMessage).toContain("Adquirente N2");
+      // Must NOT leak misleading "Deposit created successfully."
+      expect(failedInsp.errorMessage).not.toContain("Deposit created successfully");
+    }
+
+    const details = extractLiberPayErrorDetails({
+      message: "Deposit created successfully.",
+      qrCodeResponse: { status: "failed", providerError: "CPF irregular no adquirente" },
+    });
+    expect(details.acquirerMessage).toBe("CPF irregular no adquirente");
+
+    // Diagnostic sanitizer redacts PII and secrets
+    const safe = sanitizeDiagnosticText("Erro para ana@exemplo.com CPF 529.982.247-25 Bearer eyJhbGciOiJIUzI1NiJ9.abc");
+    expect(safe).not.toContain("ana@exemplo.com");
+    expect(safe).not.toContain("529.982.247-25");
+    expect(safe).not.toContain("eyJhbGciOiJIUzI1NiJ9");
   });
 
   it("builds safe URL-encoded status URLs", () => {
@@ -699,6 +751,52 @@ describe("liberpay router end-to-end", () => {
     // API authoritatively returned pending, so forged PAID webhook is rejected (401) and status stays PENDING
     expect(forgedRes?.status).toBe(401);
     expect(getTrackedLiberPayStatus(txId)).toBe("PENDING");
+  });
+
+  it("never converts a LiberPay/N2 Failed deposit into PENDING, never invents a QR Code, and records PII-free diagnostics", async () => {
+    const txId = "lp_n2_failed_01";
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).endsWith("/auth/token")) {
+        return new Response(JSON.stringify({ token: "jwt_n2" }), { status: 200 });
+      }
+      return new Response(
+        JSON.stringify({
+          message: "Deposit created successfully.",
+          qrCodeResponse: {
+            transactionId: txId,
+            status: "failed",
+            acquirerError: "N2 rejected deposit for cliente@exemplo.com 52998224725",
+            qrcode: null,
+          },
+        }),
+        { status: 201, headers: { "content-type": "application/json" } },
+      );
+    }) as unknown as typeof fetch;
+
+    const res = await handlePaymentRouter(
+      new Request("https://www.croca.shop/api/public/payment", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(VALID_CHECKOUT_PAYLOAD),
+      }),
+    );
+
+    expect(res?.status).toBe(424);
+    const body = (await res!.json()) as { error?: string; pix?: string };
+    expect(body.pix).toBeUndefined();
+    expect(body.error).toContain("adquirente");
+    expect(body.error).not.toContain("cliente@exemplo.com");
+    expect(body.error).not.toContain("52998224725");
+    expect(getTrackedLiberPayStatus(txId)).toBeNull();
+
+    const diags = getLiberPayDiagnostics();
+    expect(diags.length).toBeGreaterThan(0);
+    expect(diags[0]?.stage).toBe("acquirer_failed");
+    expect(diags[0]?.transactionId).toBe(txId);
+    expect(diags[0]?.httpStatus).toBe(201);
+    expect(diags[0]?.rawStatus).toBe("failed");
+    expect(JSON.stringify(diags[0])).not.toContain("cliente@exemplo.com");
+    expect(JSON.stringify(diags[0])).not.toContain("52998224725");
   });
 
   it("returns 410 Gone for all disabled payment gateway webhooks (vtxpag, hidefy, syncpay, vizzionpay)", async () => {
