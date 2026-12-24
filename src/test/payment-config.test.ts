@@ -94,14 +94,10 @@ describe("payment-config", () => {
       SYNCPAY_CLIENT_SECRET: "sp_sec",
       HIDEFY_API_KEY: "sk_live_hidefy",
     };
-    // Without LiberPay credentials, must return null — never fall back to legacy providers
-    expect(getPaymentGatewayConfig(legacyEnv)).toBeNull();
-    expect(getPaymentGatewayConfig(legacyEnv, { overrideProvider: "vtxpag" })).toBeNull();
-    expect(getPaymentGatewayConfig(legacyEnv, { overrideProvider: "vizzionpay" })).toBeNull();
-
-    // With LiberPay + legacy env vars present, always resolves to LiberPay
+    // VtxPag é a principal quando tem chave; as demais nunca assumem o checkout
+    expect(getPaymentGatewayConfig(legacyEnv)?.provider).toBe("vtxpag");
     const mixed = { ...legacyEnv, ...lpEnv };
-    expect(getPaymentGatewayConfig(mixed, { overrideProvider: "vtxpag" })?.provider).toBe("liberpay");
+    expect(getPaymentGatewayConfig(mixed, { overrideProvider: "vizzionpay" })?.provider).toBe("vtxpag");
     expect(getProviderConfig("vizzionpay", legacyEnv)).toEqual({
       provider: "vizzionpay",
       publicKey: "vizz_pub",
@@ -122,7 +118,7 @@ describe("payment-config", () => {
     expect(() => validateGatewayBaseUrl("https://evil.example.com")).toThrow();
   });
 
-  it("reports LiberPay as sole active gateway in status and never leaks secrets", () => {
+  it("reports vtxpag as primary gateway in status and never leaks secrets", () => {
     const dualEnv = {
       LIBERPAY_CLIENT_ID: "lp_client_sensitive_123",
       LIBERPAY_CLIENT_SECRET: "lp_sk_super_secret_456",
@@ -133,11 +129,11 @@ describe("payment-config", () => {
     };
 
     const status = getPaymentGatewaysStatus(dualEnv, "vtxpag");
-    expect(status.activeProvider).toBe("liberpay");
+    expect(status.activeProvider).toBe("vtxpag");
     expect(status.selectionSource).toBe("auto");
     expect(status.providers.liberpay.configured).toBe(true);
     expect(status.providers.liberpay.webhookSecretConfigured).toBe(true);
-    expect(status.providers.vtxpag.configured).toBe(false);
+    expect(status.providers.vtxpag.configured).toBe(true);
     expect(status.providers.vizzionpay.configured).toBe(false);
     expect(status.providers.syncpay.configured).toBe(false);
     expect(status.providers.hidefy.configured).toBe(false);
@@ -852,9 +848,8 @@ describe("liberpay router end-to-end", () => {
     expect(depositCount).toBe(2);
   });
 
-  it("returns 410 Gone for all disabled payment gateway webhooks (vtxpag, hidefy, syncpay, vizzionpay)", async () => {
+  it("returns 410 Gone for all disabled payment gateway webhooks (hidefy, syncpay, vizzionpay)", async () => {
     for (const path of [
-      "/api/public/vtxpag-webhook",
       "/api/public/hidefy-webhook",
       "/api/public/syncpay-webhook",
       "/api/public/vizzionpay-webhook",

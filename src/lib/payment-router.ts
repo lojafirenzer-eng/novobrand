@@ -29,6 +29,7 @@ import {
   type PaymentGatewayConfig,
   type PaymentProvider,
 } from "@/lib/payment-config";
+import { handleVtxPagRouter } from "@/lib/vtxpag-router";
 import { readEnv } from "@/lib/recovery/edge-crypto";
 import {
   markAttributedOrderStatus,
@@ -979,6 +980,16 @@ async function handleLiberPayWebhookPost(request: Request): Promise<Response> {
 }
 
 export async function handlePaymentRouter(request: Request): Promise<Response | null> {
+  // VtxPag assume o Pix assim que a chave privada estiver cadastrada na Vercel.
+  // Sem a chave, o checkout continua na LiberPay; o webhook da LiberPay segue ativo para cobranças antigas.
+  const route = new URL(request.url).pathname;
+  if (
+    route === "/api/public/vtxpag-webhook" ||
+    ((route === "/api/public/payment" || route === "/api/public/payment-status") &&
+      getPaymentGatewayConfig()?.provider === "vtxpag")
+  ) {
+    return handleVtxPagRouter(request);
+  }
   const pathname = new URL(request.url).pathname;
   if (pathname === "/api/public/payment") {
     if (request.method === "GET") return handlePaymentGet();
@@ -992,8 +1003,7 @@ export async function handlePaymentRouter(request: Request): Promise<Response | 
     return handleLiberPayWebhookPost(request);
   }
   if (
-    (pathname === "/api/public/vtxpag-webhook" ||
-      pathname === "/api/public/hidefy-webhook" ||
+    (pathname === "/api/public/hidefy-webhook" ||
       pathname === "/api/public/syncpay-webhook" ||
       pathname === "/api/public/vizzionpay-webhook") &&
     request.method === "POST"

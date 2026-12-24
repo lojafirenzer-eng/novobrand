@@ -473,9 +473,9 @@ export function getPaymentGatewayConfig(
   env: Record<string, string | undefined> = defaultEnv(),
   _options?: { overrideProvider?: PaymentProvider | null },
 ): PaymentGatewayConfig | null {
-  // Only LiberPay is active for new Pix charges. Other gateways (vtxpag, VizzionPay, SyncPay, HideFy)
-  // are disabled so leftover PAYMENT_PROVIDER or old credentials in Secrets can never hijack checkout.
-  return getProviderConfig("liberpay", env);
+  // VtxPag é a gateway principal quando a chave privada existe; senão, LiberPay.
+  // VizzionPay, SyncPay e HideFy seguem desativadas.
+  return getProviderConfig("vtxpag", env) ?? getProviderConfig("liberpay", env);
 }
 
 /**
@@ -486,6 +486,13 @@ export function getPaymentGatewaysStatus(
   env: Record<string, string | undefined> = defaultEnv(),
   _overrideProvider: PaymentProvider | null = runtimePaymentProviderOverride,
 ): PaymentGatewaysStatus {
+  let vtxpagCfg: VtxPagConfig | null = null;
+  try {
+    const cfg = getProviderConfig("vtxpag", env);
+    if (cfg && cfg.provider === "vtxpag") vtxpagCfg = cfg;
+  } catch {
+    vtxpagCfg = null;
+  }
   let liberpayCfg: LiberPayConfig | null = null;
   try {
     const cfg = getProviderConfig("liberpay", env);
@@ -495,17 +502,17 @@ export function getPaymentGatewaysStatus(
   }
 
   return {
-    activeProvider: liberpayCfg ? "liberpay" : null,
+    activeProvider: vtxpagCfg ? "vtxpag" : liberpayCfg ? "liberpay" : null,
     selectionSource: "auto",
     adminOverride: null,
     envProvider: null,
     providers: {
       vtxpag: {
-        configured: false,
-        apiBaseUrl: null,
-        productCodeConfigured: false,
-        webhookSecretConfigured: false,
-        splitsCount: 0,
+        configured: Boolean(vtxpagCfg),
+        apiBaseUrl: vtxpagCfg?.apiBaseUrl ?? null,
+        productCodeConfigured: Boolean(vtxpagCfg?.productCode),
+        webhookSecretConfigured: Boolean(vtxpagCfg?.webhookSecret),
+        splitsCount: vtxpagCfg?.splits?.length ?? 0,
         supportsPix: true,
         supportsCard: false,
       },
