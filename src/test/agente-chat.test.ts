@@ -54,7 +54,7 @@ describe("motor interno de correspondência", () => {
     const r = responderPelaBase("vocês patrocinam time de futebol amador?", KB_LOCAL);
     expect(r.fonte).toBe("acolhimento");
     expect(r.score).toBeLessThan(SCORE_MINIMO);
-    expect(r.respostas.join(" ")).toMatch(/vendas@croca\.shop/);
+    expect(r.respostas.join(" ")).not.toMatch(/@croca\.shop|e-mail/);
     expect(r.kbId).toBeNull();
   });
 

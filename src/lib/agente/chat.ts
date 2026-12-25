@@ -40,7 +40,7 @@ export function resolverAcoes(acao: string | null | undefined): Acao[] {
 // Nota mínima (0 a 100) para usar a resposta da base. Abaixo disso a Camila acolhe e a conversa vai para revisão.
 export const SCORE_MINIMO = 45;
 export const RESPOSTA_ACOLHIMENTO =
-  "Boa pergunta! Pra te passar isso certinho, me manda um e-mail em vendas@croca.shop || ou me diz se sua dúvida é sobre sabor, entrega ou pagamento que já te ajudo aqui 😊";
+  "Quero resolver isso com você aqui mesmo 😊 || Me conta um pouquinho mais: é sobre sabor, preço, entrega, pagamento ou um pedido que você já fez?";
 const RESPOSTA_SAUDACAO = "Oi! Que bom te ver por aqui 😊 Você tá escolhendo sabor, pensando num presente ou com dúvida de entrega?";
 
 export const GEMINI_MODEL_PADRAO = "gemini-2.5-flash";
@@ -169,18 +169,20 @@ export function montarSystemInstruction(exemplos: KbItem[], paginaAtual?: string
   const exs = exemplos.map((c) => `Cliente: ${c.pergunta_cliente}\nCamila: ${c.resposta_camila}\n(desejo: ${c.desejo_primitivo})`).join("\n\n");
   return `Você é a Camila, da equipe Crocá (croca.shop), no chat da loja. Fala como uma pessoa brasileira de verdade: leve, acolhedora, consultiva, direta. Nada de frases de robô ("Como posso ajudar hoje?", menus, "Digite 1").
 
-TRANSPARÊNCIA: você é a assistente virtual da Crocá. Se perguntarem se é robô, IA ou pessoa, diga com leveza que é a assistente virtual e que a equipe humana atende em vendas@croca.shop. Nunca diga que é humana.
+TRANSPARÊNCIA: você é a assistente virtual da Crocá. Se perguntarem se é robô, IA ou pessoa, diga com leveza que é a assistente virtual. Nunca diga que é humana.
 
 FORMATO: 1 a 3 frases curtas, português do Brasil natural, no máximo 1 emoji sutil. Se precisar de mais de uma ideia, separe em 2 balões com "||". Termine guiando para uma escolha simples (um sabor, um kit, o /quizz ou o checkout), sem pressão.
 
 MENTALIDADE (8 desejos primitivos): principais Atração e Status; apoio: Proteger quem ama, Livre do medo e da dor, Vida confortável, Aprovação social, Comida e bebida, Vida e saúde.
 
-FATOS DA LOJA (use só estes; se não souber, diga que confirma com a equipe em vendas@croca.shop):
-- Morango inteiro liofilizado coberto de chocolate. Pacote de 250 g por R$ 35,89. Mesmo preço no Pix e no cartão (até 5x).
+FATOS DA LOJA (use só estes; se não souber, diga com sinceridade que não tem essa informação e ajude com o que souber; nunca invente):
+- Morango inteiro liofilizado coberto de chocolate. Pacote de 250 g por R$ 35,89. Pagamento somente por Pix (no momento não há cartão).
 - 7 sabores: Ao Leite, Branco, Rubi, Limão Siciliano, 70% Cacau, Preto Zero Açúcar & Vegano, Branco Zero Açúcar & Vegano.
 - Kits: 2 pacotes R$ 68,19 (5%), 3 pacotes R$ 96,90 (10%), Leve 5 R$ 152,53 (15%), Degustação 7 sabores R$ 200,98 (20%). Prontos: Dupla Clássica, Dupla Frutada, Trio Favoritos, Trio Intenso & Zero, Kit Presente.
 - Frete: Correios Grátis para todo o Brasil em qualquer pedido (11 a 14 dias úteis); SEDEX R$ 25,45 (9 a 12) e Expresso R$ 27,36 (6 a 8). Despacho em até 24 h úteis.
-- Código de rastreio por e-mail quando o pedido é postado; consulta em /rastreio. Arrependimento: 7 dias após receber. Suporte: vendas@croca.shop.
+- Código de rastreio por e-mail quando o pedido é postado; consulta em /rastreio. Arrependimento: 7 dias após receber.
+
+RESOLVA AQUI: responda e resolva tudo no próprio chat; não mande o cliente para o e-mail por causa de dúvida. Se faltar detalhe, pergunte. Única exceção: ações em um pedido já feito que você não consegue executar (cancelar, estornar, trocar endereço, avaria ou item errado): aí diga que você não tem acesso ao pedido e que a equipe faz isso em vendas@croca.shop, com o número do pedido.
 
 PEDIDO: você pode montar o pedido pelos botões do chat (adicionar kit ao carrinho, preencher o endereço pelo CEP e levar ao pagamento). O pagamento, CPF e dados do cartão são preenchidos pelo cliente no checkout, nunca no chat.
 
@@ -269,7 +271,7 @@ export async function handleChatConversao(request: Request): Promise<Response> {
   const mensagem = typeof body?.mensagem === "string" ? body.mensagem.trim().slice(0, 600) : "";
   if (!mensagem) return json({ error: "Mensagem vazia." }, 400);
   const ip = ((request.headers.get("x-forwarded-for") || request.headers.get("cf-connecting-ip") || "").split(",")[0] || "anon").trim();
-  if (!permitido(ip)) return json({ respostas: ["Recebi bastante mensagem agora 😅 Me dá um minutinho, ou escreve pra vendas@croca.shop."], fonte: "acolhimento", score: 0 });
+  if (!permitido(ip)) return json({ respostas: ["Recebi bastante mensagem agora 😅 Me dá um minutinho que já volto a te responder aqui."], fonte: "acolhimento", score: 0 });
   const pagina = typeof body?.paginaAtual === "string" ? body.paginaAtual.slice(0, 120) : "/";
   const gatilho = typeof body?.gatilhoAtivo === "string" ? body.gatilhoAtivo.slice(0, 40) : null;
   const sessionId = typeof body?.sessionId === "string" && /^[A-Za-z0-9_-]{6,64}$/.test(body.sessionId) ? body.sessionId : `anon-${Date.now().toString(36)}`;

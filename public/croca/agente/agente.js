@@ -183,7 +183,7 @@
       '<div class="cag-head"><span class="cag-av">' + AVATAR + '<span class="cag-dot" aria-hidden="true"></span></span><div><strong>Camila • Equipe Crocá</strong><small>Responde em instantes</small></div><button type="button" class="cag-x" aria-label="Fechar conversa">×</button></div>' +
       '<div class="cag-msgs" aria-live="polite"></div>' +
       '<form class="cag-form"><input type="text" maxlength="600" autocomplete="off" placeholder="Escreva sua dúvida…" aria-label="Sua mensagem"><button class="cag-send" type="submit">Enviar</button></form>' +
-      '<div class="cag-note">Assistente virtual da Crocá · equipe humana em vendas@croca.shop</div>';
+      '<div class="cag-note">Assistente virtual da Crocá</div>';
     root.insertBefore(win, btn);
     msgsEl = win.querySelector(".cag-msgs");
     input = win.querySelector("input");
@@ -232,7 +232,7 @@
     await wait(rand(TEMPOS.lendoMin, TEMPOS.lendoMax));
     var typing = showTyping();
     var data = await reqP;
-    var respostas = (data && Array.isArray(data.respostas) && data.respostas.length) ? data.respostas : ["Ops, minha conexão oscilou aqui. Pode mandar de novo? Se preferir, a equipe responde em vendas@croca.shop."];
+    var respostas = (data && Array.isArray(data.respostas) && data.respostas.length) ? data.respostas : ["Ops, minha conexão oscilou aqui. Pode mandar de novo?"];
     // Tempo total da 1ª resposta entre respostaMin e respostaMax: texto curto perto de 7 s, longo perto de 15 s.
     var len1 = String(respostas[0]).length;
     var alvo = TEMPOS.respostaMin + Math.min(1, len1 / 220) * (TEMPOS.respostaMax - TEMPOS.respostaMin - 1.5) + Math.random() * 1.5;
@@ -380,7 +380,7 @@
       var temItens = cart().count > 0;
       camilaDiz(
         temItens
-          ? "Endereço salvo ✅ No pagamento já vai estar tudo preenchido, só falta seu nome, e-mail, CPF e celular. Aí é escolher Pix ou cartão."
+          ? "Endereço salvo ✅ No pagamento já vai estar tudo preenchido, só falta seu nome, e-mail, CPF e celular. Aí é só pagar no Pix."
           : "Endereço salvo ✅ Agora me diz o que você quer levar que eu monto o carrinho, ou escolhe um kit:",
         temItens
           ? [{ tipo: "checkout", rotulo: "Ir para o pagamento" }]
