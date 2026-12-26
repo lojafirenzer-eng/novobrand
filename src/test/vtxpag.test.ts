@@ -114,7 +114,7 @@ describe("vtxpag payment-config", () => {
     expect(() => parseVtxPagSplitsEnv(JSON.stringify([{ account_id: uuid2, percent: 10.123 }]))).toThrow();
   });
 
-  it("ignores legacy PAYMENT_PROVIDER=liberpay and all other gateway keys when the vtxpag key exists", () => {
+  it("keeps LiberPay as primary even when the vtxpag key exists, and uses vtxpag only as reserve", () => {
     const pollutedEnv = {
       PAYMENT_PROVIDER: "liberpay",
       LIBERPAY_CLIENT_ID: "lp_id",
@@ -126,18 +126,19 @@ describe("vtxpag payment-config", () => {
       HIDEFY_SECRET_KEY: "sk_live_hidefy",
     };
 
-    // Sem chave da VtxPag, a LiberPay continua como reserva
+    // Sem as chaves da LiberPay, a VtxPag assume
+    expect(getPaymentGatewayConfig({ FLUXA_API_KEY: "sk_live_vtxpag_only" })?.provider).toBe("vtxpag");
     expect(getPaymentGatewayConfig(pollutedEnv)?.provider).toBe("liberpay");
 
-    // With FLUXA_API_KEY, must always resolve to vtxpag even if PAYMENT_PROVIDER=liberpay
+    // Com as duas chaves, sempre LiberPay
     const active = getPaymentGatewayConfig(
       { ...pollutedEnv, FLUXA_API_KEY: "sk_live_vtxpag_only" },
-      { overrideProvider: "liberpay" },
+      { overrideProvider: "vtxpag" },
     );
-    expect(active?.provider).toBe("vtxpag");
+    expect(active?.provider).toBe("liberpay");
 
-    const status = getPaymentGatewaysStatus({ ...pollutedEnv, FLUXA_API_KEY: "sk_live_vtxpag_only" }, "liberpay");
-    expect(status.activeProvider).toBe("vtxpag");
+    const status = getPaymentGatewaysStatus({ ...pollutedEnv, FLUXA_API_KEY: "sk_live_vtxpag_only" }, "vtxpag");
+    expect(status.activeProvider).toBe("liberpay");
     expect(status.providers.vtxpag.configured).toBe(true);
     expect(status.providers.liberpay.configured).toBe(true);
     expect(status.providers.vizzionpay.configured).toBe(false);
@@ -795,5 +796,33 @@ describe("vtxpag router end-to-end", () => {
     expect(body["transaction"]).toBe("vtx_tx_recovered_1");
     expect(body["status"]).toBe("PENDING");
     expect(body["pix"]).toBe("00020126580014br.gov.bcb.pix0136recovered");
+  });
+
+  it("with LiberPay as primary, still confirms a Pix created earlier on vtxpag", async () => {
+    process.env["LIBERPAY_CLIENT_ID"] = "lp_id";
+    process.env["LIBERPAY_CLIENT_SECRET"] = "lp_secret";
+    const txId = "vtx_tx_before_switch";
+    const calls: string[] = [];
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const target = String(input);
+      calls.push(target);
+      if (target === "https://api.liberpay.pro/auth/token") {
+        return new Response(JSON.stringify({ token: "t" }), { status: 200 });
+      }
+      if (target.startsWith("https://api.liberpay.pro/")) {
+        return new Response(JSON.stringify({ error: "not found" }), { status: 404 });
+      }
+      if (target === `${DEFAULT_VTXPAG_API_BASE}/transactions/${txId}?pix=1`) {
+        return new Response(JSON.stringify({ id: txId, status: "paid", amount_cents: 3589 }), { status: 200 });
+      }
+      return new Response("not mocked", { status: 500 });
+    }) as unknown as typeof fetch;
+
+    const res = await handlePaymentRouter(
+      new Request(`https://www.croca.shop/api/public/payment-status?id=${txId}`),
+    );
+    expect(res?.status).toBe(200);
+    expect(await res!.json()).toEqual({ status: "PAID" });
+    expect(calls[0]).toBe("https://api.liberpay.pro/auth/token");
   });
 });

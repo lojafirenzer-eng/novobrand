@@ -94,10 +94,10 @@ describe("payment-config", () => {
       SYNCPAY_CLIENT_SECRET: "sp_sec",
       HIDEFY_API_KEY: "sk_live_hidefy",
     };
-    // VtxPag é a principal quando tem chave; as demais nunca assumem o checkout
+    // LiberPay é a principal; VtxPag só entra sem as chaves da LiberPay; as demais nunca assumem
     expect(getPaymentGatewayConfig(legacyEnv)?.provider).toBe("vtxpag");
     const mixed = { ...legacyEnv, ...lpEnv };
-    expect(getPaymentGatewayConfig(mixed, { overrideProvider: "vizzionpay" })?.provider).toBe("vtxpag");
+    expect(getPaymentGatewayConfig(mixed, { overrideProvider: "vtxpag" })?.provider).toBe("liberpay");
     expect(getProviderConfig("vizzionpay", legacyEnv)).toEqual({
       provider: "vizzionpay",
       publicKey: "vizz_pub",
@@ -118,7 +118,7 @@ describe("payment-config", () => {
     expect(() => validateGatewayBaseUrl("https://evil.example.com")).toThrow();
   });
 
-  it("reports vtxpag as primary gateway in status and never leaks secrets", () => {
+  it("reports LiberPay as primary gateway in status and never leaks secrets", () => {
     const dualEnv = {
       LIBERPAY_CLIENT_ID: "lp_client_sensitive_123",
       LIBERPAY_CLIENT_SECRET: "lp_sk_super_secret_456",
@@ -129,7 +129,7 @@ describe("payment-config", () => {
     };
 
     const status = getPaymentGatewaysStatus(dualEnv, "vtxpag");
-    expect(status.activeProvider).toBe("vtxpag");
+    expect(status.activeProvider).toBe("liberpay");
     expect(status.selectionSource).toBe("auto");
     expect(status.providers.liberpay.configured).toBe(true);
     expect(status.providers.liberpay.webhookSecretConfigured).toBe(true);

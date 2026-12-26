@@ -473,9 +473,9 @@ export function getPaymentGatewayConfig(
   env: Record<string, string | undefined> = defaultEnv(),
   _options?: { overrideProvider?: PaymentProvider | null },
 ): PaymentGatewayConfig | null {
-  // VtxPag é a gateway principal quando a chave privada existe; senão, LiberPay.
+  // LiberPay é a gateway principal do Pix; VtxPag só assume se as chaves da LiberPay não existirem.
   // VizzionPay, SyncPay e HideFy seguem desativadas.
-  return getProviderConfig("vtxpag", env) ?? getProviderConfig("liberpay", env);
+  return getProviderConfig("liberpay", env) ?? getProviderConfig("vtxpag", env);
 }
 
 /**
@@ -502,7 +502,7 @@ export function getPaymentGatewaysStatus(
   }
 
   return {
-    activeProvider: vtxpagCfg ? "vtxpag" : liberpayCfg ? "liberpay" : null,
+    activeProvider: liberpayCfg ? "liberpay" : vtxpagCfg ? "vtxpag" : null,
     selectionSource: "auto",
     adminOverride: null,
     envProvider: null,

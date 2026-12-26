@@ -25,6 +25,7 @@ import {
 } from "@/lib/liberpay";
 import {
   getPaymentGatewayConfig,
+  getProviderConfig,
   type LiberPayConfig,
   type PaymentGatewayConfig,
   type PaymentProvider,
@@ -41,11 +42,11 @@ import type { RecoveryCycleId } from "@/lib/recovery/types";
 // @ts-expect-error plain browser module without type declarations
 import { buildOrder, isSellableKit, isValidCpf, isValidPhone, isValidCep, normalizeCoupon, MAX_INSTALLMENTS, MAX_ORDER_VALUE } from "../../public/cart/cart-core.js";
 
-// Centralized server-side payment router (LiberPay exclusive):
+// Centralized server-side payment router (LiberPay primary, VtxPag only as reserve):
 //   - GET / POST /api/public/payment
 //   - GET /api/public/payment-status
 //   - POST /api/public/liberpay-webhook
-// Other gateways (vtxpag, HideFy, SyncPay, VizzionPay) are disabled and return 410.
+// Other gateways (HideFy, SyncPay, VizzionPay) are disabled and return 410.
 
 const digits = (s: string) => s.replace(/\D/g, "");
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -979,9 +980,28 @@ async function handleLiberPayWebhookPost(request: Request): Promise<Response> {
   return okText();
 }
 
+// Pix gerado na VtxPag antes da troca: o cliente ainda precisa ver o pagamento confirmado.
+async function handleStatusWithVtxPagHistory(request: Request): Promise<Response> {
+  const id = new URL(request.url).searchParams.get("id") || "";
+  if (getTrackedLiberPayOrder(id)?.provider === "vtxpag") {
+    return (await handleVtxPagRouter(request)) ?? json({ error: "Não encontrado." }, 404);
+  }
+  const res = await handlePaymentStatusGet(request);
+  if (res.status !== 404 && res.status !== 424) return res;
+  let hasVtxPag = false;
+  try {
+    hasVtxPag = Boolean(getProviderConfig("vtxpag"));
+  } catch {
+    hasVtxPag = false;
+  }
+  if (!hasVtxPag) return res;
+  const legacy = await handleVtxPagRouter(request);
+  return legacy?.ok ? legacy : res;
+}
+
 export async function handlePaymentRouter(request: Request): Promise<Response | null> {
-  // VtxPag assume o Pix assim que a chave privada estiver cadastrada na Vercel.
-  // Sem a chave, o checkout continua na LiberPay; o webhook da LiberPay segue ativo para cobranças antigas.
+  // LiberPay gera todo Pix novo. A VtxPag só assume se as chaves da LiberPay não existirem;
+  // o webhook e a consulta de status dela seguem ativos para os Pix já gerados lá.
   const route = new URL(request.url).pathname;
   if (
     route === "/api/public/vtxpag-webhook" ||
@@ -997,7 +1017,7 @@ export async function handlePaymentRouter(request: Request): Promise<Response | 
     return null;
   }
   if (pathname === "/api/public/payment-status" && request.method === "GET") {
-    return handlePaymentStatusGet(request);
+    return handleStatusWithVtxPagHistory(request);
   }
   if (pathname === "/api/public/liberpay-webhook" && request.method === "POST") {
     return handleLiberPayWebhookPost(request);

@@ -12,6 +12,7 @@ import {
 } from "@/lib/liberpay";
 import {
   getPaymentGatewayConfig,
+  getProviderConfig,
   type PaymentGatewayConfig,
   type PaymentProvider,
 } from "@/lib/payment-config";
@@ -569,7 +570,8 @@ async function handlePaymentStatusGet(request: Request): Promise<Response> {
 
   let gateway: PaymentGatewayConfig | null = null;
   try {
-    gateway = getPaymentGatewayConfig();
+    // Lê a VtxPag direto: Pix gerados nela continuam consultáveis com a LiberPay como principal.
+    gateway = getProviderConfig("vtxpag");
   } catch {
     return json({ error: "Pagamentos indisponíveis." }, 503);
   }
