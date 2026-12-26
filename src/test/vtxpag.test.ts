@@ -798,10 +798,13 @@ describe("vtxpag router end-to-end", () => {
     expect(body["pix"]).toBe("00020126580014br.gov.bcb.pix0136recovered");
   });
 
-  it("with LiberPay as primary, still confirms a Pix created earlier on vtxpag", async () => {
+  it.each([
+    ["404", 404, { error: "not found" }],
+    ["200 sem status", 200, {}],
+  ])("with LiberPay as primary, still confirms a Pix created earlier on vtxpag (LiberPay %s)", async (_n, lpStatus, lpBody) => {
     process.env["LIBERPAY_CLIENT_ID"] = "lp_id";
     process.env["LIBERPAY_CLIENT_SECRET"] = "lp_secret";
-    const txId = "vtx_tx_before_switch";
+    const txId = `vtx_tx_before_switch_${lpStatus}`;
     const calls: string[] = [];
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const target = String(input);
@@ -810,7 +813,7 @@ describe("vtxpag router end-to-end", () => {
         return new Response(JSON.stringify({ token: "t" }), { status: 200 });
       }
       if (target.startsWith("https://api.liberpay.pro/")) {
-        return new Response(JSON.stringify({ error: "not found" }), { status: 404 });
+        return new Response(JSON.stringify(lpBody), { status: lpStatus });
       }
       if (target === `${DEFAULT_VTXPAG_API_BASE}/transactions/${txId}?pix=1`) {
         return new Response(JSON.stringify({ id: txId, status: "paid", amount_cents: 3589 }), { status: 200 });

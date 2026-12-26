@@ -987,7 +987,9 @@ async function handleStatusWithVtxPagHistory(request: Request): Promise<Response
     return (await handleVtxPagRouter(request)) ?? json({ error: "Não encontrado." }, 404);
   }
   const res = await handlePaymentStatusGet(request);
-  if (res.status !== 404 && res.status !== 424) return res;
+  // A LiberPay responde "pendente" até para id que ela não conhece, então só um status final encerra aqui.
+  if (res.ok && (await statusOf(res)) !== "PENDING") return res;
+  if (!res.ok && res.status !== 404 && res.status !== 424) return res;
   let hasVtxPag = false;
   try {
     hasVtxPag = Boolean(getProviderConfig("vtxpag"));
@@ -996,7 +998,13 @@ async function handleStatusWithVtxPagHistory(request: Request): Promise<Response
   }
   if (!hasVtxPag) return res;
   const legacy = await handleVtxPagRouter(request);
-  return legacy?.ok ? legacy : res;
+  if (!legacy?.ok) return res;
+  return !res.ok || (await statusOf(legacy)) !== "PENDING" ? legacy : res;
+}
+
+async function statusOf(res: Response): Promise<string> {
+  const body = (await res.clone().json().catch(() => null)) as { status?: string } | null;
+  return body?.status ?? "";
 }
 
 export async function handlePaymentRouter(request: Request): Promise<Response | null> {
