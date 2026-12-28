@@ -157,3 +157,35 @@ describe("kits (desconto progressivo)", () => {
   });
 });
 
+describe("mix 100 g", () => {
+  it("keeps KITS at 7 flavors and exposes Mix 100 g at R$ 19,89", async () => {
+    // @ts-expect-error plain browser module without type declarations
+    const { MIX_PRODUCT, findKit, isSellableKit, buildOrder, consolidatePacks } = await import("../../public/cart/cart-core.js");
+    expect(KITS).toHaveLength(7);
+    expect(MIX_PRODUCT).toMatchObject({ id: "croca-mix-100g", dose: "100 g", price: 19.89, mix: true });
+    expect(findKit("croca-mix-100g")).toBe(MIX_PRODUCT);
+    expect(findKit("Mix 100 g")).toBe(MIX_PRODUCT);
+    expect(isSellableKit("croca-mix-100g")).toBe(true);
+
+    const s = summarize([{ id: "croca-mix-100g", qty: 1 }]);
+    expect(s.subtotal).toBe(19.89);
+    expect(s.installment).toBe(3.98);
+
+    const o = buildOrder([{ id: "croca-mix-100g", qty: 2 }], { cep: "01310000" }, "https://loja.com");
+    expect(o.products[0]).toMatchObject({
+      code: "croca-mix-100g",
+      name: "Crocá (Mix Sortido (1 pacote) · 100 g)",
+      unit_price: 1989,
+      quantity: 2,
+      image_url: "https://loja.com/croca/embalagens/mix-sortido-100g.webp",
+    });
+    expect(o.totals.products).toBe(3978);
+
+    expect(consolidatePacks([{ id: "croca-mix-100g", qty: 2 }])).toEqual([{ id: "croca-mix-100g", qty: 2 }]);
+    expect(consolidatePacks([{ id: "croca-mix-100g", qty: 1 }, { id: "croca-leite", qty: 1 }])).toEqual([
+      { id: "croca-mix-100g", qty: 1 },
+      { id: "croca-leite", qty: 1 },
+    ]);
+  });
+});
+

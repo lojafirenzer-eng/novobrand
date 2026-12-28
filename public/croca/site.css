@@ -121,6 +121,7 @@ p { margin: 0 0 var(--sp-4); }
 
 .picker__label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 700; font-size: .9rem; margin-bottom: 10px; }
 .picker__label span { font-weight: 500; color: var(--color-muted); font-size: .85rem; }
+.picker__label .picker__weight { display: inline-flex; align-items: center; margin-left: 6px; padding: 2px 8px; border-radius: var(--radius-pill); background: #f6ece6; color: var(--color-primary); font-weight: 700; font-size: .78rem; line-height: 1.25; }
 .flavors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: var(--sp-4); }
 .buyqty { margin-bottom: var(--sp-4); }
 .buyqty .picker__label { flex-wrap: wrap; }
@@ -128,11 +129,17 @@ p { margin: 0 0 var(--sp-4); }
 .buyqty__btn { width: 48px; height: 46px; border: 0; background: transparent; font-size: 1.4rem; line-height: 1; cursor: pointer; color: var(--color-primary); }
 .buyqty__btn:disabled { opacity: .3; cursor: not-allowed; }
 .buyqty__value { min-width: 48px; text-align: center; font-weight: 800; font-size: 1.05rem; }
-.flavor { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 7px 5px 8px; background: var(--color-surface); border: 2px solid var(--color-line); border-radius: var(--radius-md); cursor: pointer; font: 600 .75rem/1.15 var(--font-body); color: var(--color-primary); text-align: center; transition: border-color .15s ease, transform .15s ease; }
+.flavor { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 5px 8px; background: var(--color-surface); border: 2px solid var(--color-line); border-radius: var(--radius-md); cursor: pointer; font: 600 .75rem/1.15 var(--font-body); color: var(--color-primary); text-align: center; transition: border-color .15s ease, transform .15s ease; }
 .flavor img { width: 100%; aspect-ratio: 1; border-radius: 9px; object-fit: cover; }
 .flavor:hover { transform: translateY(-2px); }
 .flavor.is-selected { border-color: var(--color-secondary); box-shadow: 0 0 0 3px #fde1e6; }
-.flavor__badge { position: absolute; top: -7px; right: -4px; background: var(--color-success); color: #fff; font-size: .6rem; padding: 3px 6px; border-radius: var(--radius-pill); letter-spacing: .04em; }
+.flavor__name { display: block; }
+.flavor__weight { display: inline-flex; align-items: center; justify-content: center; margin-top: auto; padding: 2px 8px; border-radius: var(--radius-pill); background: #f6ece6; color: var(--color-primary); font: 700 .66rem/1.2 var(--font-body); letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+.flavor.is-selected .flavor__weight { background: #fde1e6; color: var(--color-primary); }
+.flavor__weight--100 { background: #e7f4ec; color: var(--color-success); }
+.flavor.is-selected .flavor__weight--100 { background: var(--color-success); color: #fff; }
+.flavor__badge { position: absolute; top: -7px; right: -4px; background: var(--color-success); color: #fff; font-size: .6rem; font-weight: 700; padding: 3px 6px; border-radius: var(--radius-pill); letter-spacing: .04em; }
+.flavor__badge--mix { background: var(--color-cta); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
 
 /* Quick 1 / 2 / 3 pack selector */
 .packs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: var(--sp-4); font-variant-numeric: tabular-nums; }
@@ -159,6 +166,7 @@ p { margin: 0 0 var(--sp-4); }
 .perks svg { flex: none; color: var(--color-secondary); }
 .ship-hint { margin: 0; padding: 11px 14px; background: #f3fbf6; border: 1px solid #cce8d6; border-radius: var(--radius-sm); font-size: .84rem; color: var(--color-primary); }
 .ship-hint strong { color: var(--color-success); }
+.quiz-link { margin-top: 10px; }
 
 /* Verified customer reviews */
 .reviews-section { border-top: 1px solid var(--color-line); }
@@ -306,7 +314,7 @@ p { margin: 0 0 var(--sp-4); }
   .picker__label { font-size: .88rem; margin-bottom: 8px; }
   .flavors { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -14px 16px; padding: 8px 14px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .flavors::-webkit-scrollbar { display: none; }
-  .flavor { flex: 0 0 92px; min-height: 118px; padding: 7px 6px 8px; gap: 6px; font-size: .73rem; line-height: 1.15; scroll-snap-align: start; border-radius: 14px; }
+  .flavor { flex: 0 0 98px; min-height: 132px; padding: 7px 6px 8px; gap: 5px; font-size: .73rem; line-height: 1.15; scroll-snap-align: start; border-radius: 14px; }
   .flavor:hover { transform: none; }
   .flavor img { width: 68px; height: 68px; border-radius: 9px; object-fit: contain; }
   .flavor__badge { top: 4px; right: 4px; font-size: .56rem; padding: 2px 5px; }
@@ -588,6 +596,7 @@ p { margin: 0 0 var(--sp-4); }
   html body .tag, html body .gallery__tag, html body .cm-gift-preview__label { font-size: 12px; }
   .pack__weight, .buybar__info span, .announce, .gallery__tag, .flavor, .kitcard .card__price small, .kitpick label, .tag { font-size: 12px; }
   .flavor__badge { font-size: 11px; }
+  .flavor__weight { font-size: 11px; }
   [data-cookie-ok] { min-height: 40px; padding: 0 16px; }
 }
 
@@ -597,3 +606,253 @@ p { margin: 0 0 var(--sp-4); }
 .cookie a { color: var(--color-cta-strong); }
 .cookie button { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--color-primary); color: #fff; font: 700 .88rem/1 var(--font-body); cursor: pointer; }
 @media (max-width: 767px) { .cookie { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: none; } }
+
+/* =========================================================================
+   MOBILE FIXES (max-width: 768px) — sem alterar a versão desktop
+   Corrige: corte horizontal no seletor de sabores, sobreposição do header,
+   espaçamento vertical acima da dobra, alinhamento do preço e área inferior
+   livre para o botão flutuante de chat.
+   ========================================================================= */
+@media (max-width: 768px) {
+  html, body {
+    overflow-x: hidden;
+    overflow-x: clip;
+    max-width: 100%;
+  }
+  main, .product, .section, .footer {
+    overflow-x: hidden;
+    overflow-x: clip;
+    max-width: 100%;
+  }
+  .wrap {
+    width: 100%;
+    max-width: var(--max);
+    padding-inline: 16px;
+    margin-inline: auto;
+  }
+
+  /* 2. Header sticky + folga superior no primeiro bloco e âncora #comprar */
+  .header {
+    position: sticky;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 50;
+  }
+  .header__in {
+    height: 52px;
+    gap: 8px;
+  }
+  .product {
+    padding-top: 18px;
+    padding-bottom: 88px;
+    scroll-margin-top: 64px;
+  }
+  #titulo-produto {
+    scroll-margin-top: 68px;
+  }
+  .product__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .product__grid > *, .gallery, .buy {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .gallery__main {
+    aspect-ratio: 1 / 1;
+    max-height: 270px;
+    width: 100%;
+    max-width: 100%;
+  }
+  .gallery__thumbs {
+    margin-top: 8px;
+    gap: 8px;
+    max-width: 100%;
+  }
+  .gallery__thumbs button {
+    flex: 0 0 52px;
+    width: 52px;
+    height: 52px;
+  }
+
+  /* 4. Espaçamento vertical mais compacto acima da dobra */
+  .buy__meta {
+    gap: 4px 6px;
+    margin-bottom: 6px;
+    font-size: .78rem;
+  }
+  .buy__title {
+    margin-top: 2px;
+    margin-bottom: 6px;
+    font-size: clamp(1.48rem, 6.2vw, 1.85rem);
+    line-height: 1.18;
+  }
+  .buy__sub {
+    margin-bottom: 10px;
+    font-size: .88rem;
+    line-height: 1.42;
+  }
+
+  /* Card de preço alinhado à esquerda, sem quebra estranha em "no Pix ou no cartão" */
+  .price-box {
+    text-align: left;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    max-width: 100%;
+  }
+  .price {
+    justify-content: flex-start;
+    align-items: baseline;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-bottom: 4px;
+    min-width: 0;
+  }
+  .price__now {
+    font-size: clamp(1.62rem, 7.2vw, 1.9rem);
+    line-height: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .price__pix-label {
+    font-size: clamp(.78rem, 3.5vw, .88rem);
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .price__detail {
+    justify-content: flex-start;
+    text-align: left;
+    font-size: .78rem;
+    gap: 4px 6px;
+  }
+
+  /* 1. Seletor de sabores: grade 2 colunas no mobile, zero corte horizontal */
+  .picker__label {
+    margin-bottom: 6px;
+    font-size: .86rem;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .flavors {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 10px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 0 12px;
+    padding: 6px 0 2px;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  .flavor {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+    justify-items: start;
+    column-gap: 8px;
+    row-gap: 2px;
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 64px;
+    padding: 7px 8px;
+    border-radius: 12px;
+    text-align: left;
+    font-size: 12px;
+    line-height: 1.15;
+    scroll-snap-align: none;
+  }
+  .flavor img {
+    grid-row: 1 / 3;
+    grid-column: 1;
+    width: 46px;
+    height: 46px;
+    min-width: 0;
+    max-width: 100%;
+    border-radius: 8px;
+    object-fit: contain;
+  }
+  .flavor__name {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    width: 100%;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.15;
+    overflow-wrap: break-word;
+  }
+  .flavor__weight {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    margin-top: 0;
+    padding: 2px 7px;
+    font-size: 11px;
+    line-height: 1.15;
+    max-width: 100%;
+  }
+  .flavor__badge {
+    top: -7px;
+    right: 6px;
+    font-size: 11px;
+    line-height: 1.1;
+    padding: 2px 6px;
+  }
+
+  .buyqty {
+    margin-bottom: 10px;
+  }
+  .buyqty__ctl {
+    height: 42px;
+  }
+  .buyqty__btn {
+    width: 44px;
+    height: 40px;
+  }
+  .buy-cta {
+    margin-bottom: 8px;
+  }
+  .buy-cta .btn {
+    min-height: 50px;
+  }
+  .quiz-link {
+    display: block;
+    padding: 12px 10px;
+    text-align: center;
+    margin: 4px 0 12px;
+  }
+  .ship-hint {
+    max-width: 100%;
+  }
+  .perks {
+    margin-top: 12px;
+    gap: 7px;
+  }
+
+  /* Evita vazamento horizontal em seções secundárias (carrossel de kits e tabela) */
+  .kits {
+    margin-inline: 0;
+    padding: 4px 2px 14px;
+    max-width: 100%;
+  }
+  .compare-wrap {
+    margin-inline: 0;
+    padding-inline: 0;
+    max-width: 100%;
+  }
+  .footer {
+    padding-bottom: 88px;
+  }
+  body.has-buybar {
+    padding-bottom: 88px;
+  }
+}
+

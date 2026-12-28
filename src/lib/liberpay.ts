@@ -15,8 +15,71 @@ export type LiberPayApiError = Error & {
   code?: string | undefined;
   apiMessage?: string | undefined;
   requestId?: string | undefined;
+  viaHeader?: string | undefined;
   latencyMs?: number | undefined;
 };
+
+export const LIBERPAY_AUTH_TIMEOUT_MS = 10_000;
+export const LIBERPAY_DEPOSIT_TIMEOUT_MS = 20_000;
+export const LIBERPAY_STATUS_TIMEOUT_MS = 8_000;
+
+export async function liberPayFetchWithTimeout(
+  fetchImpl: typeof fetch,
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  if (typeof AbortController === "undefined" || timeoutMs <= 0) {
+    return fetchImpl(url, init);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetchImpl(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function isAbortOrTimeoutError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const name = "name" in err && typeof err.name === "string" ? err.name : "";
+  const message = "message" in err && typeof err.message === "string" ? err.message : "";
+  return name === "AbortError" || name === "TimeoutError" || /timed?\s*out|aborted/i.test(message);
+}
+
+export function isLiberPayProxyUnauthorizedMessage(message: string | null | undefined): boolean {
+  const normalized = (message || "").trim().toLowerCase();
+  return normalized === "unauthorized" || normalized === "invalid proxy secret" || normalized === "forbidden proxy";
+}
+
+export function isLiberPayProxyGatewayFailure(params: {
+  proxyConfigured?: boolean | undefined;
+  httpStatus: number;
+  requestId?: string | null | undefined;
+}): boolean {
+  if (!params.proxyConfigured) return false;
+  const s = params.httpStatus;
+  return (s === 502 || s === 503 || s === 504) && !params.requestId;
+}
+
+export function extractLiberPayToken(raw: unknown): string {
+  if (!raw || typeof raw !== "object") return "";
+  const r = raw as Record<string, unknown>;
+  const dataObj = r["data"] && typeof r["data"] === "object" ? (r["data"] as Record<string, unknown>) : null;
+  const candidates = [
+    r["token"],
+    r["access_token"],
+    r["accessToken"],
+    dataObj?.["token"],
+    dataObj?.["access_token"],
+    dataObj?.["accessToken"],
+  ];
+  for (const c of candidates) {
+    if (typeof c === "string" && c.trim()) return c.trim();
+  }
+  return "";
+}
 
 export type NormalizedPixStatus = "PENDING" | "PAID" | "CANCELLED" | "FAILED";
 
@@ -103,6 +166,7 @@ function pickNonEmptyString(obj: Record<string, unknown> | null | undefined, key
   for (const k of keys) {
     const v = obj[k];
     if (typeof v === "string" && v.trim()) return v.trim();
+    if (typeof v === "number" && Number.isFinite(v)) return String(v);
   }
   return "";
 }
@@ -135,8 +199,14 @@ export function extractLiberPayErrorDetails(raw: unknown): {
     return { code: "", message: "", acquirerMessage: "", transactionId: "", rawStatus: "", responseKeys: [] };
   }
   const r = raw as Record<string, unknown>;
-  const qrResp = r["qrCodeResponse"] && typeof r["qrCodeResponse"] === "object" ? (r["qrCodeResponse"] as Record<string, unknown>) : null;
   const dataObj = r["data"] && typeof r["data"] === "object" ? (r["data"] as Record<string, unknown>) : null;
+  const qrResp =
+    (r["qrCodeResponse"] && typeof r["qrCodeResponse"] === "object"
+      ? (r["qrCodeResponse"] as Record<string, unknown>)
+      : null) ??
+    (dataObj?.["qrCodeResponse"] && typeof dataObj["qrCodeResponse"] === "object"
+      ? (dataObj["qrCodeResponse"] as Record<string, unknown>)
+      : null);
   const txObj = r["transaction"] && typeof r["transaction"] === "object" ? (r["transaction"] as Record<string, unknown>) : null;
   const nestedErr = r["error"] && typeof r["error"] === "object" ? (r["error"] as Record<string, unknown>) : null;
   const acqObj =
@@ -260,29 +330,55 @@ export function liberPayHeaders(
 export async function getLiberPayToken(
   config: Pick<LiberPayConfig, "clientId" | "clientSecret" | "apiBaseUrl"> & { proxySecret?: string | undefined },
   fetchImpl: typeof fetch = fetch,
+  timeoutMs = LIBERPAY_AUTH_TIMEOUT_MS,
 ): Promise<string> {
   const startedAt = Date.now();
-  const res = await fetchImpl(`${config.apiBaseUrl}/auth/token`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      accept: "application/json",
-      ...(config.proxySecret ? { "x-proxy-secret": config.proxySecret } : {}),
-    },
-    body: JSON.stringify({ client_id: config.clientId, client_secret: config.clientSecret }),
-  });
+  let res: Response;
+  try {
+    res = await liberPayFetchWithTimeout(
+      fetchImpl,
+      `${config.apiBaseUrl}/auth/token`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json",
+          ...(config.proxySecret ? { "x-proxy-secret": config.proxySecret } : {}),
+        },
+        body: JSON.stringify({ client_id: config.clientId, client_secret: config.clientSecret }),
+      },
+      timeoutMs,
+    );
+  } catch (cause) {
+    const latencyMs = Math.max(0, Date.now() - startedAt);
+    const isTimeout = isAbortOrTimeoutError(cause);
+    const err: LiberPayApiError = new Error(
+      isTimeout
+        ? `Tempo limite excedido (${timeoutMs}ms) ao autenticar na LiberPay`
+        : cause instanceof Error
+          ? cause.message
+          : "Falha de rede ao autenticar na LiberPay",
+    );
+    err.status = 0;
+    err.code = isTimeout ? "timeout" : "network_error";
+    err.latencyMs = latencyMs;
+    err.apiMessage = sanitizeDiagnosticText(err.message, 180);
+    throw err;
+  }
   const latencyMs = Math.max(0, Date.now() - startedAt);
   const requestId = (res.headers.get("x-request-id") || res.headers.get("cf-ray") || "").trim().slice(0, 80) || undefined;
+  const viaHeader = (res.headers.get("via") || res.headers.get("server") || "").trim().slice(0, 60) || undefined;
   const rawText = await res.text().catch(() => "");
   const parsed = parseLiberPayResponseBody(rawText);
   const data = (parsed && typeof parsed === "object" ? parsed : {}) as Record<string, unknown>;
-  const token = typeof data["token"] === "string" ? data["token"] : typeof data["access_token"] === "string" ? data["access_token"] : "";
+  const token = extractLiberPayToken(data);
   if (!res.ok || !token) {
     const details = extractLiberPayErrorDetails(data);
     const err: LiberPayApiError = new Error(`LiberPay auth ${res.status}${details.message ? `: ${details.message}` : ""}`);
     err.status = res.status;
     err.latencyMs = latencyMs;
     if (requestId) err.requestId = requestId;
+    if (viaHeader) err.viaHeader = viaHeader;
     if (details.code) err.code = details.code;
     if (details.message) err.apiMessage = details.message;
     throw err;
@@ -295,10 +391,11 @@ export async function getLiberPayToken(
 export async function liberPayAuthHeaders(
   config: Pick<LiberPayConfig, "clientId" | "clientSecret" | "authMode" | "apiBaseUrl"> & { proxySecret?: string | undefined },
   fetchImpl: typeof fetch = fetch,
+  timeoutMs = LIBERPAY_AUTH_TIMEOUT_MS,
 ): Promise<Record<string, string>> {
   const relay: Record<string, string> = config.proxySecret ? { "x-proxy-secret": config.proxySecret } : {};
   if (config.authMode === "bearer" && config.clientId) {
-    const token = await getLiberPayToken(config, fetchImpl);
+    const token = await getLiberPayToken(config, fetchImpl, timeoutMs);
     return { Authorization: `Bearer ${token}`, ...relay };
   }
   return { ...liberPayHeaders(config), ...relay };
@@ -324,18 +421,20 @@ function resolvePublicShopUrl(rawOrigin: string | undefined): string {
       /* ignore invalid */
     }
   }
-  return "https://croca.com.br";
+  return "https://www.croca.shop";
 }
 
 function normalizePhoneDigits(phone: string): string {
   let d = digits(phone);
   if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+  if (d.length === 12 && d.startsWith("0")) d = d.slice(1);
   return d;
 }
 
 function normalizePayerName(name: string): string {
   return name
-    .replace(/[\x00-\x1f\x7f]/g, " ")
+    .replace(/[\x00-\x1f\x7f\u200B-\u200D\uFEFF]/g, " ")
+    .replace(/[\uD800-\uDFFF]/g, "")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 120);
@@ -405,6 +504,28 @@ export type LiberPayDepositInspection =
       responseKeys: string[];
     };
 
+const PIX_CODE_KEYS = [
+  "qrcode",
+  "qr_code",
+  "qrCode",
+  "pixCode",
+  "pix_code",
+  "copyPaste",
+  "copy_paste",
+  "emv",
+  "payload",
+  "brcode",
+  "br_code",
+  "pix_copia_e_cola",
+  "qr_code_text",
+  "qrCodeText",
+  "code",
+] as const;
+
+const TX_ID_KEYS = ["transactionId", "transaction_id", "id", "uuid", "reference"] as const;
+const STATUS_KEYS = ["transactionStatus", "status"] as const;
+const EXPIRES_KEYS = ["expiresAt", "expires_at", "expirationDate", "expiration_date"] as const;
+
 /**
  * Strictly inspects a LiberPay POST /payments/deposit response.
  * - Rejects non-2xx HTTP statuses.
@@ -432,30 +553,40 @@ export function inspectLiberPayDepositResponse(httpStatus: number, raw: unknown)
   }
 
   const root = raw as Record<string, unknown>;
+  const rootData = root["data"] && typeof root["data"] === "object" ? (root["data"] as Record<string, unknown>) : null;
   const qrResp =
-    root["qrCodeResponse"] && typeof root["qrCodeResponse"] === "object"
+    (root["qrCodeResponse"] && typeof root["qrCodeResponse"] === "object"
       ? (root["qrCodeResponse"] as Record<string, unknown>)
-      : null;
-  const data = (
-    qrResp ??
-    (root["data"] && typeof root["data"] === "object" ? root["data"] : root)
-  ) as Record<string, unknown>;
-  const pixObj = (data["pix"] && typeof data["pix"] === "object" ? data["pix"] : {}) as Record<string, unknown>;
+      : null) ??
+    (rootData?.["qrCodeResponse"] && typeof rootData["qrCodeResponse"] === "object"
+      ? (rootData["qrCodeResponse"] as Record<string, unknown>)
+      : null);
+  const data = (qrResp ?? rootData ?? root) as Record<string, unknown>;
+  const txObj =
+    (data["transaction"] && typeof data["transaction"] === "object"
+      ? (data["transaction"] as Record<string, unknown>)
+      : null) ??
+    (root["transaction"] && typeof root["transaction"] === "object"
+      ? (root["transaction"] as Record<string, unknown>)
+      : null);
+  const pixObj =
+    (data["pix"] && typeof data["pix"] === "object" ? (data["pix"] as Record<string, unknown>) : null) ??
+    (txObj?.["pix"] && typeof txObj["pix"] === "object" ? (txObj["pix"] as Record<string, unknown>) : null) ??
+    (root["pix"] && typeof root["pix"] === "object" ? (root["pix"] as Record<string, unknown>) : null);
 
-  const transactionId = String(
-    data["transactionId"] ??
-      data["transaction_id"] ??
-      data["id"] ??
-      data["uuid"] ??
-      data["reference"] ??
-      root["transactionId"] ??
-      root["transaction_id"] ??
-      root["id"] ??
-      "",
-  ).trim();
+  const transactionId =
+    pickNonEmptyString(qrResp, TX_ID_KEYS) ||
+    pickNonEmptyString(data, TX_ID_KEYS) ||
+    pickNonEmptyString(txObj, TX_ID_KEYS) ||
+    pickNonEmptyString(rootData, TX_ID_KEYS) ||
+    pickNonEmptyString(root, TX_ID_KEYS);
 
-  const rawStatusVal = data["transactionStatus"] ?? data["status"] ?? root["transactionStatus"] ?? root["status"];
-  const rawStatus = rawStatusVal !== undefined && rawStatusVal !== null ? String(rawStatusVal).trim() : "";
+  const rawStatus =
+    pickNonEmptyString(qrResp, STATUS_KEYS) ||
+    pickNonEmptyString(data, STATUS_KEYS) ||
+    pickNonEmptyString(txObj, STATUS_KEYS) ||
+    pickNonEmptyString(rootData, STATUS_KEYS) ||
+    pickNonEmptyString(root, STATUS_KEYS);
   const status = screenStatus(rawStatus || "PENDING");
 
   if (status === "FAILED" || status === "CANCELLED") {
@@ -471,17 +602,13 @@ export function inspectLiberPayDepositResponse(httpStatus: number, raw: unknown)
     };
   }
 
-  const pixCode = String(
-    data["qrcode"] ??
-      data["qr_code"] ??
-      data["pixCode"] ??
-      pixObj["qrcode"] ??
-      pixObj["code"] ??
-      pixObj["copyPaste"] ??
-      pixObj["emv"] ??
-      pixObj["payload"] ??
-      "",
-  ).trim();
+  const pixCode =
+    pickNonEmptyString(qrResp, PIX_CODE_KEYS) ||
+    pickNonEmptyString(data, PIX_CODE_KEYS) ||
+    pickNonEmptyString(pixObj, PIX_CODE_KEYS) ||
+    pickNonEmptyString(txObj, PIX_CODE_KEYS) ||
+    pickNonEmptyString(rootData, PIX_CODE_KEYS) ||
+    pickNonEmptyString(root, PIX_CODE_KEYS);
 
   if (!transactionId || !pixCode) {
     return {
@@ -509,8 +636,12 @@ export function inspectLiberPayDepositResponse(httpStatus: number, raw: unknown)
     };
   }
 
-  const rawExp = data["expiresAt"] ?? data["expirationDate"] ?? pixObj["expirationDate"] ?? pixObj["expiresAt"];
-  const expiresAt = typeof rawExp === "string" ? rawExp : null;
+  const expiresAt =
+    pickNonEmptyString(qrResp, EXPIRES_KEYS) ||
+    pickNonEmptyString(data, EXPIRES_KEYS) ||
+    pickNonEmptyString(pixObj, EXPIRES_KEYS) ||
+    pickNonEmptyString(root, EXPIRES_KEYS) ||
+    null;
 
   return {
     ok: true,

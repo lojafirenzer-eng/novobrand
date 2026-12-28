@@ -69,7 +69,8 @@
 
   // ---------- Visual ----------
   var CSS =
-    ".cag{position:fixed;right:16px;bottom:var(--cag-bottom,18px);z-index:2147482000;font-family:inherit;color:#2A1512;transition:bottom .2s ease}" +
+    ".cag{position:fixed;right:16px;bottom:var(--cag-bottom,18px);z-index:2147482000;font-family:inherit;color:#2A1512;transition:bottom .2s ease,opacity .2s ease,transform .2s ease}" +
+    ".cag.cag--hidden{opacity:0;pointer-events:none;transform:translateY(8px) scale(.85)}" +
     ".cag *{box-sizing:border-box}" +
     ".cag-btn{position:relative;width:58px;height:58px;border-radius:50%;border:0;padding:0;cursor:pointer;background:none;box-shadow:0 8px 22px rgba(90,31,20,.28);display:block;margin-left:auto}" +
     ".cag-btn:focus-visible,.cag-send:focus-visible,.cag-x:focus-visible{outline:3px solid #C21A35;outline-offset:3px}" +
@@ -110,7 +111,7 @@
     ".cag-addr input:focus{outline:none;border-color:#C21A35}.cag-addr .full{grid-column:1/-1}" +
     ".cag-addr small{grid-column:1/-1;font-size:11.5px;color:#8a6a5e}.cag-addr .err{color:#b4232f}" +
     "@keyframes cagu{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}" +
-    "@media (max-width:640px){.cag{right:12px}.cag-btn{width:52px;height:52px}.cag-peek{bottom:62px;width:min(250px,calc(100vw - 80px));font-size:14px;padding:10px 28px 10px 12px}.cag-win{bottom:62px;height:min(500px,calc(100vh - 100px))}}" +
+    "@media (max-width:768px){.cag{right:12px;bottom:var(--cag-bottom,16px);z-index:40}.cag.is-open{z-index:90}.cag-btn{width:44px;height:44px}.cag-dot{width:11px;height:11px;right:1px;bottom:1px}.cag-peek{bottom:54px;width:min(250px,calc(100vw - 68px));font-size:13.5px;padding:10px 28px 10px 12px}.cag-win{bottom:54px;width:min(344px,calc(100vw - 24px));height:min(480px,calc(100dvh - 104px))}}" +
     "@media (prefers-reduced-motion:reduce){.cag *{animation:none!important}}";
 
   // Foto da Camila (rosto usado com autorização). Arquivo: public/croca/agente/camila.webp (192 × 192).
@@ -139,14 +140,41 @@
     document.body.appendChild(root);
     if (state.open) openChat();
     setInterval(placeAboveButtons, 1000);
+    observeMainBuy();
     placeAboveButtons();
+  }
+
+  var isMobileLayout = function () { return window.matchMedia("(max-width: 768px)").matches; };
+  var mainBuyVisible = false;
+
+  function syncMobileVisibility() {
+    if (!root) return;
+    var hide = isMobileLayout() && mainBuyVisible && !win && !peek;
+    root.classList.toggle("cag--hidden", hide);
+    root.classList.toggle("is-open", Boolean(win));
+  }
+
+  function observeMainBuy() {
+    var mainBuy = document.querySelector("[data-main-buy]");
+    if (!mainBuy) return;
+    var rect = mainBuy.getBoundingClientRect();
+    mainBuyVisible = rect.bottom > 0 && rect.top < window.innerHeight;
+    syncMobileVisibility();
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) {
+        mainBuyVisible = entries[0].isIntersecting;
+        syncMobileVisibility();
+      }, { threshold: 0.05 }).observe(mainBuy);
+    }
+    window.addEventListener("resize", syncMobileVisibility, { passive: true });
   }
 
   // No celular, sobe o botão se houver algo clicável no canto (barra de comprar, "Finalizar pedido"...).
   function placeAboveButtons() {
     if (!root || !btn) return;
-    var off = 18;
-    if (isMobile()) {
+    var mobile = isMobileLayout();
+    var off = mobile ? 16 : 18;
+    if (isMobile() || mobile) {
       // Barras fixas no rodapé que o botão não pode cobrir (altura em px da própria página, vale com qualquer zoom).
       var barras = [].slice.call(document.querySelectorAll(".buybar.is-visible, [data-buybar].is-visible, .psc.is-open .psc-footer, [data-sticky-cta]"));
       barras.forEach(function (el) {
@@ -156,6 +184,7 @@
       });
     }
     root.style.setProperty("--cag-bottom", off + "px");
+    syncMobileVisibility();
   }
 
 
@@ -194,6 +223,7 @@
     state.msgs.forEach(function (m) { addBubble(m.texto, m.autor); });
     save();
     if (!isMobile()) setTimeout(function () { input && input.focus(); }, 50);
+    syncMobileVisibility();
   }
 
   function closeChat(byUser) {
@@ -201,9 +231,10 @@
     state.open = false;
     if (byUser) state.closed = true;
     save();
+    syncMobileVisibility();
   }
 
-  function hidePeek() { if (peek) { peek.remove(); peek = null; } }
+  function hidePeek() { if (peek) { peek.remove(); peek = null; } syncMobileVisibility(); }
 
   async function send() {
     var text = (input && input.value || "").trim();
@@ -411,6 +442,7 @@
     root.classList.remove("cag-pulse"); void root.offsetWidth; root.classList.add("cag-pulse");
     peek = el("div", "cag-peek", '<b>Camila • Equipe Crocá</b><span class="cag-typing" style="padding:0">digitando<i></i><i></i><i></i></span><button type="button" class="cag-x" aria-label="Fechar mensagem">×</button>');
     root.insertBefore(peek, btn);
+    syncMobileVisibility();
     peek.querySelector(".cag-x").addEventListener("click", function (e) { e.stopPropagation(); hidePeek(); state.closed = true; save(); });
     await wait(rand(TEMPOS.digitandoGatilhoMin, TEMPOS.digitandoGatilhoMax));
     if (!peek) return true;

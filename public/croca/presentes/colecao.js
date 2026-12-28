@@ -5,7 +5,7 @@
   if (!CAIXAS.length) return;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var atual = CAIXAS[0];
+  var atual = CAIXAS.filter(function (x) { return x.id === "presente-noite-real"; })[0] || CAIXAS[0];
   var qtd = 1;
   var MAX = 10;
 
@@ -27,7 +27,42 @@
     }).join("");
   }
 
-  function escolher(id) {
+  var lastViewedId = null;
+
+  function parsePreco(p) {
+    var n = Number(String(p || "0").replace(/\./g, "").replace(",", "."));
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+  }
+
+  function trackViewContent(item) {
+    if (!item || !item.id || item.id === lastViewedId) return;
+    lastViewedId = item.id;
+    try {
+      var ttq = window.ttq;
+      if (!ttq || typeof ttq.track !== "function") return;
+      var price = parsePreco(item.preco);
+      var eventId = "viewcontent-" + (window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2, 8));
+      ttq.track(
+        "ViewContent",
+        {
+          contents: [
+            {
+              content_id: item.id,
+              content_type: "product",
+              content_name: item.nome || item.id,
+              quantity: 1,
+              price: price,
+            },
+          ],
+          value: price,
+          currency: "BRL",
+        },
+        { event_id: eventId }
+      );
+    } catch (e) {}
+  }
+
+  function escolher(id, skipTrack) {
     var c = CAIXAS.filter(function (x) { return x.id === id; })[0];
     if (!c) return;
     atual = c;
@@ -50,6 +85,7 @@
     montarThumbs(c);
     mostrarFoto(c.fotos[0]);
     try { history.replaceState(null, "", "#" + c.id.replace("presente-", "")); } catch (e) {}
+    if (!skipTrack) trackViewContent(c);
   }
 
   document.addEventListener("click", function (e) {
@@ -80,7 +116,12 @@
 
   // Abre já na caixa do link (ex.: /colecao-presentes#bau-dourado)
   var hash = (location.hash || "").replace("#", "");
-  if (hash && hash !== "colecao") escolher("presente-" + hash);
+  if (hash && hash !== "colecao") escolher("presente-" + hash, true);
+  trackViewContent(atual);
+  window.addEventListener("hashchange", function () {
+    var h = (location.hash || "").replace("#", "");
+    if (h && h !== "colecao") escolher("presente-" + h);
+  });
 
   // Barra fixa aparece quando o botão de compra sai da tela
   var barra = $("[data-cp-barra]");

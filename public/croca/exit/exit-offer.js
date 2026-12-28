@@ -142,7 +142,16 @@
       window.dispatchEvent(new CustomEvent("ps-cart:updated"));
     } catch (e) {}
     try {
-      if (window.ttq) window.ttq.track("AddToCart", { currency: "BRL", value: PRICE * (1 - offer.pct / 100), content_id: items[0].id, content_type: "product" });
+      if (window.ttq && typeof window.ttq.track === "function") {
+        var discountedUnit = Math.round(PRICE * (100 - offer.pct)) / 100;
+        var contents = items.map(function (it) {
+          var q = Math.max(1, Number(it.qty) || 1);
+          return { content_id: it.id, content_type: "product", quantity: q, price: discountedUnit };
+        });
+        var totalVal = Math.round(contents.reduce(function (s, c) { return s + c.price * c.quantity; }, 0) * 100) / 100;
+        var eventId = "addtocart-" + (window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2, 8));
+        window.ttq.track("AddToCart", { contents: contents, value: totalVal, currency: "BRL" }, { event_id: eventId });
+      }
     } catch (e) {}
     window.location.href = "/checkout";
   }
@@ -195,7 +204,7 @@
     document.addEventListener("keydown", onKey);
     document.body.appendChild(bg);
     try {
-      if (window.ttq) window.ttq.track("ViewContent", { content_id: "exit-offer-" + offer.pct, content_type: "product" });
+      if (window.ttq && typeof window.ttq.track === "function") window.ttq.track("ClickButton", { content_name: "exit-offer-" + offer.pct });
     } catch (e) {}
     return true;
   }

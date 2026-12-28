@@ -42,14 +42,15 @@
   // Desconto progressivo (igual ao da cart-core.js): 2 un = 5%, 3 un = 10%. Máximo de 3 por vez.
   const MAX_QTY = 3;
   const QTY_DISCOUNT = { 2: 0.05, 3: 0.1 };
-  function computeOffer(unitPrice, unitOldPrice, qty) {
+  function computeOffer(unitPrice, unitOldPrice, qty, allowBundle = true) {
     const oldTotal = round2(unitOldPrice * qty);
-    const promoSubtotal = round2(round2(unitPrice * qty) * (1 - (QTY_DISCOUNT[qty] || 0)));
+    const rate = allowBundle ? QTY_DISCOUNT[qty] || 0 : 0;
+    const promoSubtotal = round2(round2(unitPrice * qty) * (1 - rate));
     const pixDiscount = round2(promoSubtotal * PIX_COUPON_RATE);
     const pixTotal = round2(Math.max(0, promoSubtotal - pixDiscount));
     const saved = round2(Math.max(0, oldTotal - pixTotal));
     const cardInstallment = round2(pixTotal / CARD_INSTALLMENTS);
-    return { promoSubtotal, pixDiscount, pixTotal, oldTotal, saved, cardInstallment };
+    return { promoSubtotal, pixDiscount, pixTotal, oldTotal, saved, cardInstallment, rate };
   }
 
   function syncOfferPricing(animate) {
@@ -57,12 +58,27 @@
     const name = activeFlavor.dataset.name || "Ao Leite";
     const unitPrice = Number(activeFlavor.dataset.price) || 35.89;
     const unitOldPrice = Number(activeFlavor.dataset.old) || 35.89;
-    const current = computeOffer(unitPrice, unitOldPrice, activePacks);
-    const grams = activePacks * 250;
+    const unitGrams = Number(activeFlavor.dataset.grams) || 250;
+    const allowBundle = activeFlavor.dataset.noBundle !== "1";
+    const current = computeOffer(unitPrice, unitOldPrice, activePacks, allowBundle);
+    const grams = activePacks * unitGrams;
     const packWord = activePacks === 1 ? "pacote" : "pacotes";
 
     if (qv) qv.textContent = String(activePacks);
     $$("[data-flavor-name]").forEach((el) => (el.textContent = name));
+    $$("[data-flavor-weight]").forEach((el) => (el.textContent = `${unitGrams} g`));
+    $$("[data-weight-meta]").forEach((el) => {
+      el.textContent = allowBundle
+        ? `Peso líquido ${unitGrams} g (conforme rótulo)`
+        : `Peso líquido ${unitGrams} g (1 pacote sortido)`;
+    });
+    $$("[data-weight-perk]").forEach((el) => (el.textContent = `${unitGrams} g`));
+    $$("[data-mix-note]").forEach((el) => {
+      el.textContent = allowBundle ? "" : " · 1 pacote sortido dos morangos";
+    });
+    $$("[data-qty-hint]").forEach((el) => {
+      el.textContent = allowBundle ? "2 un: 5% off · 3 un: 10% off" : `1 pacote sortido de morangos (${unitGrams} g)`;
+    });
     $$("[data-pack-summary]").forEach((el) => (el.textContent = `${activePacks} ${packWord} · ${grams} g`));
 
     $$("[data-price-pix]").forEach((el) => {
@@ -70,8 +86,8 @@
       if (animate) retrigger(el, "is-ticking");
     });
     $$("[data-price-save]").forEach((el) => {
-      el.textContent = QTY_DISCOUNT[activePacks]
-        ? `${Math.round(QTY_DISCOUNT[activePacks] * 100)}% de desconto · você economiza ${brl(current.saved)}`
+      el.textContent = current.rate > 0
+        ? `${Math.round(current.rate * 100)}% de desconto · você economiza ${brl(current.saved)}`
         : "Mesmo preço no Pix e no cartão";
     });
     $$("[data-price-card]").forEach((el) => {
@@ -80,17 +96,24 @@
 
     // Keep all 3 pack cards accurate if present
     [1, 2, 3].forEach((n) => {
-      const offer = computeOffer(unitPrice, unitOldPrice, n);
+      const offer = computeOffer(unitPrice, unitOldPrice, n, allowBundle);
       $$(`[data-pack-price="${n}"]`).forEach((el) => (el.textContent = brl(offer.pixTotal)));
       $$(`[data-pack-save="${n}"]`).forEach((el) => (el.textContent = ""));
     });
 
     const mainCta = $("[data-main-buy-label]");
     if (mainCta) {
-      // 2 ou 3 unidades do mesmo sabor entram no carrinho como kit "Leve N" (o preço com desconto vem do carrinho).
-      const slug = String(activeFlavor.dataset.kit || "").replace("croca-", "");
-      if (activePacks > 1 && slug) mainCta.dataset.kit = `leve${activePacks}:${Array(activePacks).fill(slug).join(".")}`;
-      else delete mainCta.dataset.kit;
+      if (!allowBundle) {
+        // Produto sem desconto progressivo (ex.: Mix 100 g): envia o id e a quantidade exata para o carrinho.
+        mainCta.dataset.kit = activeFlavor.dataset.kit || "";
+        mainCta.dataset.qty = String(activePacks);
+      } else {
+        delete mainCta.dataset.qty;
+        // 2 ou 3 unidades do mesmo sabor entram no carrinho como kit "Leve N" (o preço com desconto vem do carrinho).
+        const slug = String(activeFlavor.dataset.kit || "").replace("croca-", "");
+        if (activePacks > 1 && slug) mainCta.dataset.kit = `leve${activePacks}:${Array(activePacks).fill(slug).join(".")}`;
+        else delete mainCta.dataset.kit;
+      }
     }
     $$("[data-qty]").forEach((b) => { b.disabled = (Number(b.dataset.qty) < 0 && activePacks <= 1) || (Number(b.dataset.qty) > 0 && activePacks >= MAX_QTY); });
     if (mainCta && !mainCta.classList.contains("is-added")) {
@@ -197,9 +220,11 @@
       new IntersectionObserver(([entry]) => {
         const past = !entry.isIntersecting && entry.boundingClientRect.top < 0;
         buybar.classList.toggle("is-visible", past);
+        buybar.setAttribute("aria-hidden", String(!past));
       }).observe(mainBuy);
     } else {
       buybar.classList.add("is-visible");
+      buybar.setAttribute("aria-hidden", "false");
     }
   }
 

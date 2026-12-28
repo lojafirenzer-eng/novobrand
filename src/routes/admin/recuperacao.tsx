@@ -14,7 +14,9 @@ import {
   TrendingUp,
   Zap,
 } from "lucide-react";
+import { LiberPayDiagnosticsPanel } from "@/components/admin/LiberPayDiagnosticsPanel";
 import type { LiberPayDiagnosticEntry } from "@/lib/liberpay";
+import type { LiberPayDiagnosticsSummary } from "@/lib/liberpay-diagnostics-shared";
 import type { PaymentGatewaysStatus } from "@/lib/payment-config";
 import type {
   AttributedOrderRecord,
@@ -46,6 +48,7 @@ interface DashboardResponse {
   activeTokensCount: number;
   paymentGateways?: PaymentGatewaysStatus;
   liberpayDiagnostics?: LiberPayDiagnosticEntry[];
+  liberpayDiagnosticsSummary?: LiberPayDiagnosticsSummary;
 }
 
 function brl(value: number): string {
@@ -90,6 +93,7 @@ function RecoveryAdminPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftCampaign, setDraftCampaign] = useState<RecoveryCampaign | null>(null);
   const [draftSettings, setDraftSettings] = useState<RecoverySettings | null>(null);
+  const [probingLiberPay, setProbingLiberPay] = useState(false);
 
   useEffect(() => {
     void fetch("/api/admin/recovery/auth")
@@ -262,6 +266,40 @@ function RecoveryAdminPage() {
     );
   }
 
+  async function runLiberPaySafeProbe() {
+    if (!authToken || probingLiberPay) return;
+    setProbingLiberPay(true);
+    setSaveError("");
+    setSaveMessage("");
+    try {
+      const res = await fetch("/api/admin/recovery/dashboard", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({ action: "liberpay_probe" }),
+      });
+      if (res.status === 401) {
+        setAuthToken(null);
+        setData(null);
+        return;
+      }
+      const next = (await res.json()) as DashboardResponse & { error?: string };
+      if (!res.ok) {
+        setSaveError(next.error || "Não foi possível executar o diagnóstico seguro.");
+        return;
+      }
+      setData(next);
+      setSaveMessage("Diagnóstico seguro concluído (nenhuma cobrança real foi gerada).");
+      window.setTimeout(() => setSaveMessage(""), 4000);
+    } catch {
+      setSaveError("Falha de comunicação ao executar o diagnóstico seguro.");
+    } finally {
+      setProbingLiberPay(false);
+    }
+  }
+
   if (!authToken) {
     const isSetup = authMode === "setup_required";
     return (
@@ -418,7 +456,7 @@ function RecoveryAdminPage() {
             { key: "overview" as const, label: "Visão Geral & Métricas", icon: BarChart3 },
             { key: "campaigns" as const, label: "8 Campanhas de Saída", icon: Zap },
             { key: "settings" as const, label: "Margem & Proteções", icon: ShieldCheck },
-            { key: "gateways" as const, label: "Pagamentos", icon: CreditCard },
+            { key: "gateways" as const, label: "Gateways", icon: CreditCard },
           ].map(({ key, label, icon: Icon }) => {
             const active = tab === key;
             return (
@@ -1094,45 +1132,12 @@ function RecoveryAdminPage() {
               </div>
             </div>
 
-            {data.liberpayDiagnostics && data.liberpayDiagnostics.length > 0 && (
-              <div className="rounded-xl border border-[#e7dcd2] bg-white p-6">
-                <h3 className="text-sm font-bold">Histórico técnico recente da API LiberPay (sem dados sensíveis)</h3>
-                <p className="mt-1 text-xs text-[#6b4c45]">
-                  Mostra HTTP status, etapa e retorno sanitizado da LiberPay/adquirente para diagnosticar cobranças Failed sem expor credenciais ou dados pessoais.
-                </p>
-                <div className="mt-4 overflow-x-auto">
-                  <table className="w-full border-collapse text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-[#efe4dc] text-[11px] uppercase text-[#7c6159]">
-                        <th className="py-2 pr-3">Pedido</th>
-                        <th className="py-2 pr-3">Rota</th>
-                        <th className="py-2 pr-3">HTTP</th>
-                        <th className="py-2 pr-3">Latência</th>
-                        <th className="py-2 pr-3">Request ID</th>
-                        <th className="py-2 pr-3">Valor</th>
-                        <th className="py-2">Detalhe técnico</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#f5ece5]">
-                      {data.liberpayDiagnostics.slice(0, 10).map((entry, idx) => (
-                        <tr key={`${entry.orderCode}-${entry.timestamp}-${idx}`}>
-                          <td className="py-2 pr-3 font-mono text-[11px] font-semibold">{entry.orderCode}</td>
-                          <td className="py-2 pr-3 font-mono text-[11px]">{entry.route || entry.stage}</td>
-                          <td className="py-2 pr-3 font-mono text-[11px]">{entry.httpStatus || "—"}</td>
-                          <td className="py-2 pr-3 font-mono text-[11px]">
-                            {typeof entry.latencyMs === "number" ? `${entry.latencyMs}ms` : "—"}
-                          </td>
-                          <td className="py-2 pr-3 font-mono text-[11px]">{entry.requestId || "—"}</td>
-                          <td className="py-2 pr-3">{brl(entry.amount)}</td>
-                          <td className="py-2 text-[#5c3d36]">
-                            {entry.acquirerMessage || entry.errorMessage || (entry.stage === "created" ? "Pix EMV gerado" : "Sem mensagem detalhada")}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+            {data.liberpayDiagnosticsSummary && (
+              <LiberPayDiagnosticsPanel
+                summary={data.liberpayDiagnosticsSummary}
+                probing={probingLiberPay}
+                onRunSafeProbe={runLiberPaySafeProbe}
+              />
             )}
           </section>
         )}

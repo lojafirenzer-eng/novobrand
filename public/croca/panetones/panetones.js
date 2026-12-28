@@ -16,6 +16,41 @@
   var thumbsEl = $("[data-pn-thumbs]");
   var zoomBtn = $("[data-pn-zoom]");
 
+  var lastViewedId = null;
+
+  function parsePrice(p) {
+    var n = Number(String(p || "0").replace(/\./g, "").replace(",", "."));
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+  }
+
+  function trackViewContent(item) {
+    if (!item || !item.id || item.id === lastViewedId) return;
+    lastViewedId = item.id;
+    try {
+      var ttq = window.ttq;
+      if (!ttq || typeof ttq.track !== "function") return;
+      var price = parsePrice(item.preco);
+      var eventId = "viewcontent-" + (window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2, 8));
+      ttq.track(
+        "ViewContent",
+        {
+          contents: [
+            {
+              content_id: item.id,
+              content_type: "product",
+              content_name: item.nome || item.id,
+              quantity: 1,
+              price: price,
+            },
+          ],
+          value: price,
+          currency: "BRL",
+        },
+        { event_id: eventId }
+      );
+    } catch (e) {}
+  }
+
   function trackEvent(name, data) {
     try { if (window.va) window.va("event", { name: name, data: data }); } catch (e) {}
     try { if (window.ttq && window.ttq.track) window.ttq.track("ClickButton", { content_name: data && data.produto }); } catch (e2) {}
@@ -82,7 +117,7 @@
     }).join("");
   }
 
-  function selectProduct(id, updateHash) {
+  function selectProduct(id, updateHash, skipTrack) {
     var found = ITEMS.filter(function (x) { return x.id === id; })[0];
     if (!found) return;
     atual = found;
@@ -119,6 +154,7 @@
     if (updateHash !== false) {
       try { history.replaceState(null, "", "#" + found.id.replace("panetone-", "")); } catch (e) {}
     }
+    if (!skipTrack) trackViewContent(found);
   }
 
   function addToCart(id, count, attempt, shouldOpen) {
@@ -287,6 +323,13 @@
   // Deep link via hash (ex.: /panetones#lata-pistache)
   var hash = (location.hash || "").replace("#", "");
   if (hash && hash !== "colecao" && hash !== "escolher-presente") {
-    selectProduct("panetone-" + hash, false);
+    selectProduct("panetone-" + hash, false, true);
   }
+  trackViewContent(atual);
+  window.addEventListener("hashchange", function () {
+    var h = (location.hash || "").replace("#", "");
+    if (h && h !== "colecao" && h !== "escolher-presente") {
+      selectProduct("panetone-" + h, false);
+    }
+  });
 })();

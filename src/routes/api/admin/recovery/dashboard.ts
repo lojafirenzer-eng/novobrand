@@ -9,6 +9,10 @@ import {
   setRuntimePaymentProviderOverride,
 } from "@/lib/payment-config";
 import { getLiberPayDiagnostics } from "@/lib/liberpay";
+import {
+  buildLiberPayDiagnosticsSummary,
+  runLiberPaySafeProbe,
+} from "@/lib/liberpay-diagnostics";
 import { getStoreSnapshot, updateCampaign, updateSettings } from "@/lib/recovery/store";
 import type { RecoveryCycleId } from "@/lib/recovery/types";
 
@@ -59,6 +63,10 @@ const PatchBody = z.discriminatedUnion("type", [
   }),
 ]);
 
+const PostActionBody = z.object({
+  action: z.literal("liberpay_probe"),
+});
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
@@ -86,6 +94,7 @@ function buildDashboardPayload() {
     activeTokensCount: store.tokens.filter((t) => !t.used && t.expiresAt > Date.now()).length,
     paymentGateways,
     liberpayDiagnostics: getLiberPayDiagnostics(),
+    liberpayDiagnosticsSummary: buildLiberPayDiagnosticsSummary(),
   };
 }
 
@@ -96,6 +105,22 @@ export const Route = createFileRoute("/api/admin/recovery/dashboard")({
         if (!verifyAdminRequest(request)) {
           return json({ error: "Não autorizado." }, 401);
         }
+        return json(buildDashboardPayload());
+      },
+      POST: async ({ request }) => {
+        if (!verifyAdminRequest(request)) {
+          return json({ error: "Não autorizado." }, 401);
+        }
+        let parsed;
+        try {
+          parsed = PostActionBody.safeParse(await request.json());
+        } catch {
+          return json({ error: "Ação inválida." }, 400);
+        }
+        if (!parsed.success) {
+          return json({ error: "Ação não suportada." }, 400);
+        }
+        await runLiberPaySafeProbe();
         return json(buildDashboardPayload());
       },
       PATCH: async ({ request }) => {

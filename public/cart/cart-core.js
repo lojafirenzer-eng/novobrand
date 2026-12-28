@@ -23,6 +23,20 @@ export const KITS = [
   { id: "croca-zero-branco", option: "Branco Zero Açúcar & Vegano", title: "Branco Zero Açúcar & Vegano", packs: 1, dose: "250 g", price: 35.89, oldPrice: 35.89, image: IMG + "zero-branco.webp" },
 ];
 
+// Opção menor: Mix Sabores 100 g (R$ 19,89). Mantido fora de KITS para preservar os 7 pacotes de 250 g,
+// kits progressivos, quiz e campanhas de recuperação.
+export const MIX_PRODUCT = {
+  id: "croca-mix-100g",
+  option: "Mix 100 g",
+  title: "Mix Sortido (1 pacote)",
+  packs: 1,
+  dose: "100 g",
+  price: 19.89,
+  oldPrice: 19.89,
+  image: IMG + "mix-sortido-100g.webp",
+  mix: true,
+};
+
 const round2 = (n) => Math.round(n * 100) / 100;
 
 // Kits: desconto progressivo pelo número de pacotes (250 g por pacote).
@@ -80,8 +94,10 @@ export const BUMP = { id: "bump-1", option: "Oferta", title: "+1 pacote Rubi", p
 // Coleção Presentes (/presentes): Carta Secreta (principal) + 7 complementos. Venda direta no carrinho,
 // com os mesmos pagamentos e entregas dos outros produtos. Preços reduzidos em 65% em 20/12/2026
 // (antes: escada dos pacotes de morango).
+// Desconto extra de 20% aplicado em 27/12/2026 para produtos que não são de morango acima de R$ 50,00.
+const applyNonStrawberryDiscount = (price) => (price > 50 ? Math.round(price * 0.8 * 100) / 100 : price);
 const GIFT_IMG = "/croca/presentes/";
-const gift = (id, title, dose, price, image) => ({ id, option: title, title, packs: 1, dose, price, oldPrice: price, image: GIFT_IMG + image, gift: true });
+const gift = (id, title, dose, price, image) => ({ id, option: title, title, packs: 1, dose, price: applyNonStrawberryDiscount(price), oldPrice: price, image: GIFT_IMG + image, gift: true });
 export const GIFT_PRODUCTS = [
   gift("presente-carta-secreta", "Carta Secreta Crocá", "caixa com doces finos, cartões e lápis", 70.34, "carta-secreta-640.webp"),
   gift("presente-noite-real", "Noite Real", "caixa com 36 bombons", 53.39, "noite-real-640.webp"),
@@ -101,7 +117,7 @@ const natalGift = (id, title, dose, price, image) => ({
   title,
   packs: 1,
   dose,
-  price,
+  price: applyNonStrawberryDiscount(price),
   oldPrice: price,
   image,
   gift: true,
@@ -160,6 +176,7 @@ export const CATALOG_PRODUCTS = [
 export function findKit(idOrOption) {
   if (idOrOption === BUMP.id) return BUMP;
   const key = String(idOrOption || "").toLowerCase();
+  if (idOrOption === MIX_PRODUCT.id || key === MIX_PRODUCT.option.toLowerCase()) return MIX_PRODUCT;
   return (
     KITS.find((k) => k.id === idOrOption || k.option.toLowerCase() === key) ||
     BUNDLES.find((b) => b.id === idOrOption || b.option.toLowerCase() === key) ||
@@ -208,7 +225,7 @@ export const setQtyLimited = (items, kitId, qty) => withinLimit(items, setQty(it
 
 // 2 ou 3 pacotes avulsos viram um kit "Leve N" (5% / 10% de desconto, e o pedido fica dentro do limite).
 export function consolidatePacks(items) {
-  const singles = items.every((i) => { const k = findKit(i.id); return k && !k.bundle && !k.gift && k.availableForSale !== false && k.flavors == null; });
+  const singles = items.every((i) => { const k = findKit(i.id); return k && !k.bundle && !k.gift && !k.mix && k.availableForSale !== false && k.flavors == null; });
   const slugs = [];
   for (const i of items) for (let n = 0; n < i.qty; n++) slugs.push(String(i.id).replace(/^croca-/, ""));
   if (!singles || !PACK_DISCOUNT[slugs.length] || slugs.length > 3) return items;

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
+import { Route as AmorRouteImport } from './routes/amor'
 import { Route as AvisoLegalRouteImport } from './routes/aviso-legal'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ColecaoPresentesRouteImport } from './routes/colecao-presentes'
@@ -20,8 +21,10 @@ import { Route as CriarContaRouteImport } from './routes/criar-conta'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as GarantiaRouteImport } from './routes/garantia'
 import { Route as MeuPedidoRouteImport } from './routes/meu-pedido'
+import { Route as NatalRouteImport } from './routes/natal'
 import { Route as NovidasRouteImport } from './routes/novidas'
 import { Route as ObrigadoRouteImport } from './routes/obrigado'
+import { Route as PanetonesRouteImport } from './routes/panetones'
 import { Route as PerguntasFrequentesRouteImport } from './routes/perguntas-frequentes'
 import { Route as PixGeradoRouteImport } from './routes/pix-gerado'
 import { Route as PoliticaDePrivacidadeRouteImport } from './routes/politica-de-privacidade'
@@ -46,6 +49,7 @@ import { Route as MimoRitual16hRouteImport } from './routes/mimo/ritual-16h'
 import { Route as MimoSemCulpaRouteImport } from './routes/mimo/sem-culpa'
 import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
 import { Route as QuizzSlugRouteImport } from './routes/quizz_.$slug'
+import { Route as ApiPublicLiberpayWebhookRouteImport } from './routes/api/public/liberpay-webhook'
 import { Route as ApiPublicPaymentRouteImport } from './routes/api/public/payment'
 import { Route as ApiPublicPaymentStatusRouteImport } from './routes/api/public/payment-status'
 import { Route as ApiPublicTiktokCheckoutRouteImport } from './routes/api/public/tiktok-checkout'
@@ -65,6 +69,11 @@ const IndexRoute = IndexRouteImport.update({
 const SplatRoute = SplatRouteImport.update({
   id: '/$',
   path: '/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AmorRoute = AmorRouteImport.update({
+  id: '/amor',
+  path: '/amor',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AvisoLegalRoute = AvisoLegalRouteImport.update({
@@ -112,6 +121,11 @@ const MeuPedidoRoute = MeuPedidoRouteImport.update({
   path: '/meu-pedido',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NatalRoute = NatalRouteImport.update({
+  id: '/natal',
+  path: '/natal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NovidasRoute = NovidasRouteImport.update({
   id: '/novidas',
   path: '/novidas',
@@ -120,6 +134,11 @@ const NovidasRoute = NovidasRouteImport.update({
 const ObrigadoRoute = ObrigadoRouteImport.update({
   id: '/obrigado',
   path: '/obrigado',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PanetonesRoute = PanetonesRouteImport.update({
+  id: '/panetones',
+  path: '/panetones',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PerguntasFrequentesRoute = PerguntasFrequentesRouteImport.update({
@@ -242,6 +261,12 @@ const QuizzSlugRoute = QuizzSlugRouteImport.update({
   path: '/quizz/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicLiberpayWebhookRoute =
+  ApiPublicLiberpayWebhookRouteImport.update({
+    id: '/api/public/liberpay-webhook',
+    path: '/api/public/liberpay-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPaymentRoute = ApiPublicPaymentRouteImport.update({
   id: '/api/public/payment',
   path: '/api/public/payment',
@@ -299,6 +324,7 @@ const ApiPublicRecoveryValidateRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/amor': typeof AmorRoute
   '/aviso-legal': typeof AvisoLegalRoute
   '/checkout': typeof CheckoutRoute
   '/colecao-presentes': typeof ColecaoPresentesRoute
@@ -308,8 +334,10 @@ export interface FileRoutesByFullPath {
   '/entrar': typeof EntrarRoute
   '/garantia': typeof GarantiaRoute
   '/meu-pedido': typeof MeuPedidoRoute
+  '/natal': typeof NatalRoute
   '/novidas': typeof NovidasRoute
   '/obrigado': typeof ObrigadoRoute
+  '/panetones': typeof PanetonesRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
   '/pix-gerado': typeof PixGeradoRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
@@ -334,6 +362,7 @@ export interface FileRoutesByFullPath {
   '/produto/$slug': typeof ProdutoSlugRoute
   '/quizz/$slug': typeof QuizzSlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/api/public/liberpay-webhook': typeof ApiPublicLiberpayWebhookRoute
   '/api/public/payment': typeof ApiPublicPaymentRoute
   '/api/public/payment-status': typeof ApiPublicPaymentStatusRoute
   '/api/public/tiktok-checkout': typeof ApiPublicTiktokCheckoutRoute
@@ -348,6 +377,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/amor': typeof AmorRoute
   '/aviso-legal': typeof AvisoLegalRoute
   '/checkout': typeof CheckoutRoute
   '/colecao-presentes': typeof ColecaoPresentesRoute
@@ -357,8 +387,10 @@ export interface FileRoutesByTo {
   '/entrar': typeof EntrarRoute
   '/garantia': typeof GarantiaRoute
   '/meu-pedido': typeof MeuPedidoRoute
+  '/natal': typeof NatalRoute
   '/novidas': typeof NovidasRoute
   '/obrigado': typeof ObrigadoRoute
+  '/panetones': typeof PanetonesRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
   '/pix-gerado': typeof PixGeradoRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
@@ -383,6 +415,7 @@ export interface FileRoutesByTo {
   '/produto/$slug': typeof ProdutoSlugRoute
   '/quizz/$slug': typeof QuizzSlugRoute
   '/admin': typeof AdminIndexRoute
+  '/api/public/liberpay-webhook': typeof ApiPublicLiberpayWebhookRoute
   '/api/public/payment': typeof ApiPublicPaymentRoute
   '/api/public/payment-status': typeof ApiPublicPaymentStatusRoute
   '/api/public/tiktok-checkout': typeof ApiPublicTiktokCheckoutRoute
@@ -398,6 +431,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/amor': typeof AmorRoute
   '/aviso-legal': typeof AvisoLegalRoute
   '/checkout': typeof CheckoutRoute
   '/colecao-presentes': typeof ColecaoPresentesRoute
@@ -407,8 +441,10 @@ export interface FileRoutesById {
   '/entrar': typeof EntrarRoute
   '/garantia': typeof GarantiaRoute
   '/meu-pedido': typeof MeuPedidoRoute
+  '/natal': typeof NatalRoute
   '/novidas': typeof NovidasRoute
   '/obrigado': typeof ObrigadoRoute
+  '/panetones': typeof PanetonesRoute
   '/perguntas-frequentes': typeof PerguntasFrequentesRoute
   '/pix-gerado': typeof PixGeradoRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
@@ -433,6 +469,7 @@ export interface FileRoutesById {
   '/produto/$slug': typeof ProdutoSlugRoute
   '/quizz_/$slug': typeof QuizzSlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/api/public/liberpay-webhook': typeof ApiPublicLiberpayWebhookRoute
   '/api/public/payment': typeof ApiPublicPaymentRoute
   '/api/public/payment-status': typeof ApiPublicPaymentStatusRoute
   '/api/public/tiktok-checkout': typeof ApiPublicTiktokCheckoutRoute
@@ -449,6 +486,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$'
+    | '/amor'
     | '/aviso-legal'
     | '/checkout'
     | '/colecao-presentes'
@@ -458,8 +496,10 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/garantia'
     | '/meu-pedido'
+    | '/natal'
     | '/novidas'
     | '/obrigado'
+    | '/panetones'
     | '/perguntas-frequentes'
     | '/pix-gerado'
     | '/politica-de-privacidade'
@@ -484,6 +524,7 @@ export interface FileRouteTypes {
     | '/produto/$slug'
     | '/quizz/$slug'
     | '/admin/'
+    | '/api/public/liberpay-webhook'
     | '/api/public/payment'
     | '/api/public/payment-status'
     | '/api/public/tiktok-checkout'
@@ -498,6 +539,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$'
+    | '/amor'
     | '/aviso-legal'
     | '/checkout'
     | '/colecao-presentes'
@@ -507,8 +549,10 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/garantia'
     | '/meu-pedido'
+    | '/natal'
     | '/novidas'
     | '/obrigado'
+    | '/panetones'
     | '/perguntas-frequentes'
     | '/pix-gerado'
     | '/politica-de-privacidade'
@@ -533,6 +577,7 @@ export interface FileRouteTypes {
     | '/produto/$slug'
     | '/quizz/$slug'
     | '/admin'
+    | '/api/public/liberpay-webhook'
     | '/api/public/payment'
     | '/api/public/payment-status'
     | '/api/public/tiktok-checkout'
@@ -547,6 +592,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$'
+    | '/amor'
     | '/aviso-legal'
     | '/checkout'
     | '/colecao-presentes'
@@ -556,8 +602,10 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/garantia'
     | '/meu-pedido'
+    | '/natal'
     | '/novidas'
     | '/obrigado'
+    | '/panetones'
     | '/perguntas-frequentes'
     | '/pix-gerado'
     | '/politica-de-privacidade'
@@ -582,6 +630,7 @@ export interface FileRouteTypes {
     | '/produto/$slug'
     | '/quizz_/$slug'
     | '/admin/'
+    | '/api/public/liberpay-webhook'
     | '/api/public/payment'
     | '/api/public/payment-status'
     | '/api/public/tiktok-checkout'
@@ -597,6 +646,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
+  AmorRoute: typeof AmorRoute
   AvisoLegalRoute: typeof AvisoLegalRoute
   CheckoutRoute: typeof CheckoutRoute
   ColecaoPresentesRoute: typeof ColecaoPresentesRoute
@@ -606,8 +656,10 @@ export interface RootRouteChildren {
   EntrarRoute: typeof EntrarRoute
   GarantiaRoute: typeof GarantiaRoute
   MeuPedidoRoute: typeof MeuPedidoRoute
+  NatalRoute: typeof NatalRoute
   NovidasRoute: typeof NovidasRoute
   ObrigadoRoute: typeof ObrigadoRoute
+  PanetonesRoute: typeof PanetonesRoute
   PerguntasFrequentesRoute: typeof PerguntasFrequentesRoute
   PixGeradoRoute: typeof PixGeradoRoute
   PoliticaDePrivacidadeRoute: typeof PoliticaDePrivacidadeRoute
@@ -632,6 +684,7 @@ export interface RootRouteChildren {
   ProdutoSlugRoute: typeof ProdutoSlugRoute
   QuizzSlugRoute: typeof QuizzSlugRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  ApiPublicLiberpayWebhookRoute: typeof ApiPublicLiberpayWebhookRoute
   ApiPublicPaymentRoute: typeof ApiPublicPaymentRoute
   ApiPublicPaymentStatusRoute: typeof ApiPublicPaymentStatusRoute
   ApiPublicTiktokCheckoutRoute: typeof ApiPublicTiktokCheckoutRoute
@@ -658,6 +711,13 @@ declare module '@tanstack/react-router' {
       path: '/$'
       fullPath: '/$'
       preLoaderRoute: typeof SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/amor': {
+      id: '/amor'
+      path: '/amor'
+      fullPath: '/amor'
+      preLoaderRoute: typeof AmorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/aviso-legal': {
@@ -723,6 +783,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MeuPedidoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/natal': {
+      id: '/natal'
+      path: '/natal'
+      fullPath: '/natal'
+      preLoaderRoute: typeof NatalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/novidas': {
       id: '/novidas'
       path: '/novidas'
@@ -735,6 +802,13 @@ declare module '@tanstack/react-router' {
       path: '/obrigado'
       fullPath: '/obrigado'
       preLoaderRoute: typeof ObrigadoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/panetones': {
+      id: '/panetones'
+      path: '/panetones'
+      fullPath: '/panetones'
+      preLoaderRoute: typeof PanetonesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/perguntas-frequentes': {
@@ -905,6 +979,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuizzSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/liberpay-webhook': {
+      id: '/api/public/liberpay-webhook'
+      path: '/api/public/liberpay-webhook'
+      fullPath: '/api/public/liberpay-webhook'
+      preLoaderRoute: typeof ApiPublicLiberpayWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/payment': {
       id: '/api/public/payment'
       path: '/api/public/payment'
@@ -981,6 +1062,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
+  AmorRoute: AmorRoute,
   AvisoLegalRoute: AvisoLegalRoute,
   CheckoutRoute: CheckoutRoute,
   ColecaoPresentesRoute: ColecaoPresentesRoute,
@@ -990,8 +1072,10 @@ const rootRouteChildren: RootRouteChildren = {
   EntrarRoute: EntrarRoute,
   GarantiaRoute: GarantiaRoute,
   MeuPedidoRoute: MeuPedidoRoute,
+  NatalRoute: NatalRoute,
   NovidasRoute: NovidasRoute,
   ObrigadoRoute: ObrigadoRoute,
+  PanetonesRoute: PanetonesRoute,
   PerguntasFrequentesRoute: PerguntasFrequentesRoute,
   PixGeradoRoute: PixGeradoRoute,
   PoliticaDePrivacidadeRoute: PoliticaDePrivacidadeRoute,
@@ -1016,6 +1100,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProdutoSlugRoute: ProdutoSlugRoute,
   QuizzSlugRoute: QuizzSlugRoute,
   AdminIndexRoute: AdminIndexRoute,
+  ApiPublicLiberpayWebhookRoute: ApiPublicLiberpayWebhookRoute,
   ApiPublicPaymentRoute: ApiPublicPaymentRoute,
   ApiPublicPaymentStatusRoute: ApiPublicPaymentStatusRoute,
   ApiPublicTiktokCheckoutRoute: ApiPublicTiktokCheckoutRoute,

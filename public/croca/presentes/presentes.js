@@ -109,4 +109,30 @@
     e.preventDefault();
     comprar(alvo.getAttribute("data-comprar"));
   });
+
+  // Em /presentes (sem o seletor de colecao.js), dispara ViewContent para o produto principal do catálogo
+  if (!window.__CP_CAIXAS) {
+    try {
+      if (window.ttq && typeof window.ttq.track === "function") {
+        var eventId = "viewcontent-" + (window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2, 8));
+        window.ttq.track(
+          "ViewContent",
+          {
+            contents: [
+              {
+                content_id: "presente-carta-secreta",
+                content_type: "product",
+                content_name: "Carta Secreta Crocá",
+                quantity: 1,
+                price: 56.27,
+              },
+            ],
+            value: 56.27,
+            currency: "BRL",
+          },
+          { event_id: eventId }
+        );
+      }
+    } catch (e) {}
+  }
 })();
