@@ -10,6 +10,12 @@ export const X_EVENTS = {
   // preencher o pagamento — cartão com número, nome, validade e CVV válidos, ou clique para gerar o Pix.
   addPaymentInfo: "tw-rmwk8-ro1dn",
 };
+// Pixel ron6x (adicionado em paralelo ao rmwk8).
+export const X_PIXEL_ID_RON6X = "ron6x";
+export const X_RON6X_EVENTS = {
+  conversionApi: "tw-ron6x-roq1i", // Conversion API no servidor (POST /12/measurement/conversions/ron6x)
+  purchase: "tw-ron6x-roq1q", // "evento de compra" no navegador (PaidScreen)
+};
 // Version of the checkout notice the customer agreed to before email/phone are shared for matching.
 export const X_MATCH_NOTICE = "checkout-x-match-v1";
 

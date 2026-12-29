@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { formatBRL } from "@/lib/cart";
 import { saveLastOrder } from "@/lib/last-order";
 import { VIZZIONPAY_3DS_SDK, type threeDsParams } from "@/lib/vizzionpay";
+// @ts-expect-error plain browser module without type declarations
+import { X_RON6X_EVENTS } from "../../../public/x/x-core.js";
 
 export type PaidContent = { content_id: string; content_name: string; price: number; quantity: number };
 
@@ -33,7 +35,7 @@ export function PaidScreen({ code, amount, email, phone, contents, transaction, 
       /* still fire once per mount */
     }
     const e164 = phoneE164(phone);
-    twq("event", "tw-rmwk8-rnm7h", {
+    const payload = {
       value: amount,
       currency: "BRL",
       ...(contents && contents.length
@@ -50,7 +52,9 @@ export function PaidScreen({ code, amount, email, phone, contents, transaction, 
       conversion_id: conversionId,
       ...(email ? { email_address: email } : {}),
       ...(e164 ? { phone_number: e164 } : {}),
-    });
+    };
+    twq("event", "tw-rmwk8-rnm7h", payload);
+    twq("event", X_RON6X_EVENTS.purchase, payload);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once per order
   }, [transaction, code, amount]);
 
